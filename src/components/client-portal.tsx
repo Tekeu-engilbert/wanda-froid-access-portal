@@ -29,7 +29,7 @@ const client = {
   channel: "portail",
 };
 
-const equipmentSeed: Array<{ id: string; name: string; place: string; brand: string; model: string; fluid: string; next: string; last: string; status: string; history: Array<{ date: string; title: string; detail: string }> }> = [];
+const equipmentSeed: Array<{ id: string; name: string; siteName: string; place: string; brand: string; model: string; fluid: string; next: string; last: string; status: string; history: Array<{ date: string; title: string; detail: string }> }> = [];
 
 const workSeed: Array<{ id: string; requestId?: string; title: string; equipment: string; date: string; time: string; place: string; status: string; description: string; report: boolean; reportDetails?: InterventionReport }> = [];
 
@@ -178,7 +178,7 @@ export function ClientPortalPage({ page }: { page: string }) {
       const mappedEquipment = (ownClient?.equipments ?? []).map((item) => ({
         // Identifiant déterministe : le changement d'ordre de la liste ne change plus l'appareil sélectionné.
         id: client.id + "-EQ-" + encodeURIComponent([item.name, item.site].map((value) => String(value ?? "").trim().toLocaleLowerCase("fr-FR")).join("|")),
-        name: item.name, place: item.site || ownClient?.address || client.address,
+        name: item.name, siteName: item.site || "", place: item.site || ownClient?.address || client.address,
         brand: "Non renseignée", model: "Non renseigné", fluid: item.refrigerant || "Non renseigné",
         next: "À planifier", last: item.lastService || "Non renseignée", status: "Enregistré",
         history: [] as Array<{ date: string; title: string; detail: string }>,
@@ -190,7 +190,7 @@ export function ClientPortalPage({ page }: { page: string }) {
           .filter((intervention) => {
             const sameName = String(intervention.equipment ?? "").trim().toLocaleLowerCase("fr-FR") === equipment.name.trim().toLocaleLowerCase("fr-FR");
             const interventionSite = String(intervention.site ?? "").trim().toLocaleLowerCase("fr-FR");
-            const equipmentSite = equipment.place.trim().toLocaleLowerCase("fr-FR");
+            const equipmentSite = equipment.siteName.trim().toLocaleLowerCase("fr-FR");
             return sameName && (!interventionSite || interventionSite === equipmentSite);
           })
           .map((intervention) => {
