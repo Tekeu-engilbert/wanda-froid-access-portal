@@ -30,6 +30,7 @@ export const Route = createFileRoute("/app")({
 
 function AppLayout() {
   const [role, setRoleState] = useState<Role>("admin");
+  const [searchText,setSearchText]=useState("");
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const clientPath = pathname === "/app/suivi-travaux" || pathname === "/app/nos-offres" || pathname.startsWith("/app/mon-") || pathname.startsWith("/app/mes-");
@@ -53,7 +54,7 @@ function AppLayout() {
               <span className="hidden shrink-0 font-bold text-navy md:inline">Wanda Froid</span>
               <div className="relative min-w-24 flex-1 md:max-w-sm">
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input type="search" placeholder="Rechercher…" aria-label="Rechercher" className="pl-8" />
+                <Input type="search" value={searchText} onChange={e=>setSearchText(e.target.value)} onKeyDown={e=>{if(e.key!=="Enter"||!searchText.trim())return;const q=searchText.trim().toLowerCase();const target=q.includes("factur")?"/app/documents/facture":q.includes("devis")?"/app/documents/devis":q.includes("contrat")?"/app/contrats":q.includes("équip")||q.includes("equip")?"/app/equipements":q.includes("client")?"/app/clients":q.includes("planning")||q.includes("intervention")?"/app/planning":q.includes("demande")?"/app/demandes":"/app/tableau-de-bord";void navigate({to:target as never});}} placeholder="Rechercher : clients, équipements, contrats…" aria-label="Rechercher dans Wanda Froid" className="pl-8" />
               </div>
               <div className="ml-auto flex shrink-0 items-center gap-2">
                 <Select value={role} onValueChange={(v) => setRole(v as Role)}>
