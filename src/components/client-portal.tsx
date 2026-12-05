@@ -250,7 +250,7 @@ export function ClientPortalPage({ page }: { page: string }) {
       setRequests([...mappedRequests, ...legacyRequests]);
 
       const ownQuotes = sharedQuotes.filter((item) => belongsToClient(item) && item.status !== "Brouillon");
-      setQuotes(ownQuotes.map((item) => ({ id: item.id, date: item.date, subject: item.subject, amount: item.amount, status: item.status === "Envoyé" ? "En attente" : item.status, validity: "Non précisée" })));
+      setQuotes(ownQuotes.map((item) => ({ id: typeof item.id === "string" && item.id.trim() ? item.id : "Devis sans référence", date: typeof item.date === "string" && item.date.trim() ? item.date : "Date non précisée", subject: typeof item.subject === "string" && item.subject.trim() ? item.subject : "Prestation non précisée", amount: Math.max(0, Number(item.amount) || 0), status: item.status === "Envoyé" ? "En attente" : item.status === "Accepté" || item.status === "Refusé" ? item.status : "Statut à confirmer", validity: "Non précisée" })));
 
       const ownInvoices = sharedInvoices.filter(belongsToClient);
       setInvoiceData(ownInvoices.map((item) => {
@@ -260,7 +260,10 @@ export function ClientPortalPage({ page }: { page: string }) {
           : Math.max(0, Number(item.paidAmount ?? (item.status === "Payée" ? amount : 0)) || 0);
         const paidAmount = Math.min(amount, rawPaid);
         return {
-          id: item.id, date: item.date, due: item.due, subject: item.subject,
+          id: typeof item.id === "string" && item.id.trim() ? item.id : "Facture sans référence",
+          date: typeof item.date === "string" && item.date.trim() ? item.date : "Date non précisée",
+          due: typeof item.due === "string" && item.due.trim() ? item.due : "Non précisée",
+          subject: typeof item.subject === "string" && item.subject.trim() ? item.subject : "Prestation non précisée",
           amount, paidAmount, status: clientInvoiceStatus(item, paidAmount),
         };
       }));
@@ -415,7 +418,7 @@ export function ClientPortalPage({ page }: { page: string }) {
 
     {current === "mes-factures" && <div className="space-y-5">
       <Heading title="Mes factures" intro="Retrouvez vos factures et vérifiez leur état de paiement." />
-      <div className="grid gap-3 sm:grid-cols-2"><Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">Reste à payer</p><p className="mt-1 text-2xl font-bold text-navy">{money(unpaidTotal)}</p></CardContent></Card><Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">Factures en attente</p><p className="mt-1 text-2xl font-bold text-navy">{unpaid.length}</p></CardContent></Card></div>
+      <div className="grid gap-3 sm:grid-cols-2"><Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">Reste à payer</p><p className="mt-1 text-2xl font-bold text-navy">{money(unpaidTotal)}</p></CardContent></Card><Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">Factures à régler</p><p className="mt-1 text-2xl font-bold text-navy">{unpaid.length}</p></CardContent></Card></div>
       <Card><CardContent className="divide-y p-0">{invoiceData.length === 0 ? <div className="p-5 text-sm text-muted-foreground">Aucune facture n’est actuellement disponible dans votre dossier.</div> : invoiceData.map((i) => <div key={i.id} className="flex flex-wrap items-center justify-between gap-3 p-4"><div><p className="text-xs text-muted-foreground">{i.id} · {i.date}</p><p className="font-semibold text-navy">{i.subject}</p><p className="text-sm text-muted-foreground">Échéance : {i.due}</p><p className="mt-1 text-sm text-muted-foreground">Reste à régler : <strong>{money(Math.max(0, i.amount - i.paidAmount))}</strong></p></div><div className="flex items-center gap-3"><div className="text-right"><p className="font-bold text-navy">{money(i.amount)}</p><Status tone={i.status === "Payée" ? "green" : i.status === "En retard" ? "amber" : "amber"}>{i.status}</Status></div><DownloadButton label="Imprimer le récapitulatif" title={`Récapitulatif de facture ${i.id}`} rows={[["Référence", i.id], ["Date d’émission", i.date], ["Date d’échéance", i.due], ["Prestation", i.subject], ["Montant indiqué", money(i.amount)], ["Statut de paiement", i.status], ["Déjà réglé", money(i.paidAmount)], ["Reste à régler", money(Math.max(0, i.amount - i.paidAmount))], ["Nature du document", "Récapitulatif informatif — ne remplace pas une facture officielle"]]} /></div></div>)}</CardContent></Card><p className="text-sm text-muted-foreground">Le paiement en ligne n’est pas activé dans cette maquette. Pour régler une facture, contactez l’équipe Wanda Froid.</p>
       <p className="text-xs text-muted-foreground">Pour enregistrer une copie PDF, cliquez sur « Imprimer le récapitulatif » puis choisissez « Enregistrer au format PDF » dans la fenêtre d'impression.</p>
     </div>}
