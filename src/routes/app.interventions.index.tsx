@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
@@ -40,7 +41,7 @@ function InterventionsList() {
   const list = interventions.filter((i) => (status === "tous" || i.status === status) && (tech === "tous" || i.tech === tech) && (urgency === "tous" || i.urgency === urgency));
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-bold text-navy sm:text-3xl">Interventions</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-bold text-navy sm:text-3xl">Interventions</h1><Button asChild><Link to="/app/planning"><Plus className="h-4 w-4"/>Nouvelle intervention</Link></Button></div>
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         <Filter label="Statut" value={status} onChange={setStatus} options={Object.entries(statusLabels)} />
         <Filter label="Technicien" value={tech} onChange={setTech} options={technicians.map((t) => [t, t])} />
