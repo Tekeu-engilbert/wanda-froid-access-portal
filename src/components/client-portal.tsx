@@ -39,14 +39,16 @@ const workData = [
   { id: "INT-2026-0412", title: "Recherche de fuite d'eau", equipment: "Climatiseur mural Daikin", date: "28/11/2026", time: "14 h 00", place: "17 chemin des Vignes, Écully", status: "terminee", description: "Évacuation des condensats nettoyée. Fonctionnement vérifié.", report: true },
 ];
 
-const quoteSeed = [
-  { id: "DEV-2026-121", date: "01/12/2026", subject: "Remplacement d'une pompe de relevage", amount: 485, status: "En attente", validity: "31/12/2026" },
+type SharedQuote = { id: string; client: string; clientId?: string; subject: string; date: string; amount: number; status: "Brouillon" | "Envoyé" | "Accepté" | "Refusé" };
+type ClientQuote = { id: string; date: string; subject: string; amount: number; status: string; validity: string };
+const quoteSeed: ClientQuote[] = [
   { id: "DEV-2026-098", date: "10/10/2026", subject: "Installation d'un climatiseur dans la chambre", amount: 1450, status: "Accepté", validity: "09/11/2026" },
 ];
 
-const invoiceData = [
-  { id: "FAC-2026-321", date: "02/12/2026", due: "01/01/2027", subject: "Vérification du climatiseur", amount: 180, status: "À payer" },
-  { id: "FAC-2026-150", date: "02/06/2026", due: "02/07/2026", subject: "Entretien annuel climatisation", amount: 180, status: "Payée" },
+type SharedInvoice = { id: string; client: string; clientId?: string; subject: string; date: string; due: string; amount: number; status: string; paidAmount?: number; payments?: Array<{ amount: number }> };
+type ClientInvoice = { id: string; date: string; due: string; subject: string; amount: number; status: string; paidAmount: number };
+const invoiceSeed: ClientInvoice[] = [
+  { id: "FAC-2026-150", date: "02/06/2026", due: "02/07/2026", subject: "Entretien annuel climatisation", amount: 180, status: "Payée", paidAmount: 180 },
 ];
 
 const contractData = [
@@ -113,8 +115,9 @@ function Timeline({ status }: { status: string }) {
 export function ClientPortalPage({ page }: { page: string }) {
   const navigate = useNavigate();
   const current = (page in pageTitles ? page : "mon-tableau-de-bord") as ClientPage;
-  const [quotes, setQuotes] = useState(quoteSeed);
+  const [quotes, setQuotes] = useState<ClientQuote[]>(quoteSeed);
   const [requests, setRequests] = useState(initialRequests);
+  const [invoiceData, setInvoiceData] = useState<ClientInvoice[]>(invoiceSeed);
   const [selectedEquipment, setSelectedEquipment] = useState<string | null>(null);
   const [selectedWork, setSelectedWork] = useState<string | null>(null);
   const [showRequestForm, setShowRequestForm] = useState(page === "mes-demandes");
@@ -126,18 +129,25 @@ export function ClientPortalPage({ page }: { page: string }) {
   const [profile, setProfile] = useState({ name: client.name, email: client.email, phone: client.phone, address: client.address, channel: "Portail", emailConsent: true, whatsappConsent: false });
   useEffect(() => {
     try {
-      const savedQuotes = localStorage.getItem("wanda-client-quotes");
       const savedRequests = localStorage.getItem("wanda-client-requests");
       const savedProfile = localStorage.getItem("wanda-client-profile");
-      if (savedQuotes) setQuotes(JSON.parse(savedQuotes));
+      const sharedRequests = JSON.parse(localStorage.getItem("wanda-froid:requests") ?? "[]") as Array<{ id: string; clientId?: string; client?: string; subject: string; date: string; priority?: string; status: string; equipment?: string; details?: string }>;
+      const sharedQuotes = JSON.parse(localStorage.getItem("wanda-froid:quotes") ?? "[]") as SharedQuote[];
+      const sharedInvoices = JSON.parse(localStorage.getItem("wanda-froid:invoices") ?? "[]") as SharedInvoice[];
       if (savedRequests) setRequests(JSON.parse(savedRequests));
       if (savedProfile) setProfile((current) => ({ ...current, ...JSON.parse(savedProfile) }));
+      const ownRequests = sharedRequests.filter((item) => item.clientId === client.id || item.client?.trim().toLocaleLowerCase("fr-FR") === client.name.toLocaleLowerCase("fr-FR"));
+      if (ownRequests.length) setRequests((current) => [...ownRequests.map((item) => ({ id: item.id, date: item.date, subject: item.subject, equipment: item.equipment ?? "Non précisé", urgency: item.priority ?? "Normale", details: item.details ?? "", status: item.status === "Nouvelle" ? "Reçue" : item.status === "En cours" ? "En cours" : "Terminée", answer: item.status === "Nouvelle" ? "Votre demande a bien été reçue. Notre équipe va la consulter." : item.status === "En cours" ? "Votre demande est en cours de traitement." : "Votre demande a été traitée." })), ...current.filter((item) => !ownRequests.some((shared) => shared.id === item.id))]);
+      const ownQuotes = sharedQuotes.filter((item) => (item.clientId === client.id || item.client.trim().toLocaleLowerCase("fr-FR") === client.name.toLocaleLowerCase("fr-FR")) && item.status !== "Brouillon");
+      if (ownQuotes.length) setQuotes(ownQuotes.map((item) => ({ id: item.id, date: item.date, subject: item.subject, amount: item.amount, status: item.status === "Envoyé" ? "En attente" : item.status, validity: "À confirmer" })));
+      const ownInvoices = sharedInvoices.filter((item) => item.clientId === client.id || item.client.trim().toLocaleLowerCase("fr-FR") === client.name.toLocaleLowerCase("fr-FR"));
+      if (ownInvoices.length) setInvoiceData(ownInvoices.map((item) => { const paidAmount = item.payments?.length ? item.payments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0) : Number(item.paidAmount ?? (item.status === "Payée" ? item.amount : 0)); return { id: item.id, date: item.date, due: item.due, subject: item.subject, amount: item.amount, paidAmount, status: paidAmount >= item.amount ? "Payée" : paidAmount > 0 ? "Partiellement payée" : item.status === "En retard" ? "En retard" : "À payer" }; }));
     } catch { /* données locales absentes ou illisibles : les exemples restent disponibles */ }
   }, []);
   const [savedProfile, setSavedProfile] = useState(false);
 
   const unpaid = invoiceData.filter((i) => i.status !== "Payée");
-  const unpaidTotal = unpaid.reduce((sum, invoice) => sum + invoice.amount, 0);
+  const unpaidTotal = unpaid.reduce((sum, invoice) => sum + Math.max(0, invoice.amount - invoice.paidAmount), 0);
   const upcomingWork = workData.filter((w) => w.status !== "terminee").sort((a, b) => { const parse = (value: string) => { const [d, m, y] = value.split("/").map(Number); return new Date(y, m - 1, d).getTime(); }; return parse(a.date) - parse(b.date); })[0];
   const selectedEq = equipmentData.find((e) => e.id === selectedEquipment);
   const selectedIntervention = workData.find((w) => w.id === selectedWork);
