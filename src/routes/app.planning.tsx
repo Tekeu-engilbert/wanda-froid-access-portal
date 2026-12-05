@@ -83,6 +83,6 @@ function Planning() {
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><Tabs value={view} onValueChange={setView}><TabsList><TabsTrigger value="jour">Jour</TabsTrigger><TabsTrigger value="semaine">Semaine</TabsTrigger><TabsTrigger value="mois">Mois</TabsTrigger></TabsList></Tabs>
       <div className="flex flex-wrap gap-3">{(Object.keys(statusLabels) as Status[]).map(s=><span key={s} className="flex items-center gap-1.5 text-xs"><span className={cn("h-2.5 w-2.5 rounded-full",statusDot[s])}/>{statusLabels[s]}</span>)}</div>
     </div>
-    {view==="jour"&&<Grid days={firstDay} items={items}/ >}{view==="semaine"&&<Grid days={weekDays} items={items}/ >}{view==="mois"&&<Month items={items}/>}
+    {view==="jour"&&<Grid days={firstDay} items={items}/>}{view==="semaine"&&<Grid days={weekDays} items={items}/>}{view==="mois"&&<Month items={items}/>}
   </div>;
 }
