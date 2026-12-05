@@ -360,14 +360,19 @@ export function ClientPortalPage({ page }: { page: string }) {
     try {
       const stored = JSON.parse(localStorage.getItem("wanda-froid:quotes") ?? "[]");
       if (!Array.isArray(stored)) throw new Error("Liste de devis invalide.");
-      const index = stored.findIndex((item) => item?.id === quoteId && (item?.clientId === client.id || String(item?.client ?? "").trim().toLocaleLowerCase("fr-FR") === client.name.toLocaleLowerCase("fr-FR")));
-      if (index < 0) throw new Error("Devis introuvable dans les données partagées.");
+      const matchingIndexes = stored
+        .map((item, index) => ({ item, index }))
+        .filter(({ item }) => item?.id === quoteId && (item?.clientId === client.id || String(item?.client ?? "").trim().toLocaleLowerCase("fr-FR") === client.name.toLocaleLowerCase("fr-FR")));
+      if (matchingIndexes.length !== 1 || matchingIndexes[0].item?.status !== "Envoyé") {
+        throw new Error("Ce devis n’est plus en attente ou son identification est ambiguë.");
+      }
+      const index = matchingIndexes[0].index;
       const updated = stored.map((item, i) => i === index ? { ...item, status } : item);
       localStorage.setItem("wanda-froid:quotes", JSON.stringify(updated));
       setQuotes((previous) => previous.map((quote) => quote.id === quoteId ? { ...quote, status } : quote));
       toast.success(status === "Accepté" ? "Votre accord a été enregistré sur cet appareil." : "Votre refus a été enregistré sur cet appareil.");
     } catch {
-      toast.error("Votre réponse n’a pas pu être enregistrée. Réessayez.");
+      toast.error("Ce devis a peut-être déjà été traité. Actualisez la page avant de réessayer.");
     }
   };
 
