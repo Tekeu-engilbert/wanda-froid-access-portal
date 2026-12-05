@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Printer, Snowflake } from "lucide-react";
+import { Printer } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { company } from "@/lib/company";
@@ -38,10 +38,7 @@ export function CompanyHeader({ docTitle, number, lines }: { docTitle: string; n
   return (
     <header className="flex items-start justify-between gap-6 border-b-2 border-navy pb-3">
       <div>
-        <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded bg-navy text-accent"><Snowflake className="h-5 w-5" /></span>
-          <span className="text-xl font-bold text-navy">{company.name}</span>
-        </div>
+        <img src="/logo-wanda-froid.svg" alt="Wanda Froid — L'excellence au service de vos équipements" className="mb-2 h-auto w-36 object-contain" />
         <p className="mt-1">{company.address}, {company.city}</p>
         <p>{company.phone} · {company.email}</p>
         <p>SIREN {company.siren} · TVA intracom. {company.vat}</p>
