@@ -1,5 +1,5 @@
-import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { LogOut, Search, ChevronDown, Eye } from "lucide-react";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
@@ -31,6 +31,11 @@ export const Route = createFileRoute("/app")({
 function AppLayout() {
   const [role, setRoleState] = useState<Role>("admin");
   const navigate = useNavigate();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const clientPath = pathname === "/app/suivi-travaux" || pathname === "/app/nos-offres" || pathname.startsWith("/app/mon-") || pathname.startsWith("/app/mes-");
+  useEffect(() => {
+    if (role === "client" && !clientPath) void navigate({ to: "/app/$page", params: { page: "mon-tableau-de-bord" } });
+  }, [role, clientPath, navigate]);
   const setRole = (r: Role) => {
     setRoleState(r);
     const first = menus[r][0];
@@ -83,7 +88,7 @@ function AppLayout() {
               </div>
             </header>
             <main className="flex-1 p-4 sm:p-6">
-              <Outlet />
+              {role === "client" && !clientPath ? <div className="m-6 rounded-xl border bg-card p-8 text-center"><h1 className="text-xl font-bold text-navy">Accès réservé</h1><p className="mt-2 text-muted-foreground">Cette page ne fait pas partie de votre espace client.</p></div> : <Outlet />}
             </main>
           </div>
         </div>
