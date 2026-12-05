@@ -282,7 +282,7 @@ export function ClientPortalPage({ page }: { page: string }) {
             ...(typeof saved.email === "string" ? { email: saved.email } : {}),
             ...(typeof saved.phone === "string" ? { phone: saved.phone } : {}),
             ...(typeof saved.address === "string" ? { address: saved.address } : {}),
-            ...(typeof saved.channel === "string" ? { channel: saved.channel } : {}),
+            ...(typeof saved.channel === "string" && ["Portail", "E-mail", "Téléphone", "Courrier", "WhatsApp"].includes(saved.channel) ? { channel: saved.channel } : {}),
             ...(typeof saved.emailConsent === "boolean" ? { emailConsent: saved.emailConsent } : {}),
             ...(typeof saved.whatsappConsent === "boolean" ? { whatsappConsent: saved.whatsappConsent } : {}),
           }));
@@ -446,7 +446,7 @@ export function ClientPortalPage({ page }: { page: string }) {
       <Card><CardHeader><CardTitle className="flex items-center gap-2 text-navy"><UserRound className="h-5 w-5" /> Mes coordonnées</CardTitle></CardHeader><CardContent className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2"><Label>Nom du contact</Label><Input value={profile.name} onChange={(e) => updateProfile({ name: e.target.value })} /></div>
         <div className="space-y-2"><Label>Adresse e-mail</Label><Input type="email" value={profile.email} onChange={(e) => updateProfile({ email: e.target.value })} /></div>
-        <div className="space-y-2"><Label>Téléphone</Label><Input value={profile.phone} onChange={(e) => updateProfile({ phone: e.target.value })} /></div>
+        <div className="space-y-2"><Label>Téléphone</Label><Input type="tel" autoComplete="tel" value={profile.phone} onChange={(e) => updateProfile({ phone: e.target.value })} /></div>
         <div className="space-y-2 sm:col-span-2"><Label>Adresse</Label><Input value={profile.address} onChange={(e) => updateProfile({ address: e.target.value })} /></div>
       </CardContent></Card>
       <Card><CardHeader><CardTitle className="text-navy">Préférences de contact</CardTitle></CardHeader><CardContent className="space-y-4">
