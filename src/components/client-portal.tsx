@@ -380,7 +380,11 @@ export function ClientPortalPage({ page }: { page: string }) {
       if (!Array.isArray(stored)) throw new Error("Liste de devis invalide.");
       const matchingIndexes = stored
         .map((item, index) => ({ item, index }))
-        .filter(({ item }) => item?.id === quoteId && (item?.clientId === client.id || String(item?.client ?? "").trim().toLocaleLowerCase("fr-FR") === client.name.toLocaleLowerCase("fr-FR")));
+        .filter(({ item }) => {
+          if (item?.id !== quoteId) return false;
+          if (typeof item?.clientId === "string" && item.clientId.trim()) return item.clientId === client.id;
+          return String(item?.client ?? "").trim().toLocaleLowerCase("fr-FR") === client.name.toLocaleLowerCase("fr-FR");
+        });
       if (matchingIndexes.length !== 1 || matchingIndexes[0].item?.status !== "Envoyé") {
         throw new Error("Ce devis n’est plus en attente ou son identification est ambiguë.");
       }
