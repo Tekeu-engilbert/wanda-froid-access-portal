@@ -40,6 +40,24 @@ type SharedInvoice = { id: string; client: string; clientId?: string; subject: s
 type ClientInvoice = { id: string; date: string; due: string; subject: string; amount: number; status: string; paidAmount: number };
 const invoiceSeed: ClientInvoice[] = [];
 
+function parseClientFrenchDate(value: string): Date | null {
+  const match = value.match(/^(\\d{2})\\/(\\d{2})\\/(\\d{4})$/);
+  if (!match) return null;
+  const date = new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1]));
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function clientInvoiceStatus(invoice: SharedInvoice, paidAmount: number): string {
+  const amount = Math.max(0, Number(invoice.amount) || 0);
+  const balance = Math.max(0, amount - paidAmount);
+  if (balance <= 0) return "Payée";
+  if (paidAmount > 0) return "Partiellement payée";
+  const due = parseClientFrenchDate(String(invoice.due ?? ""));
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return (due && due < today) || invoice.status === "En retard" ? "En retard" : "À payer";
+}
+
 const contractData: Array<{ id: string; name: string; start: string; end: string; amount: number; next: string; visits: Array<{ date: string; status: string }> }> = [];
 
 const offers = [
@@ -177,7 +195,17 @@ export function ClientPortalPage({ page }: { page: string }) {
       setQuotes(ownQuotes.map((item) => ({ id: item.id, date: item.date, subject: item.subject, amount: item.amount, status: item.status === "Envoyé" ? "En attente" : item.status, validity: "À confirmer" })));
 
       const ownInvoices = sharedInvoices.filter(belongsToClient);
-      setInvoiceData(ownInvoices.map((item) => {        const paidAmount = item.payments?.length ? item.payments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0) : Number(item.paidAmount ?? (item.status === "Payée" ? item.amount : 0));        return { id: item.id, date: item.date, due: item.due, subject: item.subject, amount: item.amount, paidAmount, status: paidAmount >= item.amount ? "Payée" : paidAmount > 0 ? "Partiellement payée" : item.status === "En retard" ? "En retard" : "À payer" };      }));
+      setInvoiceData(ownInvoices.map((item) => {
+        const amount = Math.max(0, Number(item.amount) || 0);
+        const rawPaid = item.payments?.length
+          ? item.payments.reduce((sum, payment) => sum + Math.max(0, Number(payment.amount) || 0), 0)
+          : Math.max(0, Number(item.paidAmount ?? (item.status === "Payée" ? amount : 0)) || 0);
+        const paidAmount = Math.min(amount, rawPaid);
+        return {
+          id: item.id, date: item.date, due: item.due, subject: item.subject,
+          amount, paidAmount, status: clientInvoiceStatus(item, paidAmount),
+        };
+      }));
     };
     refreshSharedDataRef.current = refreshSharedData;
 
