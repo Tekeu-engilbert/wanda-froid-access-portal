@@ -9,6 +9,7 @@ import { channelLabels, clients, clientTypeLabels, euro, type Client } from "@/l
 import { useDemoCollection } from "@/lib/demo-store";
 import { equipments as seedEquipments, type Equipment } from "@/lib/mock-equipments";
 import { interventions as seedInterventions, type Intervention } from "@/lib/mock-interventions";
+import { type InterventionReport } from "@/lib/mock-intervention-reports";
 
 export const Route = createFileRoute("/app/clients/$id")({
   loader: ({ params }) => ({ id: params.id }),
@@ -39,6 +40,8 @@ function ClientPage() {
   const [clientList] = useDemoCollection<Client>("wanda-froid:clients", clients);
   const [equipmentList] = useDemoCollection<Equipment>("wanda-froid:equipments", seedEquipments);
   const [interventionList] = useDemoCollection<Intervention>("wanda-froid:interventions", seedInterventions);
+  const [reports] = useDemoCollection<InterventionReport>("wanda-froid:intervention-reports", []);
+  const reportByIntervention = new Map(reports.map((report) => [report.interventionId, report]));
   const c = clientList.find((client) => client.id === id);
   if (!c) return <p className="text-muted-foreground">Client introuvable. Retournez à la liste des clients et vérifiez que le dossier existe sur cet appareil.</p>;
   const clientEquipments = equipmentList.filter((equipment) => equipment.clientId === c.id);
@@ -85,7 +88,7 @@ function ClientPage() {
         </TabsContent>
         <TabsContent value="sites"><Rows empty="Aucun site." items={c.sites.map((s) => <Row key={s.name} main={s.name} sub={s.address} />)} /></TabsContent>
         <TabsContent value="equipements"><Rows empty="Aucun équipement rattaché à ce client." items={clientEquipments.map((e) => <Row key={e.id} main={e.label} sub={`${e.site} · ${e.fluid} · ${e.brand} ${e.model}`} right={<Link to="/app/equipements/$id" params={{ id: e.id }} className="text-sm text-primary hover:underline">Ouvrir</Link>} />)} /></TabsContent>
-        <TabsContent value="interventions"><Rows empty="Aucune intervention enregistrée pour ce client." items={clientInterventions.map((i) => <Row key={i.id} main={i.reason} sub={`${i.planned} · ${i.tech}`} right={<Link to="/app/interventions/$id" params={{ id: i.id }} className="text-sm text-primary hover:underline">Ouvrir</Link>} />)} /></TabsContent>
+        <TabsContent value="interventions"><Rows empty="Aucune intervention enregistrée pour ce client." items={clientInterventions.map((i) => { const report = reportByIntervention.get(i.id); return <Row key={i.id} main={i.reason} sub={`${i.planned} · ${i.tech}`} right={<div className="flex flex-wrap items-center justify-end gap-2"><Badge variant={report?.status === "valide" ? "default" : "outline"}>{report?.status === "valide" ? "Bon validé" : report ? "Bon en brouillon" : "Bon à compléter"}</Badge><Link to="/app/interventions/$id" params={{ id: i.id }} className="text-sm text-primary hover:underline">Ouvrir</Link></div>} />; })} /></TabsContent>
         <TabsContent value="devis"><Rows empty="Aucun devis." items={c.quotes.map((q) => <Row key={q.ref} main={`${q.ref} — ${euro(q.amount)}`} sub={q.date} right={<Badge variant="outline">{q.status}</Badge>} />)} /></TabsContent>
         <TabsContent value="factures"><Rows empty="Aucune facture." items={c.invoices.map((f) => <Row key={f.ref} main={`${f.ref} — ${euro(f.amount)}`} sub={f.date} right={<Badge variant={f.status === "Impayée" ? "destructive" : "outline"}>{f.status}</Badge>} />)} /></TabsContent>
         <TabsContent value="echanges"><Rows empty="Aucun échange." items={c.exchanges.map((x) => <Row key={x.date + x.summary} main={x.summary} sub={`${x.date} · ${channelLabels[x.channel]}`} />)} /></TabsContent>
