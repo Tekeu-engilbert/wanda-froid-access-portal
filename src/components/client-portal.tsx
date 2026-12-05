@@ -241,7 +241,19 @@ export function ClientPortalPage({ page }: { page: string }) {
 
   const unpaid = invoiceData.filter((i) => i.status !== "Payée");
   const unpaidTotal = unpaid.reduce((sum, invoice) => sum + Math.max(0, invoice.amount - invoice.paidAmount), 0);
-  const upcomingWork = workData.filter((w) => w.status !== "terminee" && w.status !== "a-planifier" && /^\d{2}\/\d{2}\/\d{4}$/.test(w.date)).sort((a, b) => { const parse = (value: string) => { const [d, m, y] = value.split("/").map(Number); return new Date(y, m - 1, d).getTime(); }; return parse(a.date) - parse(b.date); })[0];
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const upcomingWork = workData
+    .filter((work) => {
+      if (work.status === "terminee" || work.status === "a-planifier") return false;
+      const date = parseClientFrenchDate(work.date);
+      return Boolean(date && date >= todayStart);
+    })
+    .sort((a, b) => {
+      const dateA = parseClientFrenchDate(a.date)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+      const dateB = parseClientFrenchDate(b.date)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+      return dateA - dateB || a.time.localeCompare(b.time);
+    })[0];
   const selectedEq = equipmentData.find((e) => e.id === selectedEquipment);
   const selectedIntervention = workData.find((w) => w.id === selectedWork);
 
