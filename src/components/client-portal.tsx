@@ -177,7 +177,7 @@ export function ClientPortalPage({ page }: { page: string }) {
 
       const mappedEquipment = (ownClient?.equipments ?? []).map((item) => ({
         // Identifiant déterministe : le changement d'ordre de la liste ne change plus l'appareil sélectionné.
-        id: \`${client.id}-EQ-\${encodeURIComponent([item.name, item.site].map((value) => String(value ?? "").trim().toLocaleLowerCase("fr-FR")).join("|"))}\`,
+        id: client.id + "-EQ-" + encodeURIComponent([item.name, item.site].map((value) => String(value ?? "").trim().toLocaleLowerCase("fr-FR")).join("|")),
         name: item.name, place: item.site || ownClient?.address || client.address,
         brand: "Non renseignée", model: "Non renseigné", fluid: item.refrigerant || "Non renseigné",
         next: "À planifier", last: item.lastService || "Non renseignée", status: "Enregistré",
