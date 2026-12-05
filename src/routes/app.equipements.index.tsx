@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { equipments, type Equipment } from "@/lib/mock-equipments";
+import { useDemoCollection } from "@/lib/demo-store";
 
 export const Route = createFileRoute("/app/equipements/")({
   head: () => ({ meta: [{ title: "Équipements — Wanda Froid" }] }),
@@ -16,7 +17,7 @@ export const Route = createFileRoute("/app/equipements/")({
 
 function EquipmentList() {
   const [q, setQ] = useState("");
-  const [items, setItems] = useState<Equipment[]>(equipments);
+  const [items, setItems] = useDemoCollection<Equipment>("wanda-froid:equipments", equipments);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({label:"",category:"Climatisation",brand:"",model:"",serial:"",clientName:"",site:"",fluid:"R-32",chargeKg:"",power:"",installDate:""});
   const n = q.trim().toLowerCase();
@@ -24,7 +25,7 @@ function EquipmentList() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-bold text-navy sm:text-3xl">Équipements</h1><Button onClick={()=>setShowForm(v=>!v)}><Plus className="mr-2 h-4 w-4"/>{showForm?"Fermer":"Ajouter un équipement"}</Button></div>
-      {showForm && <Card className="p-4"><form className="grid gap-3 sm:grid-cols-2" onSubmit={e=>{e.preventDefault();if(!form.label.trim()||!form.brand.trim()||!form.clientName.trim()){toast.error("Complétez la désignation, la marque et le client.");return;}const id="EQ-"+String(items.length+1).padStart(4,"0");const item:Equipment={id,label:form.label,category:form.category,brand:form.brand,model:form.model,serial:form.serial,clientId:"nouveau-client",clientName:form.clientName,site:form.site,fluid:form.fluid,chargeKg:Number(form.chargeKg)||0,leakDetection:false,installDate:form.installDate,power:form.power,nextCheck:"À planifier",history:[]};setItems(p=>[item,...p]);setShowForm(false);toast.success("Équipement ajouté à la maquette.");}}>{([["Désignation","label"],["Marque","brand"],["Modèle","model"],["N° de série","serial"],["Client","clientName"],["Site","site"],["Charge (kg)","chargeKg"],["Puissance","power"],["Mise en service","installDate"]] as const).map(([label,key])=><div key={key} className="space-y-1"><Label>{label}</Label><Input required={["label","brand","clientName"].includes(key)} type={key==="installDate"?"date":key==="chargeKg"?"number":"text"} min={key==="chargeKg"?"0":undefined} value={form[key]} onChange={e=>setForm({...form,[key]:e.target.value})}/></div>)}<div className="sm:col-span-2"><Button type="submit">Enregistrer</Button><Button type="button" variant="outline" className="ml-2" onClick={()=>setShowForm(false)}>Annuler</Button></div></form><p className="mt-2 text-xs text-muted-foreground">Enregistrement temporaire dans cette session de maquette.</p></Card>}
+      {showForm && <Card className="p-4"><form className="grid gap-3 sm:grid-cols-2" onSubmit={e=>{e.preventDefault();if(!form.label.trim()||!form.brand.trim()||!form.clientName.trim()){toast.error("Complétez la désignation, la marque et le client.");return;}const id="EQ-"+String(items.length+1).padStart(4,"0");const item:Equipment={id,label:form.label,category:form.category,brand:form.brand,model:form.model,serial:form.serial,clientId:"nouveau-client",clientName:form.clientName,site:form.site,fluid:form.fluid,chargeKg:Number(form.chargeKg)||0,leakDetection:false,installDate:form.installDate,power:form.power,nextCheck:"À planifier",history:[]};setItems(p=>[item,...p]);setShowForm(false);toast.success("Équipement enregistré. Sa fiche est maintenant accessible.");}}>{([["Désignation","label"],["Marque","brand"],["Modèle","model"],["N° de série","serial"],["Client","clientName"],["Site","site"],["Charge (kg)","chargeKg"],["Puissance","power"],["Mise en service","installDate"]] as const).map(([label,key])=><div key={key} className="space-y-1"><Label>{label}</Label><Input required={["label","brand","clientName"].includes(key)} type={key==="installDate"?"date":key==="chargeKg"?"number":"text"} min={key==="chargeKg"?"0":undefined} value={form[key]} onChange={e=>setForm({...form,[key]:e.target.value})}/></div>)}<div className="sm:col-span-2"><Button type="submit">Enregistrer</Button><Button type="button" variant="outline" className="ml-2" onClick={()=>setShowForm(false)}>Annuler</Button></div></form><p className="mt-2 text-xs text-muted-foreground">Enregistrement temporaire dans cette session de maquette.</p></Card>}
       <div className="relative">
         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher (identifiant, marque, client, fluide)…" aria-label="Rechercher un équipement" className="bg-card pl-8" />
