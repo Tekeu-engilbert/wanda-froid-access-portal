@@ -334,7 +334,7 @@ export function ClientPortalPage({ page }: { page: string }) {
   const requestCount = requests.length;
   const submitRequest = () => {
     if (!requestDetails.trim()) { toast.error("Décrivez votre demande avant de l'envoyer."); return; }
-    const newRequest = { id: "DEM-" + new Date().getFullYear() + "-" + String(Date.now()).slice(-6), date: new Date().toLocaleDateString("fr-FR"), subject: requestSubject, equipment: equipmentData.find((e) => e.id === requestEquipment)?.name ?? "Non précisé", urgency: requestUrgency, details: requestDetails.trim(), status: "Reçue", answer: "Votre demande a bien été enregistrée. Notre équipe va la consulter." };
+    const newRequest = { id: "DEM-" + new Date().getFullYear() + "-" + String(Date.now()).slice(-6), date: new Date().toLocaleDateString("fr-FR"), subject: requestSubject, equipment: (() => { const selected = equipmentData.find((e) => e.id === requestEquipment); return selected ? `${selected.name}${selected.place ? " — " + selected.place : ""}` : "Non précisé"; })(), urgency: requestUrgency, details: requestDetails.trim(), status: "Reçue", answer: "Votre demande a bien été enregistrée. Notre équipe va la consulter." };
     try {
       const stored = JSON.parse(localStorage.getItem("wanda-froid:requests") ?? "[]");
       if (!Array.isArray(stored)) throw new Error("La liste des demandes est invalide.");
