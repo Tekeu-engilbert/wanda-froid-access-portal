@@ -2,16 +2,13 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowLeft, QrCode } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { equipments } from "@/lib/mock-equipments";
+import { equipments, type Equipment } from "@/lib/mock-equipments";
+import { useDemoCollection } from "@/lib/demo-store";
 import { co2Tonnes, gwp, leakCheckMonths } from "@/lib/fgas";
 
 export const Route = createFileRoute("/app/equipements/$id")({
-  loader: ({ params }) => {
-    const eq = equipments.find((e) => e.id === params.id);
-    if (!eq) throw notFound();
-    return { eq };
-  },
-  head: ({ loaderData }) => ({ meta: [{ title: loaderData ? `${loaderData.eq.id} — Wanda Froid` : "Équipement — Wanda Froid" }] }),
+  loader: ({ params }) => ({ id: params.id }),
+  head: () => ({ meta: [{ title: "Fiche équipement — Wanda Froid" }] }),
   component: EquipmentPage,
   notFoundComponent: () => <p className="text-muted-foreground">Équipement introuvable.</p>,
   errorComponent: () => <p className="text-destructive">Cette fiche n'a pas pu s'afficher.</p>,
@@ -22,7 +19,10 @@ function Field({ label, value }: { label: string; value: string }) {
 }
 
 function EquipmentPage() {
-  const { eq } = Route.useLoaderData();
+  const { id } = Route.useLoaderData();
+  const [items] = useDemoCollection<Equipment>("wanda-froid:equipments", equipments);
+  const eq = items.find((item) => item.id === id);
+  if (!eq) return <p className="text-muted-foreground">Équipement introuvable. Retournez à la liste et vérifiez que cet équipement existe sur cet appareil.</p>;
   const t = co2Tonnes(eq.fluid, eq.chargeKg);
   const months = leakCheckMonths(t, eq.leakDetection);
   const fr = (n: number) => n.toLocaleString("fr-FR");
