@@ -1,0 +1,89 @@
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { ArrowLeft, Mail, MapPin, Phone, MessageCircle } from "lucide-react";
+import type { ReactNode } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AccountBadge } from "@/components/client-badges";
+import { channelLabels, clients, clientTypeLabels, euro } from "@/lib/mock-data";
+
+export const Route = createFileRoute("/app/clients/$id")({
+  loader: ({ params }) => {
+    const client = clients.find((c) => c.id === params.id);
+    if (!client) throw notFound();
+    return { client };
+  },
+  head: ({ loaderData }) => ({ meta: [{ title: loaderData ? `${loaderData.client.name} — Wanda Froid` : "Client — Wanda Froid" }] }),
+  component: ClientPage,
+  notFoundComponent: () => <p className="text-muted-foreground">Client introuvable.</p>,
+  errorComponent: () => <p className="text-destructive">Cette fiche n'a pas pu s'afficher.</p>,
+});
+
+function Rows({ items, empty }: { items: ReactNode[]; empty: string }) {
+  return (
+    <Card className="divide-y p-0">
+      {items.length === 0 ? <p className="p-6 text-center text-muted-foreground">{empty}</p> : items}
+    </Card>
+  );
+}
+function Row({ main, sub, right }: { main: string; sub: string; right?: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-4">
+      <div className="min-w-0"><p className="font-medium">{main}</p><p className="text-sm text-muted-foreground">{sub}</p></div>
+      {right}
+    </div>
+  );
+}
+
+function ClientPage() {
+  const { client: c } = Route.useLoaderData();
+  return (
+    <div className="space-y-5">
+      <Link to="/app/clients" className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
+        <ArrowLeft className="h-4 w-4" /> Retour aux clients
+      </Link>
+      <Card>
+        <CardContent className="space-y-4 p-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="mr-2 text-2xl font-bold text-navy sm:text-3xl">{c.name}</h1>
+            <Badge variant="secondary">{clientTypeLabels[c.type]}</Badge>
+            <AccountBadge hasAccount={c.hasAccount} />
+          </div>
+          <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+            <p className="flex items-center gap-2"><MapPin className="h-4 w-4 shrink-0 text-primary" />{c.address}, {c.city}</p>
+            <p className="flex items-center gap-2"><Phone className="h-4 w-4 shrink-0 text-primary" />{c.phone}</p>
+            <p className="flex min-w-0 items-center gap-2"><Mail className="h-4 w-4 shrink-0 text-primary" /><span className="truncate">{c.email}</span></p>
+            <p className="flex items-center gap-2"><MessageCircle className="h-4 w-4 shrink-0 text-primary" />Canal préféré : <strong>{channelLabels[c.channel]}</strong></p>
+          </div>
+        </CardContent>
+      </Card>
+      <Tabs defaultValue="infos">
+        <div className="overflow-x-auto">
+          <TabsList>
+            <TabsTrigger value="infos">Informations</TabsTrigger>
+            <TabsTrigger value="sites">Sites</TabsTrigger>
+            <TabsTrigger value="equipements">Équipements</TabsTrigger>
+            <TabsTrigger value="interventions">Interventions</TabsTrigger>
+            <TabsTrigger value="devis">Devis</TabsTrigger>
+            <TabsTrigger value="factures">Factures</TabsTrigger>
+            <TabsTrigger value="echanges">Échanges</TabsTrigger>
+          </TabsList>
+        </div>
+        <TabsContent value="infos">
+          <Card><CardContent className="grid grid-cols-1 gap-4 p-5 text-sm sm:grid-cols-2">
+            <div><p className="text-muted-foreground">Contact principal</p><p className="font-medium">{c.contact}</p></div>
+            <div><p className="text-muted-foreground">Type</p><p className="font-medium">{clientTypeLabels[c.type]}</p></div>
+            <div><p className="text-muted-foreground">SIRET</p><p className="font-medium">{c.siret ?? "—"}</p></div>
+            <div><p className="text-muted-foreground">Accès au portail</p><p className="font-medium">{c.hasAccount ? "Oui, compte client actif" : "Non, géré par l'entreprise"}</p></div>
+          </CardContent></Card>
+        </TabsContent>
+        <TabsContent value="sites"><Rows empty="Aucun site." items={c.sites.map((s) => <Row key={s.name} main={s.name} sub={s.address} />)} /></TabsContent>
+        <TabsContent value="equipements"><Rows empty="Aucun équipement." items={c.equipments.map((e) => <Row key={e.name} main={e.name} sub={`${e.site} · ${e.refrigerant} · dernier entretien ${e.lastService}`} />)} /></TabsContent>
+        <TabsContent value="interventions"><Rows empty="Aucune intervention." items={c.interventions.map((i) => <Row key={i.date + i.label} main={i.label} sub={i.date} right={<Badge variant="outline">{i.status}</Badge>} />)} /></TabsContent>
+        <TabsContent value="devis"><Rows empty="Aucun devis." items={c.quotes.map((q) => <Row key={q.ref} main={`${q.ref} — ${euro(q.amount)}`} sub={q.date} right={<Badge variant="outline">{q.status}</Badge>} />)} /></TabsContent>
+        <TabsContent value="factures"><Rows empty="Aucune facture." items={c.invoices.map((f) => <Row key={f.ref} main={`${f.ref} — ${euro(f.amount)}`} sub={f.date} right={<Badge variant={f.status === "Impayée" ? "destructive" : "outline"}>{f.status}</Badge>} />)} /></TabsContent>
+        <TabsContent value="echanges"><Rows empty="Aucun échange." items={c.exchanges.map((x) => <Row key={x.date + x.summary} main={x.summary} sub={`${x.date} · ${channelLabels[x.channel]}`} />)} /></TabsContent>
+      </Tabs>
+    </div>
+  );
+}

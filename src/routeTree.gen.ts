@@ -13,6 +13,9 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppPageRouteImport } from './routes/app.$page'
+import { Route as AppTableauDeBordRouteImport } from './routes/app.tableau-de-bord'
+import { Route as AppClientsIndexRouteImport } from './routes/app.clients.index'
+import { Route as AppClientsIdRouteImport } from './routes/app.clients.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,31 +37,76 @@ const AppPageRoute = AppPageRouteImport.update({
   path: '/$page',
   getParentRoute: () => AppRoute,
 } as any)
+const AppTableauDeBordRoute = AppTableauDeBordRouteImport.update({
+  id: '/tableau-de-bord',
+  path: '/tableau-de-bord',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppClientsIndexRoute = AppClientsIndexRouteImport.update({
+  id: '/clients/',
+  path: '/clients/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppClientsIdRoute = AppClientsIdRouteImport.update({
+  id: '/clients/$id',
+  path: '/clients/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
   '/app/$page': typeof AppPageRoute
+  '/app/tableau-de-bord': typeof AppTableauDeBordRoute
   '/app/': typeof AppIndexRoute
+  '/app/clients/$id': typeof AppClientsIdRoute
+  '/app/clients/': typeof AppClientsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/app/$page': typeof AppPageRoute
+  '/app/tableau-de-bord': typeof AppTableauDeBordRoute
   '/app': typeof AppIndexRoute
+  '/app/clients/$id': typeof AppClientsIdRoute
+  '/app/clients': typeof AppClientsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
   '/app/$page': typeof AppPageRoute
+  '/app/tableau-de-bord': typeof AppTableauDeBordRoute
   '/app/': typeof AppIndexRoute
+  '/app/clients/$id': typeof AppClientsIdRoute
+  '/app/clients/': typeof AppClientsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/app' | '/app/$page' | '/app/'
+  fullPaths:
+    | '/'
+    | '/app'
+    | '/app/$page'
+    | '/app/tableau-de-bord'
+    | '/app/'
+    | '/app/clients/$id'
+    | '/app/clients/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/app/$page' | '/app'
-  id: '__root__' | '/' | '/app' | '/app/$page' | '/app/'
+  to:
+    | '/'
+    | '/app/$page'
+    | '/app/tableau-de-bord'
+    | '/app'
+    | '/app/clients/$id'
+    | '/app/clients'
+  id:
+    | '__root__'
+    | '/'
+    | '/app'
+    | '/app/$page'
+    | '/app/tableau-de-bord'
+    | '/app/'
+    | '/app/clients/$id'
+    | '/app/clients/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -96,17 +144,44 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPageRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/tableau-de-bord': {
+      id: '/app/tableau-de-bord'
+      path: '/tableau-de-bord'
+      fullPath: '/app/tableau-de-bord'
+      preLoaderRoute: typeof AppTableauDeBordRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/clients/': {
+      id: '/app/clients/'
+      path: '/clients'
+      fullPath: '/app/clients/'
+      preLoaderRoute: typeof AppClientsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/clients/$id': {
+      id: '/app/clients/$id'
+      path: '/clients/$id'
+      fullPath: '/app/clients/$id'
+      preLoaderRoute: typeof AppClientsIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
   AppPageRoute: typeof AppPageRoute
+  AppTableauDeBordRoute: typeof AppTableauDeBordRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppClientsIdRoute: typeof AppClientsIdRoute
+  AppClientsIndexRoute: typeof AppClientsIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppPageRoute: AppPageRoute,
+  AppTableauDeBordRoute: AppTableauDeBordRoute,
   AppIndexRoute: AppIndexRoute,
+  AppClientsIdRoute: AppClientsIdRoute,
+  AppClientsIndexRoute: AppClientsIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
