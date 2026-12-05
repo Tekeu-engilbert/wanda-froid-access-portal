@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AccountBadge } from "@/components/client-badges";
 import { channelLabels, clients, clientTypeLabels, euro, type Client } from "@/lib/mock-data";
 import { useDemoCollection } from "@/lib/demo-store";
+import { equipments as seedEquipments, type Equipment } from "@/lib/mock-equipments";
 
 export const Route = createFileRoute("/app/clients/$id")({
   loader: ({ params }) => ({ id: params.id }),
@@ -35,8 +36,10 @@ function Row({ main, sub, right }: { main: string; sub: string; right?: ReactNod
 function ClientPage() {
   const { id } = Route.useLoaderData();
   const [clientList] = useDemoCollection<Client>("wanda-froid:clients", clients);
+  const [equipmentList] = useDemoCollection<Equipment>("wanda-froid:equipments", seedEquipments);
   const c = clientList.find((client) => client.id === id);
   if (!c) return <p className="text-muted-foreground">Client introuvable. Retournez à la liste des clients et vérifiez que le dossier existe sur cet appareil.</p>;
+  const clientEquipments = equipmentList.filter((equipment) => equipment.clientId === c.id);
   return (
     <div className="space-y-5">
       <Link to="/app/clients" className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
@@ -78,7 +81,7 @@ function ClientPage() {
           </CardContent></Card>
         </TabsContent>
         <TabsContent value="sites"><Rows empty="Aucun site." items={c.sites.map((s) => <Row key={s.name} main={s.name} sub={s.address} />)} /></TabsContent>
-        <TabsContent value="equipements"><Rows empty="Aucun équipement." items={c.equipments.map((e) => <Row key={e.name} main={e.name} sub={`${e.site} · ${e.refrigerant} · dernier entretien ${e.lastService}`} />)} /></TabsContent>
+        <TabsContent value="equipements"><Rows empty="Aucun équipement rattaché à ce client." items={clientEquipments.map((e) => <Row key={e.id} main={e.label} sub={`${e.site} · ${e.fluid} · ${e.brand} ${e.model}`} right={<Link to="/app/equipements/$id" params={{ id: e.id }} className="text-sm text-primary hover:underline">Ouvrir</Link>} />)} /></TabsContent>
         <TabsContent value="interventions"><Rows empty="Aucune intervention." items={c.interventions.map((i) => <Row key={i.date + i.label} main={i.label} sub={i.date} right={<Badge variant="outline">{i.status}</Badge>} />)} /></TabsContent>
         <TabsContent value="devis"><Rows empty="Aucun devis." items={c.quotes.map((q) => <Row key={q.ref} main={`${q.ref} — ${euro(q.amount)}`} sub={q.date} right={<Badge variant="outline">{q.status}</Badge>} />)} /></TabsContent>
         <TabsContent value="factures"><Rows empty="Aucune facture." items={c.invoices.map((f) => <Row key={f.ref} main={`${f.ref} — ${euro(f.amount)}`} sub={f.date} right={<Badge variant={f.status === "Impayée" ? "destructive" : "outline"}>{f.status}</Badge>} />)} /></TabsContent>
