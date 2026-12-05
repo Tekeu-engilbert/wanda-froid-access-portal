@@ -258,10 +258,18 @@ export function ClientPortalPage({ page }: { page: string }) {
 
       const ownInvoices = sharedInvoices.filter(belongsToClient);
       setInvoiceData(ownInvoices.map((item) => {
-        const amount = Math.max(0, Number(item.amount) || 0);
-        const rawPaid = item.payments?.length
-          ? item.payments.reduce((sum, payment) => sum + Math.max(0, Number(payment.amount) || 0), 0)
-          : Math.max(0, Number(item.paidAmount ?? (item.status === "Payée" ? amount : 0)) || 0);
+        const parsedAmount = Number(item.amount);
+        const amount = Number.isFinite(parsedAmount) ? Math.max(0, parsedAmount) : 0;
+        const payments = Array.isArray(item.payments) ? item.payments : [];
+        const rawPaid = payments.length
+          ? payments.reduce((sum, payment) => {
+              const parsedPayment = Number(payment?.amount);
+              return sum + (Number.isFinite(parsedPayment) ? Math.max(0, parsedPayment) : 0);
+            }, 0)
+          : (() => {
+              const parsedPaid = Number(item.paidAmount ?? (item.status === "Payée" ? amount : 0));
+              return Number.isFinite(parsedPaid) ? Math.max(0, parsedPaid) : 0;
+            })();
         const paidAmount = Math.min(amount, rawPaid);
         return {
           id: typeof item.id === "string" && item.id.trim() ? item.id : "Facture sans référence",
