@@ -229,6 +229,21 @@ export function ClientPortalPage({ page }: { page: string }) {
     toast.success("Votre demande a bien été enregistrée.");
   };
 
+  const updateQuoteDecision = (quoteId: string, status: "Accepté" | "Refusé") => {
+    try {
+      const stored = JSON.parse(localStorage.getItem("wanda-froid:quotes") ?? "[]");
+      if (!Array.isArray(stored)) throw new Error("Liste de devis invalide.");
+      const index = stored.findIndex((item) => item?.id === quoteId && (item?.clientId === client.id || item?.client?.trim?.().toLocaleLowerCase("fr-FR") === client.name.toLocaleLowerCase("fr-FR")));
+      if (index < 0) throw new Error("Devis introuvable dans les données partagées.");
+      const updated = stored.map((item, i) => i === index ? { ...item, status } : item);
+      localStorage.setItem("wanda-froid:quotes", JSON.stringify(updated));
+      setQuotes((previous) => previous.map((quote) => quote.id === quoteId ? { ...quote, status } : quote));
+      toast.success(status === "Accepté" ? "Votre accord a été enregistré sur cet appareil." : "Votre refus a été enregistré sur cet appareil.");
+    } catch {
+      toast.error("Votre réponse n’a pas pu être enregistrée. Réessayez.");
+    }
+  };
+
   const printPdf = () => window.print();
 
   return <div className="mx-auto max-w-6xl space-y-6">
@@ -271,7 +286,7 @@ export function ClientPortalPage({ page }: { page: string }) {
 
     {current === "mes-devis" && <div className="space-y-5">
       <Heading title="Mes devis" intro="Prenez le temps de consulter les propositions de Wanda Froid." />
-      {quotes.length === 0 ? <Card><CardContent className="p-5 text-sm text-muted-foreground">Aucun devis n’est actuellement disponible dans votre dossier.</CardContent></Card> : quotes.map((q) => <Card key={q.id}><CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center"><div className="min-w-0 flex-1"><p className="text-xs text-muted-foreground">{q.id} · Émis le {q.date}</p><h3 className="mt-1 font-semibold text-navy">{q.subject}</h3><p className="mt-2 text-sm text-muted-foreground">Valable jusqu'au {q.validity}</p></div><div className="sm:text-right"><p className="text-xl font-bold text-navy">{money(q.amount)}</p><Status tone={q.status === "Accepté" ? "green" : q.status === "Refusé" ? "gray" : "amber"}>{q.status}</Status></div>{q.status === "En attente" && <div className="flex gap-2"><Button onClick={() => { if (!window.confirm(`Confirmez-vous l’acceptation du devis ${q.id} pour ${money(q.amount)} ?`)) return; setQuotes((prev) => { const next = prev.map((x) => x.id === q.id ? { ...x, status: "Accepté" } : x); try { const shared = JSON.parse(localStorage.getItem("wanda-froid:quotes") ?? "[]") as SharedQuote[]; const selected = next.find((item) => item.id === q.id); localStorage.setItem("wanda-froid:quotes", JSON.stringify(shared.map((item) => item.id === q.id && selected ? { ...item, status: selected.status === "En attente" ? "Envoyé" : selected.status } : item))); localStorage.setItem("wanda-client-quotes", JSON.stringify(next)); } catch { /* stockage local indisponible */ } return next; }); toast.success("Votre accord a été enregistré sur cet appareil."); }}><Check className="mr-1 h-4 w-4" /> Accepter</Button><Button variant="outline" onClick={() => { if (!window.confirm(`Confirmez-vous le refus du devis ${q.id} ?`)) return; setQuotes((prev) => { const next = prev.map((x) => x.id === q.id ? { ...x, status: "Refusé" } : x); try { const shared = JSON.parse(localStorage.getItem("wanda-froid:quotes") ?? "[]") as SharedQuote[]; localStorage.setItem("wanda-froid:quotes", JSON.stringify(shared.map((item) => item.id === q.id ? { ...item, status: "Refusé" } : item))); localStorage.setItem("wanda-client-quotes", JSON.stringify(next)); } catch { /* stockage local indisponible */ } return next; }); toast("Votre réponse a été enregistrée sur cet appareil."); }}>Refuser</Button></div>}</CardContent></Card>)}
+      {quotes.length === 0 ? <Card><CardContent className="p-5 text-sm text-muted-foreground">Aucun devis n’est actuellement disponible dans votre dossier.</CardContent></Card> : quotes.map((q) => <Card key={q.id}><CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center"><div className="min-w-0 flex-1"><p className="text-xs text-muted-foreground">{q.id} · Émis le {q.date}</p><h3 className="mt-1 font-semibold text-navy">{q.subject}</h3><p className="mt-2 text-sm text-muted-foreground">Valable jusqu'au {q.validity}</p></div><div className="sm:text-right"><p className="text-xl font-bold text-navy">{money(q.amount)}</p><Status tone={q.status === "Accepté" ? "green" : q.status === "Refusé" ? "gray" : "amber"}>{q.status}</Status></div>{q.status === "En attente" && <div className="flex gap-2"><Button onClick={() => { if (window.confirm(`Confirmez-vous l’acceptation du devis ${q.id} pour ${money(q.amount)} ?`)) updateQuoteDecision(q.id, "Accepté"); }}><Check className="mr-1 h-4 w-4" /> Accepter</Button><Button variant="outline" onClick={() => { if (window.confirm(`Confirmez-vous le refus du devis ${q.id} ?`)) updateQuoteDecision(q.id, "Refusé"); }}>Refuser</Button></div>}</CardContent></Card>)}
     </div>}
 
     {current === "mes-factures" && <div className="space-y-5">
