@@ -47,7 +47,8 @@ export function WorkspacePage({ page }: { page: string }) {
   const [quotes, setQuotes] = useDemoCollection<Quote>("wanda-froid:quotes", quoteSeed);
   const [invoices, setInvoices] = useDemoCollection<Invoice>("wanda-froid:invoices", invoiceSeed);
   const [interventions] = useDemoCollection<Intervention>("wanda-froid:interventions", seedInterventions);
-  const [reports] = useDemoCollection<InterventionReport>("wanda-froid:intervention-reports", []);\n  const [clientOptions] = useDemoCollection<Client>("wanda-froid:clients", seedClients);
+  const [reports] = useDemoCollection<InterventionReport>("wanda-froid:intervention-reports", []);
+  const [clientOptions] = useDemoCollection<Client>("wanda-froid:clients", seedClients);
   const [showInvoiceForm,setShowInvoiceForm]=useState(false);
   const [invoiceForm,setInvoiceForm]=useState({client:"",subject:"",amount:"",due:"2027-01-05"});
   const [users, setUsers] = useDemoCollection<(typeof initialUsers)[number]>("wanda-froid:users", initialUsers);
