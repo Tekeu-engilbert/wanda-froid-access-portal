@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { contracts, frDate, mockToday, type Contract } from "@/lib/mock-contracts";
 import { useDemoCollection } from "@/lib/demo-store";
 import { visitDates, visitState, visitStateLabels, type VisitState } from "@/lib/contracts";
-import { equipments } from "@/lib/mock-equipments";
+import { equipments as seedEquipments, type Equipment } from "@/lib/mock-equipments";
 import { euro } from "@/lib/mock-data";
 
 export const Route = createFileRoute("/app/contrats/$id")({
@@ -25,6 +25,7 @@ const stateClass: Record<VisitState, string> = {
 function ContractPage() {
   const { id } = Route.useLoaderData();
   const [items] = useDemoCollection<Contract>("wanda-froid:contracts", contracts);
+  const [equipmentItems] = useDemoCollection<Equipment>("wanda-froid:equipments", seedEquipments);
   const c = items.find((item) => item.id === id);
   if (!c) return <p className="text-muted-foreground">Contrat introuvable. Retournez à la liste et vérifiez que ce contrat existe sur cet appareil.</p>;
   const visits = visitDates(c.start, c.end, c.frequency).map((d) => ({ d, s: visitState(d, c.done, mockToday) }));
@@ -44,7 +45,7 @@ function ContractPage() {
           <div><p className="text-sm text-muted-foreground">Montant annuel</p><p className="font-medium">{euro(c.amount)} HT</p></div>
           <div><p className="text-sm text-muted-foreground">Équipements couverts</p>
             {c.equipmentIds.length === 0 ? <p className="font-medium">—</p> : c.equipmentIds.map((id) => (
-              <Link key={id} to="/app/equipements/$id" params={{ id }} className="block font-medium text-primary hover:underline">{equipments.find((e) => e.id === id)?.label ?? id}</Link>
+              <Link key={id} to="/app/equipements/$id" params={{ id }} className="block font-medium text-primary hover:underline">{equipmentItems.find((e) => e.id === id)?.label ?? id}</Link>
             ))}
           </div>
         </CardContent>
