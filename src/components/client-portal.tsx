@@ -63,6 +63,19 @@ const pageTitles: Record<ClientPage, string> = {
   "mon-profil": "Mon profil",
 };
 
+function clientRequestStatus(status: string): "Reçue" | "En cours" | "Terminée" {
+  const normalized = status.trim().toLocaleLowerCase("fr-FR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (["en cours", "en traitement", "prise en charge"].includes(normalized)) return "En cours";
+  if (["traitee", "terminee", "cloturee", "resolue"].includes(normalized)) return "Terminée";
+  return "Reçue";
+}
+
+function clientRequestAnswer(status: "Reçue" | "En cours" | "Terminée"): string {
+  if (status === "En cours") return "Votre demande est en cours de traitement.";
+  if (status === "Terminée") return "Votre demande a été traitée.";
+  return "Votre demande a bien été reçue. Notre équipe va la consulter.";
+}
+
 function Status({ children, tone = "blue" }: { children: ReactNode; tone?: "blue" | "green" | "amber" | "gray" }) {
   const styles = { blue: "bg-sky-100 text-sky-800", green: "bg-emerald-100 text-emerald-800", amber: "bg-amber-100 text-amber-800", gray: "bg-slate-100 text-slate-700" };
   return <Badge className={styles[tone]} variant="secondary">{children}</Badge>;
@@ -141,7 +154,7 @@ export function ClientPortalPage({ page }: { page: string }) {
       if (savedRequests) setRequests(JSON.parse(savedRequests));
       if (savedProfile) setProfile((current) => ({ ...current, ...JSON.parse(savedProfile) }));
       const ownRequests = sharedRequests.filter((item) => item.clientId === client.id || item.client?.trim().toLocaleLowerCase("fr-FR") === client.name.toLocaleLowerCase("fr-FR"));
-      if (ownRequests.length) setRequests((current) => [...ownRequests.map((item) => ({ id: item.id, date: item.date, subject: item.subject, equipment: item.equipment ?? "Non précisé", urgency: item.priority ?? "Normale", details: item.details ?? "", status: item.status === "Nouvelle" ? "Reçue" : item.status === "En cours" ? "En cours" : "Terminée", answer: item.status === "Nouvelle" ? "Votre demande a bien été reçue. Notre équipe va la consulter." : item.status === "En cours" ? "Votre demande est en cours de traitement." : "Votre demande a été traitée." })), ...current.filter((item) => !ownRequests.some((shared) => shared.id === item.id))]);
+      if (ownRequests.length) setRequests((current) => [...ownRequests.map((item) => { const status = clientRequestStatus(item.status); return { id: item.id, date: item.date, subject: item.subject, equipment: item.equipment ?? "Non précisé", urgency: item.priority ?? "Normale", details: item.details ?? "", status, answer: clientRequestAnswer(status) }; }), ...current.filter((item) => !ownRequests.some((shared) => shared.id === item.id))]);
       const ownQuotes = sharedQuotes.filter((item) => (item.clientId === client.id || item.client.trim().toLocaleLowerCase("fr-FR") === client.name.toLocaleLowerCase("fr-FR")) && item.status !== "Brouillon");
       if (ownQuotes.length) setQuotes(ownQuotes.map((item) => ({ id: item.id, date: item.date, subject: item.subject, amount: item.amount, status: item.status === "Envoyé" ? "En attente" : item.status, validity: "À confirmer" })));
       const ownInvoices = sharedInvoices.filter((item) => item.clientId === client.id || item.client.trim().toLocaleLowerCase("fr-FR") === client.name.toLocaleLowerCase("fr-FR"));
