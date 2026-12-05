@@ -188,7 +188,7 @@ export function ClientPortalPage({ page }: { page: string }) {
           .map((intervention) => {
             const report = sharedReports.find((entry) => entry.interventionId === intervention.id && entry.status === "valide");
             const planned = String(intervention.planned ?? "").trim();
-            const date = /^\\d{2}\\/\\d{2}\\/\\d{4}/.test(planned) ? planned.slice(0, 10) : "Date non précisée";
+            const date = /^\d{2}\/\d{2}\/\d{4}/.test(planned) ? planned.slice(0, 10) : "Date non précisée";
             return {
               date,
               title: intervention.reason || "Intervention",
