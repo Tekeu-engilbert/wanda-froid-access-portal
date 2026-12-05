@@ -127,39 +127,81 @@ export function ClientPortalPage({ page }: { page: string }) {
   const [offerChoice, setOfferChoice] = useState<string | null>(null);
   const [profile, setProfile] = useState({ name: client.name, email: client.email, phone: client.phone, address: client.address, channel: "Portail", emailConsent: true, whatsappConsent: false });
   useEffect(() => {
-    try {
-      const savedRequests = localStorage.getItem("wanda-client-requests");
-      const savedProfile = localStorage.getItem("wanda-client-profile");
-      const sharedRequests = JSON.parse(localStorage.getItem("wanda-froid:requests") ?? "[]") as Array<{ id: string; clientId?: string; client?: string; subject: string; date: string; priority?: string; status: string; equipment?: string; details?: string }>;
-      const sharedQuotes = JSON.parse(localStorage.getItem("wanda-froid:quotes") ?? "[]") as SharedQuote[];
-      const sharedInvoices = JSON.parse(localStorage.getItem("wanda-froid:invoices") ?? "[]") as SharedInvoice[];
-      const sharedClients = JSON.parse(localStorage.getItem("wanda-froid:clients") ?? "[]") as Array<{ id: string; name: string; address?: string; city?: string; equipments?: Array<{ name: string; site: string; refrigerant: string; lastService: string }> }>;
+    const readCollection = <T,>(key: string): T[] => {
+      try {
+        const value = JSON.parse(localStorage.getItem(key) ?? "[]");
+        return Array.isArray(value) ? value as T[] : [];
+      } catch {
+        return [];
+      }
+    };
+
+    const refreshSharedData = () => {
+      const sharedRequests = readCollection<{ id: string; clientId?: string; client?: string; subject: string; date: string; priority?: string; status: string; equipment?: string; details?: string }>("wanda-froid:requests");
+      const sharedQuotes = readCollection<SharedQuote>("wanda-froid:quotes");
+      const sharedInvoices = readCollection<SharedInvoice>("wanda-froid:invoices");
+      const sharedClients = readCollection<{ id: string; name: string; address?: string; city?: string; equipments?: Array<{ name: string; site: string; refrigerant: string; lastService: string }> }>("wanda-froid:clients");
+      const sharedInterventions = readCollection<{ id: string; requestId?: string; demandeId?: string; clientId?: string; client?: string; site?: string; equipment?: string; reason?: string; planned?: string; status?: string }>("wanda-froid:interventions");
+      const sharedReports = readCollection<{ interventionId: string; findings?: string; workDone?: string; status?: string }>("wanda-froid:intervention-reports");
+      const belongsToClient = (item: { clientId?: string; client?: string }) => item.clientId === client.id || item.client?.trim().toLocaleLowerCase("fr-FR") === client.name.toLocaleLowerCase("fr-FR");
       const ownClient = sharedClients.find((item) => item.id === client.id || item.name?.trim().toLocaleLowerCase("fr-FR") === client.name.toLocaleLowerCase("fr-FR"));
-      if (ownClient?.equipments?.length) {
-        const mappedEquipment = ownClient.equipments.map((item, index) => ({ id: `${client.id}-EQ-${index + 1}`, name: item.name, place: item.site || ownClient.address || client.address, brand: "Non renseignée", model: "Non renseigné", fluid: item.refrigerant || "Non renseigné", next: "À planifier", last: item.lastService || "Non renseignée", status: "Enregistré", history: [] as Array<{ date: string; title: string; detail: string }> }));
-        setEquipmentData(mappedEquipment);
-        setRequestEquipment(mappedEquipment[0].id);
-      }
-      const sharedInterventions = JSON.parse(localStorage.getItem("wanda-froid:interventions") ?? "[]") as Array<{ id: string; requestId?: string; demandeId?: string; clientId?: string; client?: string; site?: string; equipment?: string; reason?: string; planned?: string; status?: string }>;
-      const sharedReports = JSON.parse(localStorage.getItem("wanda-froid:intervention-reports") ?? "[]") as Array<{ interventionId: string; findings?: string; workDone?: string; status?: string }>;
-      const ownInterventions = sharedInterventions.filter((item) => item.clientId === client.id || item.client?.trim().toLocaleLowerCase("fr-FR") === client.name.toLocaleLowerCase("fr-FR"));
-      if (ownInterventions.length) {
-        setWorkData(ownInterventions.map((item) => {
-          const [date = "À définir", time = ""] = (item.planned || "À définir").split(" ");
-          const report = sharedReports.find((entry) => entry.interventionId === item.id && entry.status === "valide");
-          const status = item.status === "terminee" ? "terminee" : item.status === "en-cours" ? "en-cours" : item.status === "en-route" ? "en-route" : "planifiee";
-          return { id: item.id, requestId: item.requestId ?? item.demandeId, title: item.reason || "Intervention", equipment: item.equipment || "Non précisé", date, time, place: item.site || ownClient?.address || client.address, status, description: [report?.findings, report?.workDone].filter(Boolean).join(" — ") || item.reason || "Intervention enregistrée.", report: Boolean(report) };
-        }));
-      }
-      if (savedRequests) setRequests(JSON.parse(savedRequests));
+
+      const mappedEquipment = (ownClient?.equipments ?? []).map((item, index) => ({
+        id: `${client.id}-EQ-${index + 1}`, name: item.name, place: item.site || ownClient?.address || client.address,
+        brand: "Non renseignée", model: "Non renseigné", fluid: item.refrigerant || "Non renseigné",
+        next: "À planifier", last: item.lastService || "Non renseignée", status: "Enregistré",
+        history: [] as Array<{ date: string; title: string; detail: string }>,
+      }));
+      setEquipmentData(mappedEquipment);
+      setRequestEquipment((current) => mappedEquipment.some((item) => item.id === current) ? current : mappedEquipment[0]?.id ?? "none");
+
+      const ownInterventions = sharedInterventions.filter(belongsToClient);
+      setWorkData(ownInterventions.map((item) => {
+        const [date = "À définir", time = ""] = (item.planned || "À définir").split(" ");
+        const report = sharedReports.find((entry) => entry.interventionId === item.id && entry.status === "valide");
+        const status = item.status === "terminee" ? "terminee" : item.status === "en-cours" ? "en-cours" : item.status === "en-route" ? "en-route" : "planifiee";
+        return { id: item.id, requestId: item.requestId ?? item.demandeId, title: item.reason || "Intervention", equipment: item.equipment || "Non précisé", date, time, place: item.site || ownClient?.address || client.address, status, description: [report?.findings, report?.workDone].filter(Boolean).join(" — ") || item.reason || "Intervention enregistrée.", report: Boolean(report) };
+      }));
+
+      const ownRequests = sharedRequests.filter(belongsToClient);
+      const localRequests = readCollection<{ id: string; date: string; subject: string; equipment: string; urgency: string; details: string; status: string; answer: string }>("wanda-client-requests");
+      const mappedRequests = ownRequests.map((item) => {
+        const status = clientRequestStatus(item.status);
+        return { id: item.id, date: item.date, subject: item.subject, equipment: item.equipment ?? "Non précisé", urgency: item.priority ?? "Normale", details: item.details ?? "", status, answer: clientRequestAnswer(status) };
+      });
+      const sharedRequestIds = new Set(mappedRequests.map((item) => item.id));
+      setRequests([...mappedRequests, ...localRequests.filter((item) => !sharedRequestIds.has(item.id))]);
+
+      const ownQuotes = sharedQuotes.filter((item) => belongsToClient(item) && item.status !== "Brouillon");
+      setQuotes(ownQuotes.map((item) => ({ id: item.id, date: item.date, subject: item.subject, amount: item.amount, status: item.status === "Envoyé" ? "En attente" : item.status, validity: "À confirmer" })));
+
+      const ownInvoices = sharedInvoices.filter(belongsToClient);
+      setInvoiceData(ownInvoices.map((item) => {
+        const paidAmount = item.payments?.length ? item.payments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0) : Number(item.paidAmount ?? (item.status === "Payée" ? item.amount : 0));
+        return { id: item.id, date: item.date, due: item.due, subject: item.subject, amount: item.amount, paidAmount, status: paidAmount >= item.amount ? "Payée" : paidAmount > 0 ? "Partiellement payée" : item.status === "En retard" ? "En retard" : "À payer" };
+      }));
+    };
+
+    try {
+      const savedProfile = localStorage.getItem("wanda-client-profile");
       if (savedProfile) setProfile((current) => ({ ...current, ...JSON.parse(savedProfile) }));
-      const ownRequests = sharedRequests.filter((item) => item.clientId === client.id || item.client?.trim().toLocaleLowerCase("fr-FR") === client.name.toLocaleLowerCase("fr-FR"));
-      if (ownRequests.length) setRequests((current) => [...ownRequests.map((item) => { const status = clientRequestStatus(item.status); return { id: item.id, date: item.date, subject: item.subject, equipment: item.equipment ?? "Non précisé", urgency: item.priority ?? "Normale", details: item.details ?? "", status, answer: clientRequestAnswer(status) }; }), ...current.filter((item) => !ownRequests.some((shared) => shared.id === item.id))]);
-      const ownQuotes = sharedQuotes.filter((item) => (item.clientId === client.id || item.client.trim().toLocaleLowerCase("fr-FR") === client.name.toLocaleLowerCase("fr-FR")) && item.status !== "Brouillon");
-      if (ownQuotes.length) setQuotes(ownQuotes.map((item) => ({ id: item.id, date: item.date, subject: item.subject, amount: item.amount, status: item.status === "Envoyé" ? "En attente" : item.status, validity: "À confirmer" })));
-      const ownInvoices = sharedInvoices.filter((item) => item.clientId === client.id || item.client.trim().toLocaleLowerCase("fr-FR") === client.name.toLocaleLowerCase("fr-FR"));
-      if (ownInvoices.length) setInvoiceData(ownInvoices.map((item) => { const paidAmount = item.payments?.length ? item.payments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0) : Number(item.paidAmount ?? (item.status === "Payée" ? item.amount : 0)); return { id: item.id, date: item.date, due: item.due, subject: item.subject, amount: item.amount, paidAmount, status: paidAmount >= item.amount ? "Payée" : paidAmount > 0 ? "Partiellement payée" : item.status === "En retard" ? "En retard" : "À payer" }; }));
-    } catch { /* données locales absentes ou illisibles : les exemples restent disponibles */ }
+      refreshSharedData();
+    } catch {
+      /* Le portail reste utilisable même si le stockage local est indisponible. */
+    }
+
+    const refreshOnExternalChange = (event: StorageEvent) => {
+      if (event.key === null || event.key.startsWith("wanda-froid:")) refreshSharedData();
+    };
+    const refreshWhenReturning = () => refreshSharedData();
+    window.addEventListener("storage", refreshOnExternalChange);
+    window.addEventListener("focus", refreshWhenReturning);
+    document.addEventListener("visibilitychange", refreshWhenReturning);
+    return () => {
+      window.removeEventListener("storage", refreshOnExternalChange);
+      window.removeEventListener("focus", refreshWhenReturning);
+      document.removeEventListener("visibilitychange", refreshWhenReturning);
+    };
   }, []);
   const [savedProfile, setSavedProfile] = useState(false);
 
