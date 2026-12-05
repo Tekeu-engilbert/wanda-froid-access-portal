@@ -97,6 +97,7 @@ function InterventionPage() {
         <Badge variant="secondary">{report.reportNumber}</Badge>
         <Badge variant={report.status === "valide" ? "default" : "outline"}>{report.status === "valide" ? "Validé" : "Brouillon"}</Badge>
         <Badge variant="outline">{it.id}</Badge>
+        {report.status === "valide" && report.followUp === "Devis à établir" && <Button asChild size="sm" variant="outline"><Link to="/app/$page" params={{ page: "devis" }}>Préparer le devis</Link></Button>}
       </div>
 
       <Card className="print:rounded-none print:border-0 print:shadow-none">
