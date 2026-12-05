@@ -1,0 +1,208 @@
+import { useMemo, useState } from "react";
+import {
+  ArrowDownToLine, ArrowRight, CalendarDays, Check, CheckCircle2, ChevronRight,
+  CircleHelp, Clock3, FileText, MapPin, MessageSquare, Package, Plus, Snowflake,
+  Thermometer, UserRound, Wrench, X,
+} from "lucide-react";
+import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+
+type ClientPage =
+  | "mon-tableau-de-bord" | "mes-appareils" | "suivi-travaux" | "mes-devis"
+  | "mes-factures" | "mes-contrats" | "nos-offres" | "mes-demandes" | "mon-profil";
+
+const client = {
+  id: "particulier-martin",
+  name: "Jean Martin",
+  email: "jean.martin@gmail.com",
+  phone: "06 12 45 78 90",
+  address: "17 chemin des Vignes, 69130 Écully",
+  channel: "portail",
+};
+
+const equipmentData = [
+  { id: "EQ-CLIENT-01", name: "Climatiseur mural Daikin", place: "Salon — Maison", brand: "Daikin", model: "Perfera FTXM35R", fluid: "R-32", next: "15/05/2027", last: "15/05/2026", status: "En service", history: [{ date: "15/05/2026", title: "Entretien annuel", detail: "Nettoyage des filtres et vérification du fonctionnement." }, { date: "12/09/2025", title: "Dépannage", detail: "Remplacement de la télécommande." }] },
+  { id: "EQ-CLIENT-02", name: "Climatiseur mural Mitsubishi", place: "Chambre principale — Maison", brand: "Mitsubishi", model: "MSZ-AP25VG", fluid: "R-32", next: "20/06/2027", last: "20/06/2026", status: "En service", history: [{ date: "20/06/2026", title: "Entretien annuel", detail: "Nettoyage, contrôle des températures et essai complet." }] },
+];
+
+const workData = [
+  { id: "INT-2026-0421", title: "Entretien annuel de la climatisation", equipment: "Climatiseur mural Daikin", date: "09/12/2026", time: "09 h 00", place: "17 chemin des Vignes, Écully", status: "planifiee", description: "Visite annuelle prévue dans votre dossier.", report: false },
+  { id: "INT-2026-0418", title: "Vérification du climatiseur", equipment: "Climatiseur mural Mitsubishi", date: "02/12/2026", time: "10 h 30", place: "17 chemin des Vignes, Écully", status: "terminee", description: "Contrôle général et vérification du refroidissement.", report: true },
+  { id: "INT-2026-0412", title: "Recherche de fuite d'eau", equipment: "Climatiseur mural Daikin", date: "28/11/2026", time: "14 h 00", place: "17 chemin des Vignes, Écully", status: "terminee", description: "Évacuation des condensats nettoyée. Fonctionnement vérifié.", report: true },
+];
+
+const quoteSeed = [
+  { id: "DEV-2026-121", date: "01/12/2026", subject: "Remplacement d'une pompe de relevage", amount: 285, status: "En attente", validity: "31/12/2026" },
+  { id: "DEV-2026-098", date: "10/10/2026", subject: "Installation d'un climatiseur dans la chambre", amount: 1450, status: "Accepté", validity: "09/11/2026" },
+];
+
+const invoiceData = [
+  { id: "FAC-2026-321", date: "02/12/2026", due: "01/01/2027", subject: "Vérification du climatiseur", amount: 180, status: "À payer" },
+  { id: "FAC-2026-150", date: "02/06/2026", due: "02/07/2026", subject: "Entretien annuel climatisation", amount: 180, status: "Payée" },
+];
+
+const contractData = [
+  { id: "CTR-2025-012", name: "Contrat d'entretien annuel", start: "02/06/2025", end: "02/06/2027", amount: 180, next: "15/05/2027", visits: [{ date: "02/06/2026", status: "Réalisée" }, { date: "15/05/2027", status: "À venir" }] },
+];
+
+const offers = [
+  { id: "OFF-01", name: "Entretien confort", text: "Un contrôle régulier pour garder votre climatisation propre et efficace.", price: "À partir de 120 €", tag: "Entretien" },
+  { id: "OFF-02", name: "Mise en service", text: "Installation, réglages et vérification avant utilisation.", price: "Sur devis", tag: "Installation" },
+  { id: "OFF-03", name: "Dépannage prioritaire", text: "Une prise en charge rapide en cas de panne de votre équipement.", price: "Sur devis", tag: "Dépannage" },
+];
+
+const initialRequests = [
+  { id: "DEM-2026-019", date: "28/11/2026", subject: "Écoulement d'eau du climatiseur", status: "Terminée", answer: "Votre demande a été prise en charge. Le technicien est intervenu le 28/11." },
+  { id: "DEM-2026-014", date: "20/10/2026", subject: "Demande de conseil pour une nouvelle pièce", status: "Réponse envoyée", answer: "Notre équipe vous a répondu le 22/10/2026." },
+];
+
+const money = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 2 });
+const pageTitles: Record<ClientPage, string> = {
+  "mon-tableau-de-bord": "Mon tableau de bord",
+  "mes-appareils": "Mes appareils",
+  "suivi-travaux": "Suivi de mes travaux",
+  "mes-devis": "Mes devis",
+  "mes-factures": "Mes factures",
+  "mes-contrats": "Mes contrats",
+  "nos-offres": "Nos offres",
+  "mes-demandes": "Mes demandes",
+  "mon-profil": "Mon profil",
+};
+
+function Status({ children, tone = "blue" }: { children: React.ReactNode; tone?: "blue" | "green" | "amber" | "gray" }) {
+  const styles = { blue: "bg-sky-100 text-sky-800", green: "bg-emerald-100 text-emerald-800", amber: "bg-amber-100 text-amber-800", gray: "bg-slate-100 text-slate-700" };
+  return <Badge className={styles[tone]} variant="secondary">{children}</Badge>;
+}
+
+function Heading({ title, intro, action }: { title: string; intro: string; action?: React.ReactNode }) {
+  return <div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-bold tracking-tight text-navy sm:text-3xl">{title}</h1><p className="mt-1 text-base text-muted-foreground">{intro}</p></div>{action}</div>;
+}
+
+function DownloadButton({ label = "Télécharger le PDF" }: { label?: string }) {
+  return <Button variant="outline" size="sm" onClick={() => window.print()}><ArrowDownToLine className="mr-2 h-4 w-4" />{label}</Button>;
+}
+
+function Timeline({ status }: { status: string }) {
+  const steps = ["Planifiée", "En route", "En cours", "Terminée"];
+  const current = status === "terminee" ? 3 : status === "en-cours" ? 2 : status === "en-route" ? 1 : 0;
+  return <div className="grid grid-cols-4 gap-1 pt-3">
+    {steps.map((step, i) => <div key={step} className="min-w-0">
+      <div className={\`h-1.5 rounded-full \${i <= current ? "bg-primary" : "bg-muted"}\`} />
+      <p className={\`mt-1 text-[11px] sm:text-xs \${i <= current ? "font-semibold text-navy" : "text-muted-foreground"}\`}>{step}</p>
+    </div>)}
+  </div>;
+}
+
+export function ClientPortalPage({ page }: { page: string }) {
+  const current = (page in pageTitles ? page : "mon-tableau-de-bord") as ClientPage;
+  const [quotes, setQuotes] = useState(quoteSeed);
+  const [requests, setRequests] = useState(initialRequests);
+  const [selectedEquipment, setSelectedEquipment] = useState<string | null>(null);
+  const [selectedWork, setSelectedWork] = useState<string | null>(null);
+  const [showRequestForm, setShowRequestForm] = useState(false);
+  const [requestSubject, setRequestSubject] = useState("Panne ou dysfonctionnement");
+  const [requestEquipment, setRequestEquipment] = useState(equipmentData[0].id);
+  const [requestDetails, setRequestDetails] = useState("");
+  const [requestUrgency, setRequestUrgency] = useState("Normale");
+  const [offerChoice, setOfferChoice] = useState<string | null>(null);
+  const [profile, setProfile] = useState({ name: client.name, email: client.email, phone: client.phone, address: client.address, channel: "Portail", emailConsent: true, whatsappConsent: false });
+  const [savedProfile, setSavedProfile] = useState(false);
+
+  const unpaid = invoiceData.filter((i) => i.status === "À payer");
+  const selectedEq = equipmentData.find((e) => e.id === selectedEquipment);
+  const selectedIntervention = workData.find((w) => w.id === selectedWork);
+
+  const requestCount = requests.length;
+  const submitRequest = () => {
+    if (!requestDetails.trim()) { toast.error("Décrivez votre demande avant de l'envoyer."); return; }
+    setRequests((prev) => [{ id: \`DEM-2026-\${String(20 + prev.length).padStart(3, "0")}\`, date: "05/12/2026", subject: requestSubject, status: "Reçue", answer: "Votre demande a bien été enregistrée. Notre équipe va la consulter." }, ...prev]);
+    setShowRequestForm(false);
+    setRequestDetails("");
+    toast.success("Votre demande a bien été enregistrée.");
+  };
+
+  const printPdf = () => window.print();
+
+  return <div className="mx-auto max-w-6xl space-y-6">
+    <div className="rounded-2xl bg-gradient-to-r from-[#0B2545] to-[#1D6FB8] p-5 text-white sm:p-7">
+      <div className="flex items-center gap-2 text-sm text-sky-100"><Snowflake className="h-4 w-4" /> WANDA FROID <span className="opacity-60">/</span> ESPACE CLIENT</div>
+      <p className="mt-4 text-sm text-sky-100">Bonjour,</p>
+      <p className="text-2xl font-bold sm:text-3xl">{client.name}</p>
+      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-sky-100">Retrouvez ici vos appareils, vos rendez-vous et tous vos documents. Tout est regroupé au même endroit.</p>
+    </div>
+
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Votre espace personnel</p><h2 className="text-xl font-bold text-navy">{pageTitles[current]}</h2></div>
+      <p className="text-xs text-muted-foreground">Données de démonstration · Client : Jean Martin</p>
+    </div>
+
+    {current === "mon-tableau-de-bord" && <div className="space-y-5">
+      <Heading title="Tout est sous contrôle." intro="Voici les dernières informations concernant votre installation." action={<Button onClick={() => { setShowRequestForm(true); toast("Ouvrez « Mes demandes » pour compléter votre demande."); }}><Plus className="mr-2 h-4 w-4" /> Nouvelle demande</Button>} />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Card><CardContent className="p-4"><div className="flex items-center justify-between text-muted-foreground"><span className="text-sm">Prochain rendez-vous</span><CalendarDays className="h-5 w-5 text-primary" /></div><p className="mt-3 text-2xl font-bold text-navy">09 déc.</p><p className="text-sm text-muted-foreground">À 09 h 00 · Entretien annuel</p></CardContent></Card>
+        <Card><CardContent className="p-4"><div className="flex items-center justify-between text-muted-foreground"><span className="text-sm">Travaux en cours</span><Wrench className="h-5 w-5 text-primary" /></div><p className="mt-3 text-2xl font-bold text-navy">1</p><p className="text-sm text-muted-foreground">Intervention programmée</p></CardContent></Card>
+        <Card><CardContent className="p-4"><div className="flex items-center justify-between text-muted-foreground"><span className="text-sm">Factures à payer</span><FileText className="h-5 w-5 text-primary" /></div><p className="mt-3 text-2xl font-bold text-navy">{money(180)}</p><p className="text-sm text-muted-foreground">1 facture en attente</p></CardContent></Card>
+        <Card><CardContent className="p-4"><div className="flex items-center justify-between text-muted-foreground"><span className="text-sm">Mes appareils</span><Package className="h-5 w-5 text-primary" /></div><p className="mt-3 text-2xl font-bold text-navy">2</p><p className="text-sm text-muted-foreground">Équipements suivis</p></CardContent></Card>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
+        <Card><CardHeader><CardTitle className="text-navy">Votre prochain rendez-vous</CardTitle></CardHeader><CardContent className="space-y-3"><div className="flex items-start gap-3"><div className="rounded-xl bg-sky-50 p-3 text-primary"><CalendarDays className="h-6 w-6" /></div><div className="min-w-0 flex-1"><p className="font-semibold text-navy">Mercredi 9 décembre 2026 · 09 h 00</p><p className="mt-1 text-sm text-muted-foreground">Entretien annuel de la climatisation</p><p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-4 w-4" /> {client.address}</p></div><Status>Confirmé</Status></div><Button variant="outline" onClick={() => toast("Votre rendez-vous est bien confirmé dans cette maquette.")}>Voir le rendez-vous</Button></CardContent></Card>
+        <Card><CardHeader><CardTitle className="text-navy">Une offre à découvrir</CardTitle></CardHeader><CardContent><Badge className="mb-2 bg-cyan-100 text-cyan-900">Offre du moment</Badge><p className="text-lg font-bold text-navy">Entretien confort</p><p className="mt-1 text-sm text-muted-foreground">Gardez votre climatisation propre et efficace toute l'année.</p><p className="mt-3 font-semibold text-primary">À partir de 120 €</p><Button className="mt-3" onClick={() => toast("Demande de devis : consultez la page Nos offres.")}>Découvrir l'offre <ArrowRight className="ml-2 h-4 w-4" /></Button></CardContent></Card>
+      </div>
+      <Card><CardHeader><CardTitle className="text-navy">Dernières nouvelles</CardTitle></CardHeader><CardContent className="space-y-3"><div className="flex gap-3"><CheckCircle2 className="mt-0.5 h-5 w-5 text-emerald-600" /><div><p className="font-medium">Votre dernière visite est terminée</p><p className="text-sm text-muted-foreground">Le 2 décembre 2026 — Le rapport est disponible.</p></div></div><div className="flex gap-3"><Clock3 className="mt-0.5 h-5 w-5 text-primary" /><div><p className="font-medium">Une facture attend votre règlement</p><p className="text-sm text-muted-foreground">Facture FAC-2026-321 — {money(180)}.</p></div></div></CardContent></Card>
+    </div>}
+
+    {current === "mes-appareils" && <div className="space-y-5">
+      <Heading title="Mes appareils" intro="Les équipements enregistrés à votre adresse et leur prochain entretien." />
+      {selectedEq ? <Card><CardHeader><Button variant="ghost" className="w-fit px-0" onClick={() => setSelectedEquipment(null)}>← Retour à mes appareils</Button><CardTitle className="text-navy">{selectedEq.name}</CardTitle><p className="text-sm text-muted-foreground">{selectedEq.id} · {selectedEq.place}</p></CardHeader><CardContent className="space-y-5"><div className="grid gap-4 sm:grid-cols-3"><div><p className="text-sm text-muted-foreground">Marque et modèle</p><p className="font-semibold">{selectedEq.brand} · {selectedEq.model}</p></div><div><p className="text-sm text-muted-foreground">Fluide</p><p className="font-semibold">{selectedEq.fluid}</p></div><div><p className="text-sm text-muted-foreground">État</p><Status tone="green">{selectedEq.status}</Status></div><div><p className="text-sm text-muted-foreground">Dernière visite</p><p className="font-semibold">{selectedEq.last}</p></div><div><p className="text-sm text-muted-foreground">Prochain contrôle</p><p className="font-semibold text-primary">{selectedEq.next}</p></div></div><div><h3 className="mb-3 font-semibold text-navy">Historique des pannes et interventions</h3><div className="space-y-3">{selectedEq.history.map((h) => <div key={h.date + h.title} className="flex gap-3 border-l-2 border-sky-200 pl-4"><div><p className="text-xs text-muted-foreground">{h.date}</p><p className="font-medium">{h.title}</p><p className="text-sm text-muted-foreground">{h.detail}</p></div></div>)}</div></div><Button onClick={() => { setRequestEquipment(selectedEq.id); setShowRequestForm(true); toast("Retrouvez le formulaire dans Mes demandes."); }}>Demander une intervention</Button></CardContent></Card> : <div className="grid gap-4 md:grid-cols-2">{equipmentData.map((e) => <Card key={e.id} className="transition-shadow hover:shadow-md"><CardContent className="p-5"><div className="flex items-start justify-between gap-3"><div className="rounded-xl bg-sky-50 p-3 text-primary"><Thermometer className="h-6 w-6" /></div><Status tone="green">{e.status}</Status></div><h3 className="mt-4 text-lg font-bold text-navy">{e.name}</h3><p className="text-sm text-muted-foreground">{e.brand} · {e.place}</p><div className="mt-4 rounded-lg bg-sky-50 p-3"><p className="text-xs text-muted-foreground">Prochain entretien</p><p className="font-semibold text-navy">{e.next}</p></div><Button variant="outline" className="mt-4 w-full" onClick={() => setSelectedEquipment(e.id)}>Voir la fiche et l'historique <ChevronRight className="ml-2 h-4 w-4" /></Button></CardContent></Card>)}</div>}
+    </div>}
+
+    {current === "suivi-travaux" && <div className="space-y-5">
+      <Heading title="Suivi de mes travaux" intro="Consultez les étapes de chaque intervention et retrouvez vos rapports." />
+      {selectedIntervention ? <Card><CardHeader><Button variant="ghost" className="w-fit px-0" onClick={() => setSelectedWork(null)}>← Retour au suivi</Button><CardTitle className="text-navy">{selectedIntervention.title}</CardTitle><p className="text-sm text-muted-foreground">{selectedIntervention.id} · {selectedIntervention.date} à {selectedIntervention.time}</p></CardHeader><CardContent className="space-y-5"><div><p className="text-sm text-muted-foreground">Équipement</p><p className="font-semibold">{selectedIntervention.equipment}</p><p className="mt-1 text-sm text-muted-foreground">{selectedIntervention.place}</p></div><Timeline status={selectedIntervention.status} /><p className="rounded-lg bg-sky-50 p-4 text-sm text-navy">{selectedIntervention.description}</p>{selectedIntervention.report ? <DownloadButton label="Télécharger le rapport" /> : <p className="text-sm text-muted-foreground">Le rapport sera disponible après la fin de l'intervention.</p>}</CardContent></Card> : <div className="space-y-3">{workData.map((w) => <Card key={w.id}><CardContent className="p-4 sm:p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs text-muted-foreground">{w.id} · {w.date} à {w.time}</p><h3 className="mt-1 font-semibold text-navy">{w.title}</h3><p className="text-sm text-muted-foreground">{w.equipment}</p></div><Status tone={w.status === "terminee" ? "green" : "blue"}>{w.status === "terminee" ? "Terminée" : "Planifiée"}</Status></div><Timeline status={w.status} /><div className="mt-4 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted-foreground">{w.place}</p><Button variant="outline" size="sm" onClick={() => setSelectedWork(w.id)}>Voir le détail <ChevronRight className="ml-1 h-4 w-4" /></Button></div></CardContent></Card>)}</div>}
+    </div>}
+
+    {current === "mes-devis" && <div className="space-y-5">
+      <Heading title="Mes devis" intro="Prenez le temps de consulter les propositions de Wanda Froid." />
+      {quotes.map((q) => <Card key={q.id}><CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center"><div className="min-w-0 flex-1"><p className="text-xs text-muted-foreground">{q.id} · Émis le {q.date}</p><h3 className="mt-1 font-semibold text-navy">{q.subject}</h3><p className="mt-2 text-sm text-muted-foreground">Valable jusqu'au {q.validity}</p></div><div className="sm:text-right"><p className="text-xl font-bold text-navy">{money(q.amount)}</p><Status tone={q.status === "Accepté" ? "green" : q.status === "Refusé" ? "gray" : "amber"}>{q.status}</Status></div>{q.status === "En attente" && <div className="flex gap-2"><Button onClick={() => { setQuotes((prev) => prev.map((x) => x.id === q.id ? { ...x, status: "Accepté" } : x)); toast.success("Votre accord a été enregistré."); }}><Check className="mr-1 h-4 w-4" /> Accepter</Button><Button variant="outline" onClick={() => { setQuotes((prev) => prev.map((x) => x.id === q.id ? { ...x, status: "Refusé" } : x)); toast("Votre réponse a été enregistrée."); }}>Refuser</Button></div>}</CardContent></Card>)}
+    </div>}
+
+    {current === "mes-factures" && <div className="space-y-5">
+      <Heading title="Mes factures" intro="Retrouvez vos factures et vérifiez leur état de paiement." />
+      <div className="grid gap-3 sm:grid-cols-2"><Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">Reste à payer</p><p className="mt-1 text-2xl font-bold text-navy">{money(unpaid.reduce((s, i) => s + i.amount, 0))}</p></CardContent></Card><Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">Factures en attente</p><p className="mt-1 text-2xl font-bold text-navy">{unpaid.length}</p></CardContent></Card></div>
+      <Card><CardContent className="divide-y p-0">{invoiceData.map((i) => <div key={i.id} className="flex flex-wrap items-center justify-between gap-3 p-4"><div><p className="text-xs text-muted-foreground">{i.id} · {i.date}</p><p className="font-semibold text-navy">{i.subject}</p><p className="text-sm text-muted-foreground">Échéance : {i.due}</p></div><div className="flex items-center gap-3"><div className="text-right"><p className="font-bold text-navy">{money(i.amount)}</p><Status tone={i.status === "Payée" ? "green" : "amber"}>{i.status}</Status></div><DownloadButton label="PDF" /></div></div>)}</CardContent></Card>
+      <p className="text-xs text-muted-foreground">Pour enregistrer une copie PDF, cliquez sur PDF puis choisissez « Enregistrer au format PDF » dans la fenêtre d'impression.</p>
+    </div>}
+
+    {current === "mes-contrats" && <div className="space-y-5">
+      <Heading title="Mes contrats" intro="Les entretiens prévus pour vos appareils et les prochaines dates." />
+      {contractData.map((c) => <Card key={c.id}><CardHeader><div className="flex flex-wrap items-center justify-between gap-2"><CardTitle className="text-navy">{c.name}</CardTitle><Status tone="green">En cours</Status></div><p className="text-sm text-muted-foreground">{c.id} · Du {c.start} au {c.end}</p></CardHeader><CardContent className="space-y-4"><div className="grid gap-3 sm:grid-cols-3"><div><p className="text-sm text-muted-foreground">Montant annuel</p><p className="font-semibold">{money(c.amount)}</p></div><div><p className="text-sm text-muted-foreground">Prochaine visite</p><p className="font-semibold text-primary">{c.next}</p></div><div><p className="text-sm text-muted-foreground">Équipement concerné</p><p className="font-semibold">Vos climatiseurs</p></div></div><div><p className="mb-2 font-semibold text-navy">Visites prévues</p>{c.visits.map((v) => <div key={v.date} className="flex items-center justify-between border-t py-2 text-sm"><span>{v.date}</span><Status tone={v.status === "Réalisée" ? "green" : "blue"}>{v.status}</Status></div>)}</div><DownloadButton label="Imprimer le contrat" /></CardContent></Card>)}
+    </div>}
+
+    {current === "nos-offres" && <div className="space-y-5">
+      <Heading title="Nos offres" intro="Des solutions simples pour entretenir, réparer ou installer vos équipements." />
+      <div className="grid gap-4 md:grid-cols-3">{offers.map((o) => <Card key={o.id} className="flex flex-col"><CardContent className="flex flex-1 flex-col p-5"><Badge className="w-fit bg-sky-100 text-sky-900">{o.tag}</Badge><h3 className="mt-4 text-xl font-bold text-navy">{o.name}</h3><p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">{o.text}</p><p className="mt-4 font-semibold text-primary">{o.price}</p><Button className="mt-4" onClick={() => { setOfferChoice(o.name); toast.success(\`Votre demande pour « \${o.name} » est prête à être envoyée.\`); }}>Demander un devis</Button></CardContent></Card>)}</div>
+      {offerChoice && <Card><CardContent className="flex flex-wrap items-center justify-between gap-3 p-4"><p className="text-sm">Offre sélectionnée : <strong>{offerChoice}</strong></p><Button onClick={() => { setShowRequestForm(true); setRequestSubject(\`Devis — \${offerChoice}\`); toast("Complétez le formulaire de demande dans Mes demandes."); }}>Continuer ma demande</Button></CardContent></Card>}
+    </div>}
+
+    {current === "mes-demandes" && <div className="space-y-5">
+      <Heading title="Mes demandes" intro="Signalez un problème ou posez une question. Nous vous répondrons ici." action={<Button onClick={() => setShowRequestForm((v) => !v)}><Plus className="mr-2 h-4 w-4" /> Nouvelle demande</Button>} />
+      {showRequestForm && <Card><CardHeader><CardTitle className="text-navy">Nouvelle demande d'intervention</CardTitle><p className="text-sm text-muted-foreground">Décrivez simplement ce qui se passe. Nous vous recontacterons.</p></CardHeader><CardContent className="space-y-4"><div className="grid gap-4 sm:grid-cols-2"><div className="space-y-2"><Label>Motif de votre demande</Label><Select value={requestSubject} onValueChange={setRequestSubject}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Panne ou dysfonctionnement">Panne ou dysfonctionnement</SelectItem><SelectItem value="Entretien">Entretien</SelectItem><SelectItem value="Demande de devis">Demande de devis</SelectItem><SelectItem value="Question sur une facture">Question sur une facture</SelectItem><SelectItem value="Autre demande">Autre demande</SelectItem></SelectContent></Select></div><div className="space-y-2"><Label>Appareil concerné</Label><Select value={requestEquipment} onValueChange={setRequestEquipment}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{equipmentData.map((e) => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>)}</SelectContent></Select></div><div className="space-y-2"><Label>Importance</Label><Select value={requestUrgency} onValueChange={setRequestUrgency}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Normale">Normale</SelectItem><SelectItem value="Prioritaire">Prioritaire</SelectItem><SelectItem value="Urgente">Urgente</SelectItem></SelectContent></Select></div></div><div className="space-y-2"><Label>Expliquez-nous votre besoin</Label><Textarea value={requestDetails} onChange={(e) => setRequestDetails(e.target.value)} placeholder="Exemple : mon climatiseur ne refroidit plus depuis hier…" rows={4} /></div><div className="flex flex-wrap justify-end gap-2"><Button variant="outline" onClick={() => setShowRequestForm(false)}>Annuler</Button><Button onClick={submitRequest}>Envoyer ma demande</Button></div></CardContent></Card>}
+      <div className="space-y-3">{requests.map((r) => <Card key={r.id}><CardContent className="flex flex-wrap items-start justify-between gap-3 p-4"><div className="min-w-0"><p className="text-xs text-muted-foreground">{r.id} · {r.date}</p><h3 className="mt-1 font-semibold text-navy">{r.subject}</h3><p className="mt-2 text-sm text-muted-foreground">{r.answer}</p></div><Status tone={r.status === "Terminée" ? "green" : r.status === "Reçue" ? "blue" : "amber"}>{r.status}</Status></CardContent></Card>)}</div>
+      <p className="text-xs text-muted-foreground">{requestCount} demande(s) dans votre espace.</p>
+    </div>}
+
+    {current === "mon-profil" && <div className="space-y-5">
+      <Heading title="Mon profil" intro="Vérifiez vos coordonnées et choisissez comment nous pouvons vous contacter." />
+      <Card><CardHeader><CardTitle className="flex items-center gap-2 text-navy"><UserRound className="h-5 w-5" /> Mes coordonnées</CardTitle></CardHeader><CardContent className="grid gap-4 sm:grid-cols-2"><div className="space-y-2"><Label>Nom et prénom</Label><Input value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} /></div><div className="space-y-2"><Label>Adresse e-mail</Label><Input type="email" value={profile.email} onChange={(e) => setProfile({ ...profile, email: e.target.value })} /></div><div className="space-y-2"><Label>Téléphone</Label><Input value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} /></div><div className="space-y-2 sm:col-span-2"><Label>Adresse</Label><Input value={profile.address} onChange={(e) => setProfile({ ...profile, address: e.target.value })} /></div></CardContent></Card>
+      <Card><CardHeader><CardTitle className="text-navy">Comment préférez-vous recevoir nos nouvelles ?</CardTitle></CardHeader><CardContent className="space-y-4"><div className="space-y-2"><Label>Canal préféré</Label><Select value={profile.channel} onValueChange={(v) => setProfile({ ...profile, channel: v })}><SelectTrigger className="max-w-sm"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Portail">Dans mon espace client</SelectItem><SelectItem value="E-mail">E-mail</SelectItem><SelectItem value="Téléphone">Téléphone</SelectItem><SelectItem value="Courrier">Courrier</SelectItem><SelectItem value="WhatsApp">WhatsApp</SelectItem></SelectContent></Select></div><div className="flex items-center justify-between gap-3 border-t pt-4"><div><p className="font-medium">Recevoir les informations par e-mail</p><p className="text-sm text-muted-foreground">Rendez-vous, documents et nouvelles importantes.</p></div><Switch checked={profile.emailConsent} onCheckedChange={(v) => setProfile({ ...profile, emailConsent: v })} /></div><div className="flex items-center justify-between gap-3 border-t pt-4"><div><p className="font-medium">Recevoir les informations par WhatsApp</p><p className="text-sm text-muted-foreground">Uniquement si vous choisissez ce moyen de contact.</p></div><Switch checked={profile.whatsappConsent} onCheckedChange={(v) => setProfile({ ...profile, whatsappConsent: v })} /></div><Button onClick={() => { setSavedProfile(true); toast.success("Vos préférences ont été enregistrées dans cette maquette."); }}>Enregistrer mes modifications</Button>{savedProfile && <p className="text-sm text-emerald-700">Vos modifications sont conservées pendant cette démonstration.</p>}</CardContent></Card>
+      <Card><CardContent className="flex flex-wrap items-center gap-3 p-4"><CircleHelp className="h-5 w-5 text-primary" /><div className="flex-1"><p className="font-medium text-navy">Besoin d'aide avec votre compte ?</p><p className="text-sm text-muted-foreground">Contactez Wanda Froid pour mettre à jour vos informations.</p></div><Button variant="outline" onClick={() => toast("Contactez l'équipe Wanda Froid.")}>Nous contacter</Button></CardContent></Card>
+    </div>}
+  </div>;
+}
