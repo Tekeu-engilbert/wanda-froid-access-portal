@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Management app lives under /app: layout `src/routes/app.tsx`, one dynamic page `app.$page.tsx`; menus and page titles are defined in `src/lib/menus.ts` (single source for role menus).
+- The "Voir en tant que" role switcher (`src/lib/role-context.tsx`) is a mock-only stand-in for real auth; remove it when sign-in exists.

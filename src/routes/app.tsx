@@ -1,0 +1,93 @@
+import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
+import { LogOut, Search, ChevronDown, Eye } from "lucide-react";
+import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { AppSidebar } from "@/components/app-sidebar";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
+  DropdownMenuSeparator, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { demoFirstNames, menus, roleLabels, type Role } from "@/lib/menus";
+import { RoleContext } from "@/lib/role-context";
+
+export const Route = createFileRoute("/app")({
+  head: () => ({
+    meta: [
+      { title: "Wanda Froid — Espace de gestion" },
+      { name: "description", content: "Espace de gestion Wanda Froid (maquette)." },
+      { property: "og:title", content: "Wanda Froid — Espace de gestion" },
+      { property: "og:description", content: "Espace de gestion Wanda Froid (maquette)." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  component: AppLayout,
+});
+
+function AppLayout() {
+  const [role, setRoleState] = useState<Role>("admin");
+  const navigate = useNavigate();
+  const setRole = (r: Role) => {
+    setRoleState(r);
+    const first = menus[r][0];
+    if (first) void navigate({ to: "/app/$page", params: { page: first } });
+  };
+
+  return (
+    <RoleContext.Provider value={{ role, setRole }}>
+      <SidebarProvider>
+        <div className="flex min-h-screen w-full bg-background font-sans">
+          <AppSidebar />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-card px-3 sm:gap-3 sm:px-4">
+              <SidebarTrigger aria-label="Ouvrir ou fermer le menu" />
+              <span className="hidden shrink-0 font-bold text-navy md:inline">Wanda Froid</span>
+              <div className="relative min-w-24 flex-1 md:max-w-sm">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input type="search" placeholder="Rechercher…" aria-label="Rechercher" className="pl-8" />
+              </div>
+              <div className="ml-auto flex shrink-0 items-center gap-2">
+                <Select value={role} onValueChange={(v) => setRole(v as Role)}>
+                  <SelectTrigger aria-label="Voir en tant que" className="h-9 w-auto gap-1 border-dashed border-accent">
+                    <Eye className="h-4 w-4 text-primary" />
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(Object.keys(roleLabels) as Role[]).map((r) => (
+                      <SelectItem key={r} value={r}>{roleLabels[r]}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" className="h-9 gap-1 px-2">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-xs font-medium text-primary-foreground">
+                        {demoFirstNames[role].replace("M. ", "").charAt(0)}
+                      </span>
+                      <span className="hidden sm:inline">{demoFirstNames[role]}</span>
+                      <ChevronDown className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuLabel>{demoFirstNames[role]}</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={() => void navigate({ to: "/" })}>
+                      <LogOut className="h-4 w-4" /> Se déconnecter
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            </header>
+            <main className="flex-1 p-4 sm:p-6">
+              <Outlet />
+            </main>
+          </div>
+        </div>
+      </SidebarProvider>
+    </RoleContext.Provider>
+  );
+}
