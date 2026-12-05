@@ -1,5 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { pages } from "@/lib/menus";
+import { useRole } from "@/lib/role-context";
+import { ClientPortalPage } from "@/components/client-portal";
 
 export const Route = createFileRoute("/app/$page")({
   loader: ({ params }) => {
@@ -17,6 +19,11 @@ export const Route = createFileRoute("/app/$page")({
 
 function PageView() {
   const { title } = Route.useLoaderData();
+  const { role } = useRole();
+  const page = Route.useParams().page;
+  const clientPages = ["mon-tableau-de-bord", "mes-appareils", "suivi-travaux", "mes-devis", "mes-factures", "mes-contrats", "nos-offres", "mes-demandes", "mon-profil"];
+  if (role === "client" && clientPages.includes(page)) return <ClientPortalPage page={page} />;
+  if (clientPages.includes(page)) return <div className="rounded-xl border bg-card p-8 text-center"><h1 className="text-xl font-bold text-navy">Espace réservé aux clients</h1><p className="mt-2 text-muted-foreground">Choisissez le rôle Client dans « Voir en tant que » pour afficher cette maquette.</p></div>;
   return (
     <div>
       <h1 className="text-2xl font-bold text-navy sm:text-3xl">{title}</h1>
