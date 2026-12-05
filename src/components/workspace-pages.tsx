@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -35,7 +35,7 @@ const initialRequests = [
   { id: "DEM-2026-022", client: "EHPAD Les Glycines", subject: "Question sur une facture", date: "03/12/2026", priority: "Normale", status: "Traitée" },
 ];
 
-function PageHeading({ title, description, action }: { title: string; description: string; action?: React.ReactNode }) {
+function PageHeading({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
   return <div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-bold text-navy sm:text-3xl">{title}</h1><p className="mt-1 text-sm text-muted-foreground">{description}</p></div>{action}</div>;
 }
 function Empty({ children }: { children: React.ReactNode }) { return <p className="p-8 text-center text-sm text-muted-foreground">{children}</p>; }
