@@ -68,7 +68,7 @@ function FieldJobPage() {
         <button type="button" onClick={() => setStep("route")} disabled={step !== "attente"} className={cn(big, "bg-primary text-primary-foreground disabled:opacity-40")}><Car className="h-6 w-6" />Je suis en route</button>
         <button type="button" onClick={() => setStep("arrive")} disabled={step !== "route"} className={cn(big, "bg-accent text-navy disabled:opacity-40")}><MapPinned className="h-6 w-6" />Je suis arrivé</button>
         {step === "arrive" ? (
-          <Link to="/app/terrain/$id/rapport" params={{ id: job.id }} className={cn(big, "bg-navy text-primary-foreground")}><CheckCircle2 className="h-6 w-6" />Terminer</Link>
+          <Link to="/app/interventions/$id" params={{ id: job.id }} className={cn(big, "bg-navy text-primary-foreground")}><CheckCircle2 className="h-6 w-6" />Remplir le bon d’intervention</Link>
         ) : (
           <button type="button" disabled className={cn(big, "bg-navy text-primary-foreground opacity-40")}><CheckCircle2 className="h-6 w-6" />Terminer</button>
         )}
