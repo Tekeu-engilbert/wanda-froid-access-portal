@@ -9,6 +9,7 @@ export const Route = createFileRoute("/app/documents/devis")({
     <DocShell title="Aperçu — Devis">
       <CompanyHeader docTitle="Devis" number="DV-2027-0001" lines={[["Date", "04/01/2027"], ["Validité", "30 jours (jusqu'au 03/02/2027)"]]} />
       <ClientBlock lines={["Restaurant La Table de Léon", "M. Léon Ferrand", "5 quai Saint-Antoine", "69002 Lyon"]} />
+      <p className="mb-3 rounded border border-amber-500 bg-amber-50 p-2 font-semibold text-amber-900">APERÇU DE DÉMONSTRATION — Régime fiscal non configuré. Ne pas transmettre comme devis définitif.</p>
       <p className="mt-4"><strong>Objet :</strong> remplacement du compresseur de la chambre froide négative (EQ-0001).</p>
       <LinesTable lines={quoteLines} />
       <div className="mt-4 space-y-1">
