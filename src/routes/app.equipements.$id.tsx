@@ -3,6 +3,8 @@ import { ArrowLeft, QrCode } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { equipments, type Equipment } from "@/lib/mock-equipments";
+import { interventions as seedInterventions, type Intervention } from "@/lib/mock-interventions";
+import { clients as seedClients, type Client } from "@/lib/mock-data";
 import { useDemoCollection } from "@/lib/demo-store";
 import { co2Tonnes, gwp, leakCheckMonths } from "@/lib/fgas";
 
@@ -21,8 +23,12 @@ function Field({ label, value }: { label: string; value: string }) {
 function EquipmentPage() {
   const { id } = Route.useLoaderData();
   const [items] = useDemoCollection<Equipment>("wanda-froid:equipments", equipments);
+  const [interventionItems] = useDemoCollection<Intervention>("wanda-froid:interventions", seedInterventions);
+  const [clientItems] = useDemoCollection<Client>("wanda-froid:clients", seedClients);
   const eq = items.find((item) => item.id === id);
   if (!eq) return <p className="text-muted-foreground">Équipement introuvable. Retournez à la liste et vérifiez que cet équipement existe sur cet appareil.</p>;
+  const client = clientItems.find((item) => item.id === eq.clientId);
+  const equipmentInterventions = interventionItems.filter((item) => item.equipmentId === eq.id).sort((a, b) => b.planned.localeCompare(a.planned));
   const t = co2Tonnes(eq.fluid, eq.chargeKg);
   const months = leakCheckMonths(t, eq.leakDetection);
   const fr = (n: number) => n.toLocaleString("fr-FR");
@@ -34,7 +40,7 @@ function EquipmentPage() {
         <Badge variant="secondary">{eq.id}</Badge>
       </div>
       <p className="text-muted-foreground">
-        <Link to="/app/clients/$id" params={{ id: eq.clientId }} className="text-primary hover:underline">{eq.clientName}</Link> · {eq.site}
+        <Link to="/app/clients/$id" params={{ id: eq.clientId }} className="text-primary hover:underline">{client?.name ?? eq.clientName}</Link> · {eq.site}
       </p>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
@@ -71,14 +77,14 @@ function EquipmentPage() {
       <Card>
         <CardHeader><CardTitle className="text-navy">Historique des interventions</CardTitle></CardHeader>
         <CardContent>
-          <ul className="divide-y">
-            {eq.history.map((h) => (
-              <li key={h.date + h.type} className="grid grid-cols-[auto_minmax(0,1fr)] gap-4 py-3">
-                <span className="text-sm font-medium text-primary">{h.date}</span>
-                <div className="min-w-0"><p className="font-medium">{h.type}</p><p className="text-sm text-muted-foreground">{h.tech} — {h.note}</p></div>
+          {equipmentInterventions.length === 0 ? <p className="text-sm text-muted-foreground">Aucune intervention liée à cet équipement.</p> : <ul className="divide-y">
+            {equipmentInterventions.map((item) => (
+              <li key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3">
+                <div className="min-w-0"><p className="font-medium">{item.reason}</p><p className="text-sm text-muted-foreground">{item.planned} · {item.tech} · {item.status}</p></div>
+                <Link to="/app/interventions/$id" params={{ id: item.id }} className="text-sm text-primary hover:underline">Ouvrir</Link>
               </li>
             ))}
-          </ul>
+          </ul>}
         </CardContent>
       </Card>
     </div>
