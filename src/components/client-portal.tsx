@@ -203,7 +203,12 @@ export function ClientPortalPage({ page }: { page: string }) {
         const planned = String(item.planned ?? "").trim();
         const scheduled = /^\d{2}\/\d{2}\/\d{4}(?:\s+\d{2}:\d{2})?$/.test(planned);
         const [date = "À définir", time = ""] = scheduled ? planned.split(/\s+/, 2) : ["À définir", ""];
-        const report = sharedReports.find((entry) => entry.interventionId === item.id && entry.status === "valide");
+        const storedReport = sharedReports.find((entry) => entry.interventionId === item.id && entry.status === "valide");
+        const report = storedReport ? {
+          ...storedReport,
+          measurements: storedReport.measurements ?? { hp: "", bp: "", roomTemperature: "", supplyTemperature: "", compressorAmps: "", other: "" },
+          photos: Array.isArray(storedReport.photos) ? storedReport.photos.filter((photo) => photo && typeof photo.name === "string" && typeof photo.dataUrl === "string" && /^data:image\\/(?:png|jpeg|webp|gif);base64,/i.test(photo.dataUrl)) : [],
+        } : undefined;
         const status = item.status === "terminee" ? "terminee" : item.status === "en-cours" ? "en-cours" : item.status === "en-route" ? "en-route" : item.status === "a-planifier" ? "a-planifier" : "planifiee";
         return { id: item.id, requestId: item.requestId ?? item.demandeId, title: item.reason || "Intervention", equipment: item.equipment || "Non précisé", date, time, place: item.site || ownClient?.address || client.address, status, description: [report?.findings, report?.workDone].filter(Boolean).join(" — ") || item.reason || "Intervention enregistrée.", report: Boolean(report), reportDetails: report };
       }));
