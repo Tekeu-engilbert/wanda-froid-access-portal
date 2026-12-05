@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { cn } from "@/lib/utils";
 import { interventions as seedInterventions, urgencyLabels, type Intervention, type Urgency } from "@/lib/mock-interventions";
 import { useDemoCollection } from "@/lib/demo-store";
+import { type InterventionReport } from "@/lib/mock-intervention-reports";
 import { statusDot, statusLabels, technicians, type Status } from "@/lib/mock-planning";
 
 export const Route = createFileRoute("/app/interventions/")({
@@ -38,6 +39,8 @@ function InterventionsList() {
   const [tech, setTech] = useState("tous");
   const [urgency, setUrgency] = useState("tous");
   const [interventions] = useDemoCollection<Intervention>("wanda-froid:interventions", seedInterventions);
+  const [reports] = useDemoCollection<InterventionReport>("wanda-froid:intervention-reports", []);
+  const reportByIntervention = new Map(reports.map((report) => [report.interventionId, report]));
   const list = interventions.filter((i) => (status === "tous" || i.status === status) && (tech === "tous" || i.tech === tech) && (urgency === "tous" || i.urgency === urgency));
   return (
     <div className="space-y-5">
@@ -58,7 +61,13 @@ function InterventionsList() {
                 <Badge variant="outline" className={urgencyBadge[i.urgency]}>{urgencyLabels[i.urgency]}</Badge>
               </div>
               <p className="truncate text-sm text-muted-foreground">{i.id} · {i.client} · {i.tech} · {i.planned}</p>
-              <p className="flex items-center gap-1.5 text-xs"><span className={cn("h-2 w-2 rounded-full", statusDot[i.status as Status])} />{statusLabels[i.status]}</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="flex items-center gap-1.5 text-xs"><span className={cn("h-2 w-2 rounded-full", statusDot[i.status as Status])} />{statusLabels[i.status]}</p>
+                <Badge variant={reportByIntervention.get(i.id)?.status === "valide" ? "default" : "outline"}>
+                  {reportByIntervention.get(i.id)?.status === "valide" ? "Bon validé" : reportByIntervention.has(i.id) ? "Bon en brouillon" : "Bon à compléter"}
+                </Badge>
+                {reportByIntervention.get(i.id)?.followUp === "Devis à établir" && <Badge variant="secondary">Devis à préparer</Badge>}
+              </div>
             </div>
             <ChevronRight className="h-4 w-4 text-muted-foreground" />
           </Link>
