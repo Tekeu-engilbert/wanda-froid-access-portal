@@ -31,13 +31,30 @@ export function AppSidebar() {
                 const p = pages[slug];
                 if (!p) return null;
                 const Icon = p.icon;
+                const staticRoute: Record<string, string> = {
+                  "tableau-de-bord": "/app/tableau-de-bord",
+                  "ma-journee": "/app/ma-journee",
+                  planning: "/app/planning",
+                  clients: "/app/clients",
+                  equipements: "/app/equipements",
+                  interventions: "/app/interventions",
+                  contrats: "/app/contrats",
+                };
+                const target = staticRoute[slug];
                 return (
                   <SidebarMenuItem key={slug}>
-                    <SidebarMenuButton asChild isActive={path === `/app/${slug}`} tooltip={p.title}>
-                      <Link to="/app/$page" params={{ page: slug }} onClick={() => setOpenMobile(false)}>
-                        <Icon />
-                        <span>{p.title}</span>
-                      </Link>
+                    <SidebarMenuButton asChild isActive={path === `/app/${slug}` || path === `/app/${slug}/`} tooltip={p.title}>
+                      {target ? (
+                        <Link to={target as never} onClick={() => setOpenMobile(false)}>
+                          <Icon />
+                          <span>{p.title}</span>
+                        </Link>
+                      ) : (
+                        <Link to="/app/$page" params={{ page: slug }} onClick={() => setOpenMobile(false)}>
+                          <Icon />
+                          <span>{p.title}</span>
+                        </Link>
+                      )}
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 );
