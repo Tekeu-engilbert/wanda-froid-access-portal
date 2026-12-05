@@ -44,7 +44,11 @@ const invoiceSeed: ClientInvoice[] = [];
 function parseClientFrenchDate(value: string): Date | null {
   const match = value.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
   if (!match) return null;
-  const date = new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1]));
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  const date = new Date(year, month - 1, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
@@ -177,7 +181,9 @@ export function ClientPortalPage({ page }: { page: string }) {
 
       const ownInterventions = sharedInterventions.filter(belongsToClient);
       setWorkData(ownInterventions.map((item) => {
-        const [date = "À définir", time = ""] = (item.planned || "À définir").split(" ");
+        const planned = String(item.planned ?? "").trim();
+        const scheduled = /^\d{2}\/\d{2}\/\d{4}(?:\s+\d{2}:\d{2})?$/.test(planned);
+        const [date = "À définir", time = ""] = scheduled ? planned.split(/\s+/, 2) : ["À définir", ""];
         const report = sharedReports.find((entry) => entry.interventionId === item.id && entry.status === "valide");
         const status = item.status === "terminee" ? "terminee" : item.status === "en-cours" ? "en-cours" : item.status === "en-route" ? "en-route" : item.status === "a-planifier" ? "a-planifier" : "planifiee";
         return { id: item.id, requestId: item.requestId ?? item.demandeId, title: item.reason || "Intervention", equipment: item.equipment || "Non précisé", date, time, place: item.site || ownClient?.address || client.address, status, description: [report?.findings, report?.workDone].filter(Boolean).join(" — ") || item.reason || "Intervention enregistrée.", report: Boolean(report), reportDetails: report };
