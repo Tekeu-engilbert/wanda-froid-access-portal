@@ -172,8 +172,12 @@ export function ClientPortalPage({ page }: { page: string }) {
       const sharedClients = readCollection<{ id: string; name: string; address?: string; city?: string; equipments?: Array<{ name: string; site: string; refrigerant: string; lastService: string }> }>("wanda-froid:clients");
       const sharedInterventions = readCollection<{ id: string; requestId?: string; demandeId?: string; clientId?: string; client?: string; site?: string; equipment?: string; reason?: string; planned?: string; status?: string }>("wanda-froid:interventions");
       const sharedReports = readCollection<InterventionReport>("wanda-froid:intervention-reports");
-      const belongsToClient = (item: { clientId?: string; client?: string }) => item.clientId === client.id || item.client?.trim().toLocaleLowerCase("fr-FR") === client.name.toLocaleLowerCase("fr-FR");
-      const ownClient = sharedClients.find((item) => item.id === client.id || item.name?.trim().toLocaleLowerCase("fr-FR") === client.name.toLocaleLowerCase("fr-FR"));
+      // Un identifiant client explicite est prioritaire : le nom seul ne doit jamais rattacher les données d'un homonyme.
+      const belongsToClient = (item: { clientId?: string; client?: string }) => {
+        if (typeof item.clientId === "string" && item.clientId.trim()) return item.clientId === client.id;
+        return item.client?.trim().toLocaleLowerCase("fr-FR") === client.name.toLocaleLowerCase("fr-FR");
+      };
+      const ownClient = sharedClients.find((item) => item.id === client.id);
 
       const mappedEquipment = (ownClient?.equipments ?? []).map((item) => ({
         // Identifiant déterministe : le changement d'ordre de la liste ne change plus l'appareil sélectionné.
