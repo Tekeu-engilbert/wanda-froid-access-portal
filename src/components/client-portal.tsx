@@ -92,7 +92,8 @@ function DownloadButton({ label = "Télécharger le PDF" }: { label?: string }) 
 
 function Timeline({ status }: { status: string }) {
   const steps = ["Planifiée", "En route", "En cours", "Terminée"];
-  const current = status === "terminee" ? 3 : status === "en-cours" ? 2 : status === "en-route" ? 1 : 0;
+  const normalized = status.toLowerCase().replaceAll("_", "-");
+  const current = normalized === "terminee" || normalized === "terminée" ? 3 : normalized === "en-cours" ? 2 : normalized === "en-route" ? 1 : 0;
   return <div className="grid grid-cols-4 gap-1 pt-3">
     {steps.map((step, i) => <div key={step} className="min-w-0">
       <div className={`h-1.5 rounded-full ${i <= current ? "bg-primary" : "bg-muted"}`} />
