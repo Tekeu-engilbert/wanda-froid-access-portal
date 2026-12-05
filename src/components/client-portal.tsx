@@ -233,7 +233,7 @@ export function ClientPortalPage({ page }: { page: string }) {
     try {
       const stored = JSON.parse(localStorage.getItem("wanda-froid:quotes") ?? "[]");
       if (!Array.isArray(stored)) throw new Error("Liste de devis invalide.");
-      const index = stored.findIndex((item) => item?.id === quoteId && (item?.clientId === client.id || item?.client?.trim?.().toLocaleLowerCase("fr-FR") === client.name.toLocaleLowerCase("fr-FR")));
+      const index = stored.findIndex((item) => item?.id === quoteId && (item?.clientId === client.id || String(item?.client ?? "").trim().toLocaleLowerCase("fr-FR") === client.name.toLocaleLowerCase("fr-FR")));
       if (index < 0) throw new Error("Devis introuvable dans les données partagées.");
       const updated = stored.map((item, i) => i === index ? { ...item, status } : item);
       localStorage.setItem("wanda-froid:quotes", JSON.stringify(updated));
