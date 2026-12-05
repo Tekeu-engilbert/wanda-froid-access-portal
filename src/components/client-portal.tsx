@@ -222,11 +222,26 @@ export function ClientPortalPage({ page }: { page: string }) {
 
     try {
       const savedProfile = localStorage.getItem("wanda-client-profile");
-      if (savedProfile) setProfile((current) => ({ ...current, ...JSON.parse(savedProfile) }));
-      refreshSharedData();
+      if (savedProfile) {
+        const parsedProfile: unknown = JSON.parse(savedProfile);
+        if (parsedProfile && typeof parsedProfile === "object" && !Array.isArray(parsedProfile)) {
+          const saved = parsedProfile as Partial<typeof profile>;
+          setProfile((current) => ({
+            ...current,
+            ...(typeof saved.name === "string" ? { name: saved.name } : {}),
+            ...(typeof saved.email === "string" ? { email: saved.email } : {}),
+            ...(typeof saved.phone === "string" ? { phone: saved.phone } : {}),
+            ...(typeof saved.address === "string" ? { address: saved.address } : {}),
+            ...(typeof saved.channel === "string" ? { channel: saved.channel } : {}),
+            ...(typeof saved.emailConsent === "boolean" ? { emailConsent: saved.emailConsent } : {}),
+            ...(typeof saved.whatsappConsent === "boolean" ? { whatsappConsent: saved.whatsappConsent } : {}),
+          }));
+        }
+      }
     } catch {
-      /* Le portail reste utilisable même si le stockage local est indisponible. */
+      /* Un profil local illisible ne doit pas bloquer les données métier partagées. */
     }
+    refreshSharedData();
 
     const refreshOnExternalChange = (event: StorageEvent) => {
       if (event.key === null || event.key.startsWith("wanda-froid:")) refreshSharedData();
@@ -242,6 +257,10 @@ export function ClientPortalPage({ page }: { page: string }) {
     };
   }, []);
   const [savedProfile, setSavedProfile] = useState(false);
+  const updateProfile = (patch: Partial<typeof profile>) => {
+    setProfile((current) => ({ ...current, ...patch }));
+    setSavedProfile(false);
+  };
 
   const unpaid = invoiceData.filter((i) => i.status !== "Payée");
   const unpaidTotal = unpaid.reduce((sum, invoice) => sum + Math.max(0, invoice.amount - invoice.paidAmount), 0);
@@ -366,10 +385,22 @@ export function ClientPortalPage({ page }: { page: string }) {
     </div>}
 
     {current === "mon-profil" && <div className="space-y-5">
-      <Heading title="Mon profil" intro="Vérifiez vos coordonnées et choisissez comment nous pouvons vous contacter." />
-      <Card><CardHeader><CardTitle className="flex items-center gap-2 text-navy"><UserRound className="h-5 w-5" /> Mes coordonnées</CardTitle></CardHeader><CardContent className="grid gap-4 sm:grid-cols-2"><div className="space-y-2"><Label>Nom du contact</Label><Input value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} /></div><div className="space-y-2"><Label>Adresse e-mail</Label><Input type="email" value={profile.email} onChange={(e) => setProfile({ ...profile, email: e.target.value })} /></div><div className="space-y-2"><Label>Téléphone</Label><Input value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} /></div><div className="space-y-2 sm:col-span-2"><Label>Adresse</Label><Input value={profile.address} onChange={(e) => setProfile({ ...profile, address: e.target.value })} /></div></CardContent></Card>
-      <Card><CardHeader><CardTitle className="text-navy">Comment préférez-vous recevoir nos nouvelles ?</CardTitle></CardHeader><CardContent className="space-y-4"><div className="space-y-2"><Label>Canal préféré</Label><Select value={profile.channel} onValueChange={(v) => setProfile({ ...profile, channel: v })}><SelectTrigger className="max-w-sm"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Portail">Dans mon espace client</SelectItem><SelectItem value="E-mail">E-mail</SelectItem><SelectItem value="Téléphone">Téléphone</SelectItem><SelectItem value="Courrier">Courrier</SelectItem><SelectItem value="WhatsApp">WhatsApp</SelectItem></SelectContent></Select></div><div className="flex items-center justify-between gap-3 border-t pt-4"><div><p className="font-medium">Recevoir les informations par e-mail</p><p className="text-sm text-muted-foreground">Rendez-vous, documents et nouvelles importantes.</p></div><Switch checked={profile.emailConsent} onCheckedChange={(v) => setProfile({ ...profile, emailConsent: v })} /></div><div className="flex items-center justify-between gap-3 border-t pt-4"><div><p className="font-medium">Recevoir les informations par WhatsApp</p><p className="text-sm text-muted-foreground">Uniquement si vous choisissez ce moyen de contact.</p></div><Switch checked={profile.whatsappConsent} onCheckedChange={(v) => setProfile({ ...profile, whatsappConsent: v })} /></div><Button onClick={() => { if (!profile.name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.email)) { toast.error("Vérifiez le nom et l’adresse e-mail."); return; } try { localStorage.setItem("wanda-client-profile", JSON.stringify(profile)); setSavedProfile(true); toast.success("Profil enregistré sur cet appareil."); } catch { toast.error("Impossible d’enregistrer le profil sur cet appareil."); } }}>Enregistrer mes modifications</Button>{savedProfile && <p className="text-sm text-emerald-700">Vos modifications sont conservées sur cet appareil, même après rechargement de la page.</p>}</CardContent></Card>
-      <Card><CardContent className="flex flex-wrap items-center gap-3 p-4"><CircleHelp className="h-5 w-5 text-primary" /><div className="flex-1"><p className="font-medium text-navy">Besoin d'aide avec votre compte ?</p><p className="text-sm text-muted-foreground">Contactez Wanda Froid pour mettre à jour vos informations.</p></div><Button variant="outline" onClick={() => window.location.href = "mailto:direction@wandafroid.fr?subject=Demande%20depuis%20l’espace%20client"}>Nous contacter</Button></CardContent></Card>
+      <Heading title="Mon profil" intro="Vérifiez les coordonnées de contact enregistrées sur cet appareil." />
+      <Card><CardHeader><CardTitle className="flex items-center gap-2 text-navy"><UserRound className="h-5 w-5" /> Mes coordonnées</CardTitle></CardHeader><CardContent className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2"><Label>Nom du contact</Label><Input value={profile.name} onChange={(e) => updateProfile({ name: e.target.value })} /></div>
+        <div className="space-y-2"><Label>Adresse e-mail</Label><Input type="email" value={profile.email} onChange={(e) => updateProfile({ email: e.target.value })} /></div>
+        <div className="space-y-2"><Label>Téléphone</Label><Input value={profile.phone} onChange={(e) => updateProfile({ phone: e.target.value })} /></div>
+        <div className="space-y-2 sm:col-span-2"><Label>Adresse</Label><Input value={profile.address} onChange={(e) => updateProfile({ address: e.target.value })} /></div>
+      </CardContent></Card>
+      <Card><CardHeader><CardTitle className="text-navy">Préférences de contact</CardTitle></CardHeader><CardContent className="space-y-4">
+        <div className="space-y-2"><Label>Canal préféré</Label><Select value={profile.channel} onValueChange={(v) => updateProfile({ channel: v })}><SelectTrigger className="max-w-sm"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Portail">Dans mon espace client</SelectItem><SelectItem value="E-mail">E-mail</SelectItem><SelectItem value="Téléphone">Téléphone</SelectItem><SelectItem value="Courrier">Courrier</SelectItem><SelectItem value="WhatsApp">WhatsApp</SelectItem></SelectContent></Select></div>
+        <div className="flex items-center justify-between gap-3 border-t pt-4"><div><p className="font-medium">Recevoir les informations par e-mail</p><p className="text-sm text-muted-foreground">Préférence enregistrée localement uniquement.</p></div><Switch checked={profile.emailConsent} onCheckedChange={(v) => updateProfile({ emailConsent: v })} /></div>
+        <div className="flex items-center justify-between gap-3 border-t pt-4"><div><p className="font-medium">Recevoir les informations par WhatsApp</p><p className="text-sm text-muted-foreground">Préférence enregistrée localement uniquement.</p></div><Switch checked={profile.whatsappConsent} onCheckedChange={(v) => updateProfile({ whatsappConsent: v })} /></div>
+        <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">Ces modifications restent sur cet appareil. Elles ne mettent pas à jour votre fiche client chez Wanda Froid et n'activent aucun envoi automatique d'e-mails ou de messages WhatsApp.</p>
+        <Button onClick={() => { if (!profile.name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.email)) { toast.error("Vérifiez le nom et l’adresse e-mail."); return; } try { localStorage.setItem("wanda-client-profile", JSON.stringify(profile)); setSavedProfile(true); toast.success("Préférences enregistrées sur cet appareil."); } catch { toast.error("Impossible d’enregistrer le profil sur cet appareil."); } }}>Enregistrer mes modifications</Button>
+        {savedProfile && <p className="text-sm text-emerald-700">Enregistré sur cet appareil. Toute nouvelle modification doit être enregistrée à nouveau.</p>}
+      </CardContent></Card>
+      <Card><CardContent className="flex flex-wrap items-center gap-3 p-4"><CircleHelp className="h-5 w-5 text-primary" /><div className="flex-1"><p className="font-medium text-navy">Besoin d'aide avec votre compte ?</p><p className="text-sm text-muted-foreground">Contactez Wanda Froid pour demander la mise à jour de vos informations officielles.</p></div><Button variant="outline" onClick={() => window.location.href = "mailto:direction@wandafroid.fr?subject=Demande%20depuis%20l’espace%20client"}>Nous contacter</Button></CardContent></Card>
     </div>}
   </div>;
 }
