@@ -49,6 +49,15 @@ function InterventionPage() {
       toast.error("Pour valider, renseignez les heures, le constat, les travaux réalisés et le nom du technicien.");
       return;
     }
+    if (status === "valide" && report.departureTime <= report.arrivalTime) {
+      toast.error("L'heure de départ doit être postérieure à l'heure d'arrivée.");
+      return;
+    }
+    const fluidAmounts = [report.refrigerantAdded, report.refrigerantRecovered];
+    if (fluidAmounts.some((value) => value.trim() !== "" && (!Number.isFinite(Number(value)) || Number(value) < 0))) {
+      toast.error("Les quantités de fluide doivent être des nombres positifs ou nuls.");
+      return;
+    }
     const saved = { ...report, status, updatedAt: new Date().toISOString() };
     setReports((previous) => [saved, ...previous.filter((item) => item.interventionId !== id)]);
     if (status === "valide") setRecords((previous) => previous.map((item) => item.id === id ? { ...item, status: "terminee" as Status, done: new Date().toLocaleDateString("fr-FR") } : item));
