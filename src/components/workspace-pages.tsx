@@ -127,12 +127,25 @@ export function WorkspacePage({ page }: { page: string }) {
     <Card className="divide-y p-0">{users.map(u=><div key={u.id} className="flex flex-wrap items-center justify-between gap-3 p-4"><div><p className="font-semibold text-navy">{u.name}</p><p className="text-sm text-muted-foreground">{u.email} · {u.role}</p></div><div className="flex items-center gap-3"><Badge variant={u.active?"default":"secondary"}>{u.active?"Actif":"Désactivé"}</Badge><Button size="sm" variant="outline" onClick={()=>setUsers(p=>p.map(x=>x.id===u.id?{...x,active:!x.active}:x))}>{u.active?"Désactiver":"Activer"}</Button></div></div>)}</Card>
   </div>;
 
-  if (page === "rentabilite") return <div className="space-y-5">
-    <PageHeading title="Rentabilité" description="Vue de démonstration des ventes, règlements et marges." />
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[{label:"Chiffre d'affaires",value:"18 450 €",sub:"+8 % vs mois précédent"},{label:"Dépenses",value:"9 280 €",sub:"Achats et déplacements"},{label:"Marge estimée",value:"9 170 €",sub:"49,7 % du CA"},{label:"Factures en retard",value:euro(invoices.filter(i=>invoiceStatus(i)==="En retard").reduce((s,i)=>s+invoiceBalance(i),0)),sub:"Solde des factures échues"}].map(x=><Card key={x.label}><CardContent className="p-5"><p className="text-sm text-muted-foreground">{x.label}</p><p className="mt-2 text-2xl font-bold text-navy">{x.value}</p><p className="mt-1 text-xs text-muted-foreground">{x.sub}</p></CardContent></Card>)}</div>
-    <Card><CardHeader><CardTitle>Répartition indicative du chiffre d'affaires</CardTitle></CardHeader><CardContent className="space-y-4">{[{label:"Dépannage",v:42},{label:"Entretien",v:35},{label:"Installation",v:23}].map(x=><div key={x.label}><div className="mb-1 flex justify-between text-sm"><span>{x.label}</span><strong>{x.v}%</strong></div><div className="h-3 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{width:x.v+"%"}}/></div></div>)}</CardContent></Card>
-    <p className="text-xs text-muted-foreground">Chiffres fictifs destinés à la présentation de l'interface, à remplacer par les données comptables réelles.</p>
-  </div>;
+  if (page === "rentabilite") {
+    const totalInvoiced = invoices.reduce((sum, invoice) => sum + Math.max(0, invoice.amount), 0);
+    const totalCollected = invoices.reduce((sum, invoice) => sum + invoicePaidAmount(invoice), 0);
+    const totalOutstanding = invoices.reduce((sum, invoice) => sum + invoiceBalance(invoice), 0);
+    const overdueInvoices = invoices.filter(invoice => invoiceStatus(invoice) === "En retard");
+    const overdueBalance = overdueInvoices.reduce((sum, invoice) => sum + invoiceBalance(invoice), 0);
+    const metrics = [
+      { label: "Total facturé", value: euro(totalInvoiced), detail: invoices.length + " facture(s)" },
+      { label: "Total encaissé", value: euro(totalCollected), detail: "Règlements enregistrés" },
+      { label: "Reste à encaisser", value: euro(totalOutstanding), detail: "Toutes les factures non soldées" },
+      { label: "Retards de paiement", value: euro(overdueBalance), detail: overdueInvoices.length + " facture(s) échue(s)" },
+    ];
+    return <div className="space-y-5">
+      <PageHeading title="Suivi financier" description="Synthèse calculée à partir des factures et règlements enregistrés." />
+      <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Ces indicateurs reflètent uniquement les données de démonstration enregistrées dans ce navigateur. Ils ne constituent pas une comptabilité certifiée.</p>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{metrics.map(metric => <Card key={metric.label}><CardContent className="p-5"><p className="text-sm text-muted-foreground">{metric.label}</p><p className="mt-2 text-2xl font-bold text-navy">{metric.value}</p><p className="mt-1 text-xs text-muted-foreground">{metric.detail}</p></CardContent></Card>)}</div>
+      <Card><CardHeader><CardTitle>État des factures</CardTitle></CardHeader><CardContent className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{(["Payée", "Partiellement payée", "En attente", "En retard"] as const).map(status => { const matching = invoices.filter(invoice => invoiceStatus(invoice) === status); const amount = matching.reduce((sum, invoice) => sum + (status === "Payée" ? invoice.amount : invoiceBalance(invoice)), 0); return <div key={status} className="rounded-md border p-3"><p className="text-sm text-muted-foreground">{status}</p><p className="mt-1 text-xl font-semibold">{matching.length}</p><p className="text-sm">{euro(amount)}</p></div>; })}</CardContent></Card>
+    </div>;
+  }
 
   if (page === "parametres") return <div className="space-y-5">
     <PageHeading title="Paramètres" description="Informations générales et préférences de fonctionnement." />
