@@ -2,18 +2,15 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { contracts, frDate, mockToday } from "@/lib/mock-contracts";
+import { contracts, frDate, mockToday, type Contract } from "@/lib/mock-contracts";
+import { useDemoCollection } from "@/lib/demo-store";
 import { visitDates, visitState, visitStateLabels, type VisitState } from "@/lib/contracts";
 import { equipments } from "@/lib/mock-equipments";
 import { euro } from "@/lib/mock-data";
 
 export const Route = createFileRoute("/app/contrats/$id")({
-  loader: ({ params }) => {
-    const c = contracts.find((x) => x.id === params.id);
-    if (!c) throw notFound();
-    return { c };
-  },
-  head: ({ loaderData }) => ({ meta: [{ title: loaderData ? `${loaderData.c.id} — Wanda Froid` : "Contrat — Wanda Froid" }] }),
+  loader: ({ params }) => ({ id: params.id }),
+  head: () => ({ meta: [{ title: "Fiche contrat — Wanda Froid" }] }),
   component: ContractPage,
   notFoundComponent: () => <p className="text-muted-foreground">Contrat introuvable.</p>,
   errorComponent: () => <p className="text-destructive">Cette fiche n'a pas pu s'afficher.</p>,
@@ -26,7 +23,10 @@ const stateClass: Record<VisitState, string> = {
 };
 
 function ContractPage() {
-  const { c } = Route.useLoaderData();
+  const { id } = Route.useLoaderData();
+  const [items] = useDemoCollection<Contract>("wanda-froid:contracts", contracts);
+  const c = items.find((item) => item.id === id);
+  if (!c) return <p className="text-muted-foreground">Contrat introuvable. Retournez à la liste et vérifiez que ce contrat existe sur cet appareil.</p>;
   const visits = visitDates(c.start, c.end, c.frequency).map((d) => ({ d, s: visitState(d, c.done, mockToday) }));
   const late = visits.filter((v) => v.s === "en-retard").length;
   return (
