@@ -69,7 +69,9 @@ export function WorkspacePage({ page }: { page: string }) {
   const [interventions] = useDemoCollection<Intervention>("wanda-froid:interventions", seedInterventions);
   const [reports] = useDemoCollection<InterventionReport>("wanda-froid:intervention-reports", []);
   const [clientOptions] = useDemoCollection<Client>("wanda-froid:clients", seedClients);
-  const [showInvoiceForm,setShowInvoiceForm]=useState(false);\n  const [paymentInvoiceId,setPaymentInvoiceId]=useState<string|null>(null);\n  const [paymentForm,setPaymentForm]=useState({amount:"",date:new Date().toISOString().slice(0,10),method:"Virement",reference:""});
+  const [showInvoiceForm,setShowInvoiceForm]=useState(false);
+  const [paymentInvoiceId,setPaymentInvoiceId]=useState<string|null>(null);
+  const [paymentForm,setPaymentForm]=useState({amount:"",date:new Date().toISOString().slice(0,10),method:"Virement",reference:""});
   const [invoiceForm,setInvoiceForm]=useState({client:"",subject:"",amount:"",due:"2027-01-05"});
   const [users, setUsers] = useDemoCollection<(typeof initialUsers)[number]>("wanda-froid:users", initialUsers);
   const [requests, setRequests] = useDemoCollection<(typeof initialRequests)[number]>("wanda-froid:requests", initialRequests);
