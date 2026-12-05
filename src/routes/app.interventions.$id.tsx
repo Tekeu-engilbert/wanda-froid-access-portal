@@ -21,7 +21,7 @@ export const Route = createFileRoute("/app/interventions/$id")({
 
 const inputClass = "w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const labelClass = "mb-1.5 block text-sm font-medium";
-function Field({ label, value, onChange, placeholder = "", type = "text" }: { label: string; value: string; onChange: (value: string) => void; placeholder?: string; type?: string; readOnly?: boolean }) {
+function Field({ label, value, onChange, placeholder = "", type = "text", readOnly = false }: { label: string; value: string; onChange: (value: string) => void; placeholder?: string; type?: string; readOnly?: boolean }) {
   return <label className="block"><span className={labelClass}>{label}</span><input className={inputClass} type={type} value={value} placeholder={placeholder} readOnly={readOnly} onChange={(event) => onChange(event.target.value)} /></label>;
 }
 function TextField({ label, value, onChange, placeholder = "", rows = 3 }: { label: string; value: string; onChange: (value: string) => void; placeholder?: string; rows?: number }) {
