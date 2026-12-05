@@ -42,11 +42,12 @@ type ClientInvoice = { id: string; date: string; due: string; subject: string; a
 const invoiceSeed: ClientInvoice[] = [];
 
 function parseClientFrenchDate(value: string): Date | null {
-  const match = value.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-  if (!match) return null;
-  const day = Number(match[1]);
-  const month = Number(match[2]);
-  const year = Number(match[3]);
+  const french = value.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  const iso = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!french && !iso) return null;
+  const day = Number(french ? french[1] : iso?.[3]);
+  const month = Number(french ? french[2] : iso?.[2]);
+  const year = Number(french ? french[3] : iso?.[1]);
   const date = new Date(year, month - 1, day);
   if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
   return Number.isNaN(date.getTime()) ? null : date;
@@ -188,7 +189,9 @@ export function ClientPortalPage({ page }: { page: string }) {
           .map((intervention) => {
             const report = sharedReports.find((entry) => entry.interventionId === intervention.id && entry.status === "valide");
             const planned = String(intervention.planned ?? "").trim();
-            const date = /^\d{2}\/\d{2}\/\d{4}/.test(planned) ? planned.slice(0, 10) : "Date non précisée";
+            const frenchDate = planned.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+            const isoDate = planned.match(/^(\d{4})-(\d{2})-(\d{2})/);
+            const date = frenchDate ? `${frenchDate[1]}/${frenchDate[2]}/${frenchDate[3]}` : isoDate ? `${isoDate[3]}/${isoDate[2]}/${isoDate[1]}` : "Date non précisée";
             return {
               date,
               title: intervention.reason || "Intervention",
@@ -201,8 +204,12 @@ export function ClientPortalPage({ page }: { page: string }) {
 
       setWorkData(ownInterventions.map((item) => {
         const planned = String(item.planned ?? "").trim();
-        const scheduled = /^\d{2}\/\d{2}\/\d{4}(?:\s+\d{2}:\d{2})?$/.test(planned);
-        const [date = "À définir", time = ""] = scheduled ? planned.split(/\s+/, 2) : ["À définir", ""];
+        const frenchSchedule = planned.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}:\d{2}))?$/);
+        const isoSchedule = planned.match(/^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}:\d{2}))?$/);
+        const date = frenchSchedule
+          ? `${frenchSchedule[1]}/${frenchSchedule[2]}/${frenchSchedule[3]}`
+          : isoSchedule ? `${isoSchedule[3]}/${isoSchedule[2]}/${isoSchedule[1]}` : "À définir";
+        const time = frenchSchedule?.[4] ?? isoSchedule?.[4] ?? "";
         const storedReport = sharedReports.find((entry) => entry.interventionId === item.id && entry.status === "valide");
         const report = storedReport ? {
           ...storedReport,
