@@ -54,10 +54,10 @@ export function WorkspacePage({ page }: { page: string }) {
   const [quoteForm, setQuoteForm] = useState({ client: "", subject: "", amount: "" });
   const [userForm, setUserForm] = useState({ name: "", email: "", role: "Technicien" });
   const [settings, setSettings] = useDemoCollection("wanda-froid:company-settings", [{ company: "Wanda Froid", phone: "", email: "", address: "", reminders: true, clientPortal: true }]);
-  const companySettings = settings[0];
+  const companySettings = settings[0] ?? { company: "Wanda Froid", phone: "", email: "", address: "", reminders: true, clientPortal: true };
   const updateCompanySettings = (patch: Partial<typeof companySettings>) => setSettings((previous) => [{ ...previous[0], ...patch }, ...previous.slice(1)]);
   const [profileList, setProfileList] = useDemoCollection("wanda-froid:user-profile", [{ name: "Karim Benali", email: "", phone: "" }]);
-  const profile = profileList[0];
+  const profile = profileList[0] ?? { name: "Karim Benali", email: "", phone: "" };
   const updateProfile = (patch: Partial<typeof profile>) => setProfileList((previous) => [{ ...previous[0], ...patch }, ...previous.slice(1)]);
   const [template, setTemplate] = useState("Confirmation de rendez-vous");
   const [recipient, setRecipient] = useState("");
