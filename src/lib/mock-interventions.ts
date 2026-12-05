@@ -4,7 +4,7 @@ export type Urgency = "normale" | "urgente" | "critique";
 export const urgencyLabels: Record<Urgency, string> = { normale: "Normale", urgente: "Urgente", critique: "Critique" };
 
 export type Intervention = {
-  id: string; clientId: string; client: string; site: string; equipmentId: string; equipment: string;
+  id: string; clientId: string; client: string; site: string; equipmentId: string; equipment: string; end?: string;
   reason: string; urgency: Urgency; tech: string; created: string; planned: string; done?: string; status: Status;
 };
 
