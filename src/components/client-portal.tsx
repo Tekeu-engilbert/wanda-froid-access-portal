@@ -1,9 +1,9 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
   ArrowDownToLine, ArrowRight, CalendarDays, Check, CheckCircle2, ChevronRight,
   CircleHelp, Clock3, FileText, MapPin, Package, Plus,
-  Thermometer, UserRound, Wrench,
+  RefreshCw, Thermometer, UserRound, Wrench,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -126,6 +126,7 @@ export function ClientPortalPage({ page }: { page: string }) {
   const [requestUrgency, setRequestUrgency] = useState("Normale");
   const [offerChoice, setOfferChoice] = useState<string | null>(null);
   const [profile, setProfile] = useState({ name: client.name, email: client.email, phone: client.phone, address: client.address, channel: "Portail", emailConsent: true, whatsappConsent: false });
+  const refreshSharedDataRef = useRef<() => void>(() => {});
   useEffect(() => {
     const readCollection = <T,>(key: string): T[] => {
       try {
@@ -181,6 +182,7 @@ export function ClientPortalPage({ page }: { page: string }) {
         return { id: item.id, date: item.date, due: item.due, subject: item.subject, amount: item.amount, paidAmount, status: paidAmount >= item.amount ? "Payée" : paidAmount > 0 ? "Partiellement payée" : item.status === "En retard" ? "En retard" : "À payer" };
       }));
     };
+    refreshSharedDataRef.current = refreshSharedData;
 
     try {
       const savedProfile = localStorage.getItem("wanda-client-profile");
@@ -233,7 +235,7 @@ export function ClientPortalPage({ page }: { page: string }) {
 
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Votre espace personnel</p><h2 className="text-xl font-bold text-navy">{pageTitles[current]}</h2></div>
-      <p className="text-xs text-muted-foreground">Données de démonstration · Client : Jean Martin</p>
+      <div className="flex items-center gap-2"><p className="hidden text-xs text-muted-foreground sm:block">Client : Jean Martin</p><Button size="sm" variant="outline" onClick={() => { refreshSharedDataRef.current(); toast.success("Les informations ont été actualisées."); }}><RefreshCw className="mr-2 h-4 w-4" /> Actualiser</Button></div>
     </div>
 
     {current === "mon-tableau-de-bord" && <div className="space-y-5">
