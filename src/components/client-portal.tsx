@@ -220,14 +220,27 @@ export function ClientPortalPage({ page }: { page: string }) {
         return { id: item.id, requestId: item.requestId ?? item.demandeId, title: item.reason || "Intervention", equipment: item.equipment || "Non précisé", date, time, place: item.site || ownClient?.address || client.address, status, description: [report?.findings, report?.workDone].filter(Boolean).join(" — ") || item.reason || "Intervention enregistrée.", report: Boolean(report), reportDetails: report };
       }));
 
-      const ownRequests = sharedRequests.filter(belongsToClient);
-      const localRequests = readCollection<{ id: string; date: string; subject: string; equipment: string; urgency: string; details: string; status: string; answer: string }>("wanda-client-requests");
-      const mappedRequests = ownRequests.map((item) => {
-        const status = clientRequestStatus(item.status);
-        return { id: item.id, date: item.date, subject: item.subject, equipment: item.equipment ?? "Non précisé", urgency: item.priority ?? "Normale", details: item.details ?? "", status, answer: clientRequestAnswer(status) };
-      });
+      const ownRequests = sharedRequests.filter((item) => belongsToClient(item) && typeof item.id === "string" && item.id.trim());
+      const localRequests = readCollection<{ id?: string; date?: string; subject?: string; equipment?: string; urgency?: string; details?: string; status?: string; answer?: string }>("wanda-client-requests");
+      const normalizeRequest = (item: { id?: string; date?: string; subject?: string; equipment?: string; urgency?: string; priority?: string; details?: string; status?: string; answer?: string }) => {
+        const status = clientRequestStatus(String(item.status ?? "Nouvelle"));
+        return {
+          id: String(item.id ?? ""),
+          date: typeof item.date === "string" && item.date.trim() ? item.date : "Date non précisée",
+          subject: typeof item.subject === "string" && item.subject.trim() ? item.subject : "Demande client",
+          equipment: typeof item.equipment === "string" && item.equipment.trim() ? item.equipment : "Non précisé",
+          urgency: typeof item.urgency === "string" && item.urgency.trim() ? item.urgency : typeof item.priority === "string" && item.priority.trim() ? item.priority : "Normale",
+          details: typeof item.details === "string" ? item.details : "",
+          status,
+          answer: clientRequestAnswer(status),
+        };
+      };
+      const mappedRequests = ownRequests.map(normalizeRequest);
       const sharedRequestIds = new Set(mappedRequests.map((item) => item.id));
-      setRequests([...mappedRequests, ...localRequests.filter((item) => !sharedRequestIds.has(item.id))]);
+      const legacyRequests = localRequests
+        .filter((item) => typeof item.id === "string" && item.id.trim() && !sharedRequestIds.has(item.id))
+        .map(normalizeRequest);
+      setRequests([...mappedRequests, ...legacyRequests]);
 
       const ownQuotes = sharedQuotes.filter((item) => belongsToClient(item) && item.status !== "Brouillon");
       setQuotes(ownQuotes.map((item) => ({ id: item.id, date: item.date, subject: item.subject, amount: item.amount, status: item.status === "Envoyé" ? "En attente" : item.status, validity: "Non précisée" })));
