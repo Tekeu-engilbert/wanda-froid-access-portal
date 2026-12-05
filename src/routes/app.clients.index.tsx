@@ -1,12 +1,14 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Plus, Search, ChevronRight } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AccountBadge } from "@/components/client-badges";
-import { clients, clientTypeLabels, type ClientType } from "@/lib/mock-data";
+import { clients as seedClients, clientTypeLabels, type Client, type ClientType } from "@/lib/mock-data";
 
 export const Route = createFileRoute("/app/clients/")({
   validateSearch: (search: Record<string, unknown>): { q?: string; type?: string } => {
@@ -21,6 +23,9 @@ export const Route = createFileRoute("/app/clients/")({
 
 function ClientsList() {
   const { q = "", type = "tous" } = Route.useSearch();
+  const [clientList, setClientList] = useState<Client[]>(seedClients);
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({ name: "", contact: "", phone: "", email: "", address: "", city: "", type: "professionnel" as ClientType });
   const navigate = useNavigate({ from: "/app/clients/" });
   const setSearch = (next: { q?: string; type?: string }) =>
     void navigate({
@@ -36,7 +41,7 @@ function ClientsList() {
     });
 
   const needle = q.trim().toLowerCase();
-  const list = clients.filter(
+  const list = clientList.filter(
     (c) => (type === "tous" || c.type === type) && (!needle || c.name.toLowerCase().includes(needle)),
   );
 
@@ -44,10 +49,11 @@ function ClientsList() {
     <div className="space-y-5">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
         <h1 className="truncate text-2xl font-bold text-navy sm:text-3xl">Clients</h1>
-        <Button onClick={() => toast("Création de client : bientôt disponible (maquette).")}>
-          <Plus className="h-4 w-4" /> <span className="hidden sm:inline">Nouveau client</span><span className="sm:hidden">Nouveau</span>
+        <Button onClick={() => setShowForm(v => !v)}>
+          <Plus className="h-4 w-4" /> <span className="hidden sm:inline">{showForm ? "Fermer" : "Nouveau client"}</span><span className="sm:hidden">{showForm ? "Fermer" : "Nouveau"}</span>
         </Button>
       </div>
+      {showForm && <Card><CardContent className="p-5"><form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); if (!form.name.trim() || !form.phone.trim() || !form.email.includes("@")) { toast.error("Renseignez le nom, le téléphone et un e-mail valide."); return; } const id = "client-" + Date.now(); setClientList(prev => [{ id, ...form, contact: form.contact || form.name, channel: "email", hasAccount: false, sites: [], equipments: [], interventions: [], quotes: [], invoices: [], exchanges: [] }, ...prev]); setShowForm(false); setForm({ name: "", contact: "", phone: "", email: "", address: "", city: "", type: "professionnel" }); toast.success("Client ajouté à la maquette."); }}><div className="space-y-2"><Label>Nom du client</Label><Input required value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></div><div className="space-y-2"><Label>Contact principal</Label><Input value={form.contact} onChange={e=>setForm({...form,contact:e.target.value})}/></div><div className="space-y-2"><Label>Téléphone</Label><Input required value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})}/></div><div className="space-y-2"><Label>E-mail</Label><Input required type="email" value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/></div><div className="space-y-2"><Label>Adresse</Label><Input value={form.address} onChange={e=>setForm({...form,address:e.target.value})}/></div><div className="space-y-2"><Label>Ville / code postal</Label><Input value={form.city} onChange={e=>setForm({...form,city:e.target.value})}/></div><div className="space-y-2"><Label>Type de client</Label><Select value={form.type} onValueChange={v=>setForm({...form,type:v as ClientType})}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{(Object.keys(clientTypeLabels) as ClientType[]).map(t=><SelectItem key={t} value={t}>{clientTypeLabels[t]}</SelectItem>)}</SelectContent></Select></div><div className="flex items-end gap-2"><Button type="submit">Enregistrer le client</Button><Button type="button" variant="outline" onClick={()=>setShowForm(false)}>Annuler</Button></div></form></CardContent></Card>}
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
