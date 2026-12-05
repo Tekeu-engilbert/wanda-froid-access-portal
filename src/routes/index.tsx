@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Snowflake } from "lucide-react";
+
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -19,10 +19,7 @@ function Index() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-background px-6 font-sans">
       <div className="flex w-full max-w-md flex-col items-center text-center">
-        <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-navy text-accent">
-          <Snowflake className="h-9 w-9" aria-hidden="true" />
-        </div>
-        <h1 className="text-4xl font-bold tracking-tight text-navy sm:text-5xl">Wanda Froid</h1>
+        <img src="/logo-wanda-froid.svg" alt="Wanda Froid — L'excellence au service de vos équipements" className="mb-6 h-auto w-56 max-w-full object-contain" />
         <div className="mt-4 h-1 w-12 rounded-full bg-accent" />
         <p className="mt-4 text-base text-muted-foreground sm:text-lg">
           Logiciel de gestion — accès réservé
