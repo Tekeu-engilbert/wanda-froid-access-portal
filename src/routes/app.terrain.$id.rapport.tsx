@@ -153,7 +153,7 @@ function Report() {
       <div className="flex gap-3">
         <button type="button" onClick={() => setI((n) => n - 1)} disabled={i === 0} className={cn(big, "border-2 border-navy text-navy disabled:opacity-30")}>Précédent</button>
         {last ? (
-          <button type="button" disabled={!ok} onClick={() => { toast.success("Rapport enregistré (maquette)."); void navigate({ to: "/app/ma-journee" }); }} className={cn(big, "bg-status-done text-navy disabled:opacity-30")}>Valider le rapport</button>
+          <button type="button" disabled={!ok} onClick={() => { const report={id:job.id,client:job.client,completedChecklist:done,parts:parts.filter(p=>p.name.trim()).map(p=>({...p,qty:Number(p.qty)||1})),visa:{mode,signed,reason},savedAt:new Date().toISOString()};try{const key="wanda-froid-reports";const current=JSON.parse(localStorage.getItem(key)||"[]") as typeof report[];localStorage.setItem(key,JSON.stringify([report,...current.filter(r=>r.id!==report.id)]));toast.success("Rapport enregistré sur cet appareil.");}catch{toast.error("Impossible d'enregistrer le rapport sur cet appareil.");return;}void navigate({ to: "/app/ma-journee" }); }} className={cn(big, "bg-status-done text-navy disabled:opacity-30")}>Valider le rapport</button>
         ) : (
           <button type="button" onClick={() => setI((n) => n + 1)} className={cn(big, "bg-navy text-primary-foreground")}>Suivant</button>
         )}
