@@ -1,8 +1,8 @@
-import { useMemo, useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   ArrowDownToLine, ArrowRight, CalendarDays, Check, CheckCircle2, ChevronRight,
-  CircleHelp, Clock3, FileText, MapPin, MessageSquare, Package, Plus, Snowflake,
-  Thermometer, UserRound, Wrench, X,
+  CircleHelp, Clock3, FileText, MapPin, Package, Plus, Snowflake,
+  Thermometer, UserRound, Wrench,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -76,7 +76,7 @@ const pageTitles: Record<ClientPage, string> = {
   "mon-profil": "Mon profil",
 };
 
-function Status({ children, tone = "blue" }: { children: React.ReactNode; tone?: "blue" | "green" | "amber" | "gray" }) {
+function Status({ children, tone = "blue" }: { children: ReactNode; tone?: "blue" | "green" | "amber" | "gray" }) {
   const styles = { blue: "bg-sky-100 text-sky-800", green: "bg-emerald-100 text-emerald-800", amber: "bg-amber-100 text-amber-800", gray: "bg-slate-100 text-slate-700" };
   return <Badge className={styles[tone]} variant="secondary">{children}</Badge>;
 }
