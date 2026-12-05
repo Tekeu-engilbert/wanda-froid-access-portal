@@ -1,5 +1,5 @@
 import type { Line } from "./invoice";
-// Lignes d'exemple (maquette). TVA : 20 % (pro), 10 % (travaux logement), 5,5 % (rénovation énergétique).
+// Lignes fictives de démonstration. Le taux 0 % est un placeholder technique, pas une exonération fiscale.
 export const quoteLines: Line[] = [
   { label: "Compresseur Tecumseh CAJ4519Z (fourniture)", qty: 1, unitHt: 1850, vat: 0 },
   { label: "Fluide frigorigène R-449A (kg)", qty: 4.5, unitHt: 68, vat: 0 },
