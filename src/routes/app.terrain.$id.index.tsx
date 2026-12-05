@@ -1,5 +1,4 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
 import { ArrowLeft, Car, MapPin, MapPinned, Phone, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { UrgencyPill } from "@/components/urgency-pill";
@@ -24,12 +23,12 @@ function FieldJobPage() {
   const [records, setRecords] = useDemoCollection<Intervention>("wanda-froid:interventions", seedInterventions);
   const [clientList] = useDemoCollection<Client>("wanda-froid:clients", seedClients);
   const [equipmentList] = useDemoCollection<Equipment>("wanda-froid:equipments", seedEquipments);
-  const [step, setStep] = useState<Step>("attente");
   const job = records.find((item) => item.id === id);
   const client = job ? clientList.find((item) => item.id === job.clientId) : undefined;
   const equipment = job ? equipmentList.find((item) => item.id === job.equipmentId) : undefined;
   const big = "flex h-16 w-full items-center justify-center gap-3 rounded-xl text-xl font-bold";
   if (!job) return <div className="space-y-3"><p className="text-muted-foreground">Cette intervention n'existe plus dans la liste enregistrée sur cet appareil.</p><Link to="/app/ma-journee" className="text-primary underline">Retour à ma journée</Link></div>;
+  const step: Step = job.status === "en-route" ? "route" : job.status === "en-cours" || job.status === "terminee" ? "arrive" : "attente";
   const address = [client?.address, client?.city].filter(Boolean).join(", ");
   const phone = client?.phone ?? "";
   return (
@@ -56,8 +55,8 @@ function FieldJobPage() {
         {!equipment || equipment.history.length === 0 ? <p className="mt-2 text-muted-foreground">Aucun historique disponible.</p> : <ul className="mt-2 divide-y-2">{equipment.history.slice(0, 3).map((h) => <li key={h.date + h.type} className="py-3"><p className="text-lg font-bold">{h.date} — {h.type}</p><p className="text-base">{h.note}</p></li>)}</ul>}
       </section>
       <div className="sticky bottom-0 -mx-4 space-y-3 border-t-2 border-navy/20 bg-background p-4 sm:mx-0 sm:rounded-2xl sm:border-2">
-        <button type="button" onClick={() => { setStep("route"); setRecords((previous) => previous.map((item) => item.id === id ? { ...item, status: "en-route" } : item)); }} disabled={step !== "attente"} className={cn(big, "bg-primary text-primary-foreground disabled:opacity-40")}><Car className="h-6 w-6" />Je suis en route</button>
-        <button type="button" onClick={() => { setStep("arrive"); setRecords((previous) => previous.map((item) => item.id === id ? { ...item, status: "en-cours" } : item)); }} disabled={step !== "route"} className={cn(big, "bg-accent text-navy disabled:opacity-40")}><MapPinned className="h-6 w-6" />Je suis arrivé</button>
+        <button type="button" onClick={() => setRecords((previous) => previous.map((item) => item.id === id ? { ...item, status: "en-route" } : item))} disabled={step !== "attente"} className={cn(big, "bg-primary text-primary-foreground disabled:opacity-40")}><Car className="h-6 w-6" />Je suis en route</button>
+        <button type="button" onClick={() => setRecords((previous) => previous.map((item) => item.id === id ? { ...item, status: "en-cours" } : item))} disabled={step !== "route"} className={cn(big, "bg-accent text-navy disabled:opacity-40")}><MapPinned className="h-6 w-6" />Je suis arrivé</button>
         {step === "arrive" ? <Link to="/app/interventions/$id" params={{ id: job.id }} className={cn(big, "bg-navy text-primary-foreground")}><CheckCircle2 className="h-6 w-6" />Remplir le bon d’intervention</Link> : <button type="button" disabled className={cn(big, "bg-navy text-primary-foreground opacity-40")}><CheckCircle2 className="h-6 w-6" />Remplir le bon d’intervention</button>}
       </div>
     </div>
