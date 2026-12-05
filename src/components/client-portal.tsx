@@ -60,8 +60,8 @@ const offers = [
 ];
 
 const initialRequests = [
-  { id: "DEM-2026-019", date: "28/11/2026", subject: "Écoulement d'eau du climatiseur", status: "Terminée", answer: "Votre demande a été prise en charge. Le technicien est intervenu le 28/11." },
-  { id: "DEM-2026-014", date: "20/10/2026", subject: "Demande de conseil pour une nouvelle pièce", status: "Réponse envoyée", answer: "Notre équipe vous a répondu le 22/10/2026." },
+  { id: "DEM-2026-019", date: "28/11/2026", subject: "Écoulement d'eau du climatiseur", equipment: "Climatiseur mural Daikin", urgency: "Normale", details: "Écoulement d'eau constaté sous l'appareil.", status: "Terminée", answer: "Votre demande a été prise en charge. Le technicien est intervenu le 28/11." },
+  { id: "DEM-2026-014", date: "20/10/2026", subject: "Demande de conseil pour une nouvelle pièce", equipment: "Non précisé", urgency: "Normale", details: "Conseil pour une nouvelle pièce.", status: "Réponse envoyée", answer: "Notre équipe vous a répondu le 22/10/2026." },
 ];
 
 const money = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 2 });
