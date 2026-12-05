@@ -95,8 +95,8 @@ function Timeline({ status }: { status: string }) {
   const current = status === "terminee" ? 3 : status === "en-cours" ? 2 : status === "en-route" ? 1 : 0;
   return <div className="grid grid-cols-4 gap-1 pt-3">
     {steps.map((step, i) => <div key={step} className="min-w-0">
-      <div className={\`h-1.5 rounded-full \${i <= current ? "bg-primary" : "bg-muted"}\`} />
-      <p className={\`mt-1 text-[11px] sm:text-xs \${i <= current ? "font-semibold text-navy" : "text-muted-foreground"}\`}>{step}</p>
+      <div className={`h-1.5 rounded-full ${i <= current ? "bg-primary" : "bg-muted"}`} />
+      <p className={`mt-1 text-[11px] sm:text-xs ${i <= current ? "font-semibold text-navy" : "text-muted-foreground"}`}>{step}</p>
     </div>)}
   </div>;
 }
@@ -124,7 +124,7 @@ export function ClientPortalPage({ page }: { page: string }) {
   const requestCount = requests.length;
   const submitRequest = () => {
     if (!requestDetails.trim()) { toast.error("Décrivez votre demande avant de l'envoyer."); return; }
-    setRequests((prev) => [{ id: \`DEM-2026-\${String(20 + prev.length).padStart(3, "0")}\`, date: "05/12/2026", subject: requestSubject, status: "Reçue", answer: "Votre demande a bien été enregistrée. Notre équipe va la consulter." }, ...prev]);
+    setRequests((prev) => [{ id: `DEM-2026-${String(20 + prev.length).padStart(3, "0")}`, date: "05/12/2026", subject: requestSubject, status: "Reçue", answer: "Votre demande a bien été enregistrée. Notre équipe va la consulter." }, ...prev]);
     setShowRequestForm(false);
     setRequestDetails("");
     toast.success("Votre demande a bien été enregistrée.");
@@ -189,8 +189,8 @@ export function ClientPortalPage({ page }: { page: string }) {
 
     {current === "nos-offres" && <div className="space-y-5">
       <Heading title="Nos offres" intro="Des solutions simples pour entretenir, réparer ou installer vos équipements." />
-      <div className="grid gap-4 md:grid-cols-3">{offers.map((o) => <Card key={o.id} className="flex flex-col"><CardContent className="flex flex-1 flex-col p-5"><Badge className="w-fit bg-sky-100 text-sky-900">{o.tag}</Badge><h3 className="mt-4 text-xl font-bold text-navy">{o.name}</h3><p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">{o.text}</p><p className="mt-4 font-semibold text-primary">{o.price}</p><Button className="mt-4" onClick={() => { setOfferChoice(o.name); toast.success(\`Votre demande pour « \${o.name} » est prête à être envoyée.\`); }}>Demander un devis</Button></CardContent></Card>)}</div>
-      {offerChoice && <Card><CardContent className="flex flex-wrap items-center justify-between gap-3 p-4"><p className="text-sm">Offre sélectionnée : <strong>{offerChoice}</strong></p><Button onClick={() => { setShowRequestForm(true); setRequestSubject(\`Devis — \${offerChoice}\`); toast("Complétez le formulaire de demande dans Mes demandes."); }}>Continuer ma demande</Button></CardContent></Card>}
+      <div className="grid gap-4 md:grid-cols-3">{offers.map((o) => <Card key={o.id} className="flex flex-col"><CardContent className="flex flex-1 flex-col p-5"><Badge className="w-fit bg-sky-100 text-sky-900">{o.tag}</Badge><h3 className="mt-4 text-xl font-bold text-navy">{o.name}</h3><p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">{o.text}</p><p className="mt-4 font-semibold text-primary">{o.price}</p><Button className="mt-4" onClick={() => { setOfferChoice(o.name); toast.success(`Votre demande pour « ${o.name} » est prête à être envoyée.`); }}>Demander un devis</Button></CardContent></Card>)}</div>
+      {offerChoice && <Card><CardContent className="flex flex-wrap items-center justify-between gap-3 p-4"><p className="text-sm">Offre sélectionnée : <strong>{offerChoice}</strong></p><Button onClick={() => { setShowRequestForm(true); setRequestSubject(`Devis — ${offerChoice}`); toast("Complétez le formulaire de demande dans Mes demandes."); }}>Continuer ma demande</Button></CardContent></Card>}
     </div>}
 
     {current === "mes-demandes" && <div className="space-y-5">
