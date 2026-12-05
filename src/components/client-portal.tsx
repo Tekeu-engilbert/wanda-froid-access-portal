@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
   ArrowDownToLine, ArrowRight, CalendarDays, Check, CheckCircle2, ChevronRight,
@@ -40,7 +40,7 @@ const workData = [
 ];
 
 const quoteSeed = [
-  { id: "DEV-2026-121", date: "01/12/2026", subject: "Remplacement d'une pompe de relevage", amount: 285, status: "En attente", validity: "31/12/2026" },
+  { id: "DEV-2026-121", date: "01/12/2026", subject: "Remplacement d'une pompe de relevage", amount: 485, status: "En attente", validity: "31/12/2026" },
   { id: "DEV-2026-098", date: "10/10/2026", subject: "Installation d'un climatiseur dans la chambre", amount: 1450, status: "Accepté", validity: "09/11/2026" },
 ];
 
@@ -104,12 +104,8 @@ function Timeline({ status }: { status: string }) {
 export function ClientPortalPage({ page }: { page: string }) {
   const navigate = useNavigate();
   const current = (page in pageTitles ? page : "mon-tableau-de-bord") as ClientPage;
-  const [quotes, setQuotes] = useState(() => {
-    try { const saved = localStorage.getItem("wanda-client-quotes"); return saved ? JSON.parse(saved) : quoteSeed; } catch { return quoteSeed; }
-  });
-  const [requests, setRequests] = useState(() => {
-    try { const saved = localStorage.getItem("wanda-client-requests"); return saved ? JSON.parse(saved) : initialRequests; } catch { return initialRequests; }
-  });
+  const [quotes, setQuotes] = useState(quoteSeed);
+  const [requests, setRequests] = useState(initialRequests);
   const [selectedEquipment, setSelectedEquipment] = useState<string | null>(null);
   const [selectedWork, setSelectedWork] = useState<string | null>(null);
   const [showRequestForm, setShowRequestForm] = useState(page === "mes-demandes");
@@ -118,10 +114,17 @@ export function ClientPortalPage({ page }: { page: string }) {
   const [requestDetails, setRequestDetails] = useState("");
   const [requestUrgency, setRequestUrgency] = useState("Normale");
   const [offerChoice, setOfferChoice] = useState<string | null>(null);
-  const [profile, setProfile] = useState(() => {
-    const defaults = { name: client.name, email: client.email, phone: client.phone, address: client.address, channel: "Portail", emailConsent: true, whatsappConsent: false };
-    try { const saved = localStorage.getItem("wanda-client-profile"); return saved ? { ...defaults, ...JSON.parse(saved) } : defaults; } catch { return defaults; }
-  });
+  const [profile, setProfile] = useState({ name: client.name, email: client.email, phone: client.phone, address: client.address, channel: "Portail", emailConsent: true, whatsappConsent: false });
+  useEffect(() => {
+    try {
+      const savedQuotes = localStorage.getItem("wanda-client-quotes");
+      const savedRequests = localStorage.getItem("wanda-client-requests");
+      const savedProfile = localStorage.getItem("wanda-client-profile");
+      if (savedQuotes) setQuotes(JSON.parse(savedQuotes));
+      if (savedRequests) setRequests(JSON.parse(savedRequests));
+      if (savedProfile) setProfile((current) => ({ ...current, ...JSON.parse(savedProfile) }));
+    } catch { /* données locales absentes ou illisibles : les exemples restent disponibles */ }
+  }, []);
   const [savedProfile, setSavedProfile] = useState(false);
 
   const unpaid = invoiceData.filter((i) => i.status !== "Payée");
