@@ -108,7 +108,7 @@ export function ClientPortalPage({ page }: { page: string }) {
   const [requests, setRequests] = useState(initialRequests);
   const [selectedEquipment, setSelectedEquipment] = useState<string | null>(null);
   const [selectedWork, setSelectedWork] = useState<string | null>(null);
-  const [showRequestForm, setShowRequestForm] = useState(false);
+  const [showRequestForm, setShowRequestForm] = useState(page === "mes-demandes");
   const [requestSubject, setRequestSubject] = useState("Panne ou dysfonctionnement");
   const [requestEquipment, setRequestEquipment] = useState(equipmentData[0].id);
   const [requestDetails, setRequestDetails] = useState("");
