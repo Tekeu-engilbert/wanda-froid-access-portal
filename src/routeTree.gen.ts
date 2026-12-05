@@ -17,8 +17,12 @@ import { Route as AppPlanningRouteImport } from './routes/app.planning'
 import { Route as AppTableauDeBordRouteImport } from './routes/app.tableau-de-bord'
 import { Route as AppClientsIndexRouteImport } from './routes/app.clients.index'
 import { Route as AppClientsIdRouteImport } from './routes/app.clients.$id'
+import { Route as AppContratsIndexRouteImport } from './routes/app.contrats.index'
+import { Route as AppContratsIdRouteImport } from './routes/app.contrats.$id'
 import { Route as AppEquipementsIndexRouteImport } from './routes/app.equipements.index'
 import { Route as AppEquipementsIdRouteImport } from './routes/app.equipements.$id'
+import { Route as AppInterventionsIndexRouteImport } from './routes/app.interventions.index'
+import { Route as AppInterventionsIdRouteImport } from './routes/app.interventions.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -60,6 +64,16 @@ const AppClientsIdRoute = AppClientsIdRouteImport.update({
   path: '/clients/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const AppContratsIndexRoute = AppContratsIndexRouteImport.update({
+  id: '/contrats/',
+  path: '/contrats/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppContratsIdRoute = AppContratsIdRouteImport.update({
+  id: '/contrats/$id',
+  path: '/contrats/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppEquipementsIndexRoute = AppEquipementsIndexRouteImport.update({
   id: '/equipements/',
   path: '/equipements/',
@@ -68,6 +82,16 @@ const AppEquipementsIndexRoute = AppEquipementsIndexRouteImport.update({
 const AppEquipementsIdRoute = AppEquipementsIdRouteImport.update({
   id: '/equipements/$id',
   path: '/equipements/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppInterventionsIndexRoute = AppInterventionsIndexRouteImport.update({
+  id: '/interventions/',
+  path: '/interventions/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppInterventionsIdRoute = AppInterventionsIdRouteImport.update({
+  id: '/interventions/$id',
+  path: '/interventions/$id',
   getParentRoute: () => AppRoute,
 } as any)
 
@@ -79,9 +103,13 @@ export interface FileRoutesByFullPath {
   '/app/tableau-de-bord': typeof AppTableauDeBordRoute
   '/app/': typeof AppIndexRoute
   '/app/clients/$id': typeof AppClientsIdRoute
+  '/app/contrats/$id': typeof AppContratsIdRoute
   '/app/equipements/$id': typeof AppEquipementsIdRoute
+  '/app/interventions/$id': typeof AppInterventionsIdRoute
   '/app/clients/': typeof AppClientsIndexRoute
+  '/app/contrats/': typeof AppContratsIndexRoute
   '/app/equipements/': typeof AppEquipementsIndexRoute
+  '/app/interventions/': typeof AppInterventionsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -90,9 +118,13 @@ export interface FileRoutesByTo {
   '/app/tableau-de-bord': typeof AppTableauDeBordRoute
   '/app': typeof AppIndexRoute
   '/app/clients/$id': typeof AppClientsIdRoute
+  '/app/contrats/$id': typeof AppContratsIdRoute
   '/app/equipements/$id': typeof AppEquipementsIdRoute
+  '/app/interventions/$id': typeof AppInterventionsIdRoute
   '/app/clients': typeof AppClientsIndexRoute
+  '/app/contrats': typeof AppContratsIndexRoute
   '/app/equipements': typeof AppEquipementsIndexRoute
+  '/app/interventions': typeof AppInterventionsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -103,9 +135,13 @@ export interface FileRoutesById {
   '/app/tableau-de-bord': typeof AppTableauDeBordRoute
   '/app/': typeof AppIndexRoute
   '/app/clients/$id': typeof AppClientsIdRoute
+  '/app/contrats/$id': typeof AppContratsIdRoute
   '/app/equipements/$id': typeof AppEquipementsIdRoute
+  '/app/interventions/$id': typeof AppInterventionsIdRoute
   '/app/clients/': typeof AppClientsIndexRoute
+  '/app/contrats/': typeof AppContratsIndexRoute
   '/app/equipements/': typeof AppEquipementsIndexRoute
+  '/app/interventions/': typeof AppInterventionsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -117,9 +153,13 @@ export interface FileRouteTypes {
     | '/app/tableau-de-bord'
     | '/app/'
     | '/app/clients/$id'
+    | '/app/contrats/$id'
     | '/app/equipements/$id'
+    | '/app/interventions/$id'
     | '/app/clients/'
+    | '/app/contrats/'
     | '/app/equipements/'
+    | '/app/interventions/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -128,9 +168,13 @@ export interface FileRouteTypes {
     | '/app/tableau-de-bord'
     | '/app'
     | '/app/clients/$id'
+    | '/app/contrats/$id'
     | '/app/equipements/$id'
+    | '/app/interventions/$id'
     | '/app/clients'
+    | '/app/contrats'
     | '/app/equipements'
+    | '/app/interventions'
   id:
     | '__root__'
     | '/'
@@ -140,9 +184,13 @@ export interface FileRouteTypes {
     | '/app/tableau-de-bord'
     | '/app/'
     | '/app/clients/$id'
+    | '/app/contrats/$id'
     | '/app/equipements/$id'
+    | '/app/interventions/$id'
     | '/app/clients/'
+    | '/app/contrats/'
     | '/app/equipements/'
+    | '/app/interventions/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -208,6 +256,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppClientsIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/contrats/': {
+      id: '/app/contrats/'
+      path: '/contrats'
+      fullPath: '/app/contrats/'
+      preLoaderRoute: typeof AppContratsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/contrats/$id': {
+      id: '/app/contrats/$id'
+      path: '/contrats/$id'
+      fullPath: '/app/contrats/$id'
+      preLoaderRoute: typeof AppContratsIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/equipements/': {
       id: '/app/equipements/'
       path: '/equipements'
@@ -222,6 +284,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppEquipementsIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/interventions/': {
+      id: '/app/interventions/'
+      path: '/interventions'
+      fullPath: '/app/interventions/'
+      preLoaderRoute: typeof AppInterventionsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/interventions/$id': {
+      id: '/app/interventions/$id'
+      path: '/interventions/$id'
+      fullPath: '/app/interventions/$id'
+      preLoaderRoute: typeof AppInterventionsIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -231,9 +307,13 @@ interface AppRouteChildren {
   AppTableauDeBordRoute: typeof AppTableauDeBordRoute
   AppIndexRoute: typeof AppIndexRoute
   AppClientsIdRoute: typeof AppClientsIdRoute
+  AppContratsIdRoute: typeof AppContratsIdRoute
   AppEquipementsIdRoute: typeof AppEquipementsIdRoute
+  AppInterventionsIdRoute: typeof AppInterventionsIdRoute
   AppClientsIndexRoute: typeof AppClientsIndexRoute
+  AppContratsIndexRoute: typeof AppContratsIndexRoute
   AppEquipementsIndexRoute: typeof AppEquipementsIndexRoute
+  AppInterventionsIndexRoute: typeof AppInterventionsIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -242,9 +322,13 @@ const AppRouteChildren: AppRouteChildren = {
   AppTableauDeBordRoute: AppTableauDeBordRoute,
   AppIndexRoute: AppIndexRoute,
   AppClientsIdRoute: AppClientsIdRoute,
+  AppContratsIdRoute: AppContratsIdRoute,
   AppEquipementsIdRoute: AppEquipementsIdRoute,
+  AppInterventionsIdRoute: AppInterventionsIdRoute,
   AppClientsIndexRoute: AppClientsIndexRoute,
+  AppContratsIndexRoute: AppContratsIndexRoute,
   AppEquipementsIndexRoute: AppEquipementsIndexRoute,
+  AppInterventionsIndexRoute: AppInterventionsIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
