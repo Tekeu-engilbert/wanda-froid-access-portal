@@ -169,3 +169,27 @@
     color: var(--color-foreground);
   }
 }
+
+/* Impression des documents : seule la feuille A4 (.print-sheet) est imprimée. */
+@page {
+  size: A4;
+  margin: 0;
+}
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-sheet,
+  .print-sheet * {
+    visibility: visible;
+  }
+  .print-sheet {
+    position: absolute;
+    left: 0;
+    top: 0;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    print-color-adjust: exact;
+  }
+}

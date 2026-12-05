@@ -20,6 +20,10 @@ import { Route as AppClientsIndexRouteImport } from './routes/app.clients.index'
 import { Route as AppClientsIdRouteImport } from './routes/app.clients.$id'
 import { Route as AppContratsIndexRouteImport } from './routes/app.contrats.index'
 import { Route as AppContratsIdRouteImport } from './routes/app.contrats.$id'
+import { Route as AppDocumentsIndexRouteImport } from './routes/app.documents.index'
+import { Route as AppDocumentsBonRouteImport } from './routes/app.documents.bon'
+import { Route as AppDocumentsDevisRouteImport } from './routes/app.documents.devis'
+import { Route as AppDocumentsFactureRouteImport } from './routes/app.documents.facture'
 import { Route as AppEquipementsIndexRouteImport } from './routes/app.equipements.index'
 import { Route as AppEquipementsIdRouteImport } from './routes/app.equipements.$id'
 import { Route as AppInterventionsIndexRouteImport } from './routes/app.interventions.index'
@@ -82,6 +86,26 @@ const AppContratsIdRoute = AppContratsIdRouteImport.update({
   path: '/contrats/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const AppDocumentsIndexRoute = AppDocumentsIndexRouteImport.update({
+  id: '/documents/',
+  path: '/documents/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDocumentsBonRoute = AppDocumentsBonRouteImport.update({
+  id: '/documents/bon',
+  path: '/documents/bon',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDocumentsDevisRoute = AppDocumentsDevisRouteImport.update({
+  id: '/documents/devis',
+  path: '/documents/devis',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDocumentsFactureRoute = AppDocumentsFactureRouteImport.update({
+  id: '/documents/facture',
+  path: '/documents/facture',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppEquipementsIndexRoute = AppEquipementsIndexRouteImport.update({
   id: '/equipements/',
   path: '/equipements/',
@@ -123,10 +147,14 @@ export interface FileRoutesByFullPath {
   '/app/': typeof AppIndexRoute
   '/app/clients/$id': typeof AppClientsIdRoute
   '/app/contrats/$id': typeof AppContratsIdRoute
+  '/app/documents/bon': typeof AppDocumentsBonRoute
+  '/app/documents/devis': typeof AppDocumentsDevisRoute
+  '/app/documents/facture': typeof AppDocumentsFactureRoute
   '/app/equipements/$id': typeof AppEquipementsIdRoute
   '/app/interventions/$id': typeof AppInterventionsIdRoute
   '/app/clients/': typeof AppClientsIndexRoute
   '/app/contrats/': typeof AppContratsIndexRoute
+  '/app/documents/': typeof AppDocumentsIndexRoute
   '/app/equipements/': typeof AppEquipementsIndexRoute
   '/app/interventions/': typeof AppInterventionsIndexRoute
   '/app/terrain/$id/rapport': typeof AppTerrainIdRapportRoute
@@ -141,10 +169,14 @@ export interface FileRoutesByTo {
   '/app': typeof AppIndexRoute
   '/app/clients/$id': typeof AppClientsIdRoute
   '/app/contrats/$id': typeof AppContratsIdRoute
+  '/app/documents/bon': typeof AppDocumentsBonRoute
+  '/app/documents/devis': typeof AppDocumentsDevisRoute
+  '/app/documents/facture': typeof AppDocumentsFactureRoute
   '/app/equipements/$id': typeof AppEquipementsIdRoute
   '/app/interventions/$id': typeof AppInterventionsIdRoute
   '/app/clients': typeof AppClientsIndexRoute
   '/app/contrats': typeof AppContratsIndexRoute
+  '/app/documents': typeof AppDocumentsIndexRoute
   '/app/equipements': typeof AppEquipementsIndexRoute
   '/app/interventions': typeof AppInterventionsIndexRoute
   '/app/terrain/$id/rapport': typeof AppTerrainIdRapportRoute
@@ -161,10 +193,14 @@ export interface FileRoutesById {
   '/app/': typeof AppIndexRoute
   '/app/clients/$id': typeof AppClientsIdRoute
   '/app/contrats/$id': typeof AppContratsIdRoute
+  '/app/documents/bon': typeof AppDocumentsBonRoute
+  '/app/documents/devis': typeof AppDocumentsDevisRoute
+  '/app/documents/facture': typeof AppDocumentsFactureRoute
   '/app/equipements/$id': typeof AppEquipementsIdRoute
   '/app/interventions/$id': typeof AppInterventionsIdRoute
   '/app/clients/': typeof AppClientsIndexRoute
   '/app/contrats/': typeof AppContratsIndexRoute
+  '/app/documents/': typeof AppDocumentsIndexRoute
   '/app/equipements/': typeof AppEquipementsIndexRoute
   '/app/interventions/': typeof AppInterventionsIndexRoute
   '/app/terrain/$id/rapport': typeof AppTerrainIdRapportRoute
@@ -182,10 +218,14 @@ export interface FileRouteTypes {
     | '/app/'
     | '/app/clients/$id'
     | '/app/contrats/$id'
+    | '/app/documents/bon'
+    | '/app/documents/devis'
+    | '/app/documents/facture'
     | '/app/equipements/$id'
     | '/app/interventions/$id'
     | '/app/clients/'
     | '/app/contrats/'
+    | '/app/documents/'
     | '/app/equipements/'
     | '/app/interventions/'
     | '/app/terrain/$id/rapport'
@@ -200,10 +240,14 @@ export interface FileRouteTypes {
     | '/app'
     | '/app/clients/$id'
     | '/app/contrats/$id'
+    | '/app/documents/bon'
+    | '/app/documents/devis'
+    | '/app/documents/facture'
     | '/app/equipements/$id'
     | '/app/interventions/$id'
     | '/app/clients'
     | '/app/contrats'
+    | '/app/documents'
     | '/app/equipements'
     | '/app/interventions'
     | '/app/terrain/$id/rapport'
@@ -219,10 +263,14 @@ export interface FileRouteTypes {
     | '/app/'
     | '/app/clients/$id'
     | '/app/contrats/$id'
+    | '/app/documents/bon'
+    | '/app/documents/devis'
+    | '/app/documents/facture'
     | '/app/equipements/$id'
     | '/app/interventions/$id'
     | '/app/clients/'
     | '/app/contrats/'
+    | '/app/documents/'
     | '/app/equipements/'
     | '/app/interventions/'
     | '/app/terrain/$id/rapport'
@@ -313,6 +361,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppContratsIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/documents/': {
+      id: '/app/documents/'
+      path: '/documents'
+      fullPath: '/app/documents/'
+      preLoaderRoute: typeof AppDocumentsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/documents/bon': {
+      id: '/app/documents/bon'
+      path: '/documents/bon'
+      fullPath: '/app/documents/bon'
+      preLoaderRoute: typeof AppDocumentsBonRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/documents/devis': {
+      id: '/app/documents/devis'
+      path: '/documents/devis'
+      fullPath: '/app/documents/devis'
+      preLoaderRoute: typeof AppDocumentsDevisRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/documents/facture': {
+      id: '/app/documents/facture'
+      path: '/documents/facture'
+      fullPath: '/app/documents/facture'
+      preLoaderRoute: typeof AppDocumentsFactureRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/equipements/': {
       id: '/app/equipements/'
       path: '/equipements'
@@ -366,10 +442,14 @@ interface AppRouteChildren {
   AppIndexRoute: typeof AppIndexRoute
   AppClientsIdRoute: typeof AppClientsIdRoute
   AppContratsIdRoute: typeof AppContratsIdRoute
+  AppDocumentsBonRoute: typeof AppDocumentsBonRoute
+  AppDocumentsDevisRoute: typeof AppDocumentsDevisRoute
+  AppDocumentsFactureRoute: typeof AppDocumentsFactureRoute
   AppEquipementsIdRoute: typeof AppEquipementsIdRoute
   AppInterventionsIdRoute: typeof AppInterventionsIdRoute
   AppClientsIndexRoute: typeof AppClientsIndexRoute
   AppContratsIndexRoute: typeof AppContratsIndexRoute
+  AppDocumentsIndexRoute: typeof AppDocumentsIndexRoute
   AppEquipementsIndexRoute: typeof AppEquipementsIndexRoute
   AppInterventionsIndexRoute: typeof AppInterventionsIndexRoute
   AppTerrainIdRapportRoute: typeof AppTerrainIdRapportRoute
@@ -384,10 +464,14 @@ const AppRouteChildren: AppRouteChildren = {
   AppIndexRoute: AppIndexRoute,
   AppClientsIdRoute: AppClientsIdRoute,
   AppContratsIdRoute: AppContratsIdRoute,
+  AppDocumentsBonRoute: AppDocumentsBonRoute,
+  AppDocumentsDevisRoute: AppDocumentsDevisRoute,
+  AppDocumentsFactureRoute: AppDocumentsFactureRoute,
   AppEquipementsIdRoute: AppEquipementsIdRoute,
   AppInterventionsIdRoute: AppInterventionsIdRoute,
   AppClientsIndexRoute: AppClientsIndexRoute,
   AppContratsIndexRoute: AppContratsIndexRoute,
+  AppDocumentsIndexRoute: AppDocumentsIndexRoute,
   AppEquipementsIndexRoute: AppEquipementsIndexRoute,
   AppInterventionsIndexRoute: AppInterventionsIndexRoute,
   AppTerrainIdRapportRoute: AppTerrainIdRapportRoute,
