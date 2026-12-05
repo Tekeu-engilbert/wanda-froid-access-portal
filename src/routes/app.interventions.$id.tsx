@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { interventions as seedInterventions, urgencyLabels, type Intervention } from "@/lib/mock-interventions";
 import { useDemoCollection } from "@/lib/demo-store";
-import { statusClasses, statusLabels } from "@/lib/mock-planning";
+import { statusClasses, statusLabels, type Status } from "@/lib/mock-planning";
 import { createEmptyReport, type InterventionReport } from "@/lib/mock-intervention-reports";
 
 export const Route = createFileRoute("/app/interventions/$id")({
@@ -30,7 +30,7 @@ function TextField({ label, value, onChange, placeholder = "", rows = 3 }: { lab
 
 function InterventionPage() {
   const { id } = Route.useLoaderData();
-  const [records] = useDemoCollection<Intervention>("wanda-froid:interventions", seedInterventions);
+  const [records, setRecords] = useDemoCollection<Intervention>("wanda-froid:interventions", seedInterventions);
   const [reports, setReports, reportsReady] = useDemoCollection<InterventionReport>("wanda-froid:intervention-reports", []);
   const [report, setReport] = useState<InterventionReport | null>(null);
   const it = records.find((record) => record.id === id);
@@ -51,6 +51,7 @@ function InterventionPage() {
     }
     const saved = { ...report, status, updatedAt: new Date().toISOString() };
     setReports((previous) => [saved, ...previous.filter((item) => item.interventionId !== id)]);
+    if (status === "valide") setRecords((previous) => previous.map((item) => item.id === id ? { ...item, status: "terminee" as Status, done: new Date().toLocaleDateString("fr-FR") } : item));
     setReport(saved);
     toast.success(status === "valide" ? "Bon d'intervention validé et enregistré." : "Brouillon du bon enregistré.");
   };
