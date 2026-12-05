@@ -21,8 +21,8 @@ export const Route = createFileRoute("/app/interventions/$id")({
 
 const inputClass = "w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const labelClass = "mb-1.5 block text-sm font-medium";
-function Field({ label, value, onChange, placeholder = "", type = "text" }: { label: string; value: string; onChange: (value: string) => void; placeholder?: string; type?: string }) {
-  return <label className="block"><span className={labelClass}>{label}</span><input className={inputClass} type={type} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} /></label>;
+function Field({ label, value, onChange, placeholder = "", type = "text" }: { label: string; value: string; onChange: (value: string) => void; placeholder?: string; type?: string; readOnly?: boolean }) {
+  return <label className="block"><span className={labelClass}>{label}</span><input className={inputClass} type={type} value={value} placeholder={placeholder} readOnly={readOnly} onChange={(event) => onChange(event.target.value)} /></label>;
 }
 function TextField({ label, value, onChange, placeholder = "", rows = 3 }: { label: string; value: string; onChange: (value: string) => void; placeholder?: string; rows?: number }) {
   return <label className="block"><span className={labelClass}>{label}</span><textarea className={inputClass} rows={rows} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} /></label>;
@@ -101,16 +101,16 @@ function InterventionPage() {
           <section className="space-y-3">
             <h3 className="font-semibold text-navy">1. Informations de l'intervention</h3>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <Field label="Client" value={it.client} onChange={() => undefined} />
-              <Field label="Site" value={it.site} onChange={() => undefined} />
-              <Field label="Équipement" value={it.equipment} onChange={() => undefined} />
-              <Field label="Technicien affecté" value={it.tech} onChange={() => undefined} />
+              <Field label="Client" value={it.client} readOnly onChange={() => undefined} />
+              <Field label="Site" value={it.site} readOnly onChange={() => undefined} />
+              <Field label="Équipement" value={it.equipment} readOnly onChange={() => undefined} />
+              <Field label="Technicien affecté" value={it.tech} readOnly onChange={() => undefined} />
               <label className="block"><span className={labelClass}>Type d'intervention</span><select className={inputClass} value={report.visitType} onChange={(e) => update({ visitType: e.target.value })}>{["Dépannage", "Diagnostic", "Entretien préventif", "Installation", "Contrôle d'étanchéité", "Mise en service", "Autre"].map((value) => <option key={value}>{value}</option>)}</select></label>
               <Field label="Date de visite" type="date" value={report.updatedAt.slice(0, 10)} onChange={(value) => update({ updatedAt: new Date(value + "T12:00:00").toISOString() })} />
               <Field label="Heure réelle d'arrivée *" type="time" value={report.arrivalTime} onChange={(value) => update({ arrivalTime: value })} />
               <Field label="Heure réelle de départ *" type="time" value={report.departureTime} onChange={(value) => update({ departureTime: value })} />
             </div>
-            <div className="grid gap-3 sm:grid-cols-2"><Field label="Adresse / lieu d'intervention" value={it.site} onChange={() => undefined} /><Field label="Motif de la demande" value={it.reason} onChange={() => undefined} /></div>
+            <div className="grid gap-3 sm:grid-cols-2"><Field label="Adresse / lieu d'intervention" value={it.site} readOnly onChange={() => undefined} /><Field label="Motif de la demande" value={it.reason} readOnly onChange={() => undefined} /></div>
           </section>
 
           <section className="space-y-3 border-t pt-4">
