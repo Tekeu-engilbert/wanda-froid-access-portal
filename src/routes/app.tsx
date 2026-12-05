@@ -51,7 +51,7 @@ function AppLayout() {
           <div className="flex min-w-0 flex-1 flex-col">
             <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-card px-3 sm:gap-3 sm:px-4">
               <SidebarTrigger aria-label="Ouvrir ou fermer le menu" />
-              <span className="hidden shrink-0 font-bold text-navy md:inline">Wanda Froid</span>
+              <img src="/logo-wanda-froid.svg" alt="Wanda Froid" className="hidden h-11 w-auto shrink-0 object-contain md:block" />
               <div className="relative min-w-24 flex-1 md:max-w-sm">
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input type="search" value={searchText} onChange={e=>setSearchText(e.target.value)} onKeyDown={e=>{if(e.key!=="Enter"||!searchText.trim())return;const q=searchText.trim().toLowerCase();const target=q.includes("factur")?"/app/documents/facture":q.includes("devis")?"/app/documents/devis":q.includes("contrat")?"/app/contrats":q.includes("équip")||q.includes("equip")?"/app/equipements":q.includes("client")?"/app/clients":q.includes("planning")||q.includes("intervention")?"/app/planning":q.includes("demande")?"/app/demandes":"/app/tableau-de-bord";void navigate({to:target as never});}} placeholder="Rechercher : clients, équipements, contrats…" aria-label="Rechercher dans Wanda Froid" className="pl-8" />
