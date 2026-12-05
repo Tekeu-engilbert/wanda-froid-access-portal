@@ -11,8 +11,8 @@ import { equipments as seedEquipments, type Equipment } from "@/lib/mock-equipme
 import { interventions as seedInterventions, type Intervention } from "@/lib/mock-interventions";
 import { type InterventionReport } from "@/lib/mock-intervention-reports";
 
-type ClientQuote = { id: string; client: string; subject: string; date: string; amount: number; status: string; interventionId?: string };
-type ClientInvoice = { id: string; client: string; subject: string; date: string; due: string; amount: number; status: string; quoteId?: string };
+type ClientQuote = { id: string; client: string; clientId?: string; subject: string; date: string; amount: number; status: string; interventionId?: string };
+type ClientInvoice = { id: string; client: string; clientId?: string; subject: string; date: string; due: string; amount: number; status: string; quoteId?: string };
 const normalizeClientName = (value: string) => value.trim().toLocaleLowerCase("fr-FR");
 
 export const Route = createFileRoute("/app/clients/$id")({
@@ -53,8 +53,8 @@ function ClientPage() {
   const clientEquipments = equipmentList.filter((equipment) => equipment.clientId === c.id);
   const clientInterventions = interventionList.filter((intervention) => intervention.clientId === c.id);
   const clientName = normalizeClientName(c.name);
-  const linkedQuotes = workspaceQuotes.filter((quote) => normalizeClientName(quote.client) === clientName);
-  const linkedInvoices = workspaceInvoices.filter((invoice) => normalizeClientName(invoice.client) === clientName);
+  const linkedQuotes = workspaceQuotes.filter((quote) => quote.clientId ? quote.clientId === c.id : normalizeClientName(quote.client) === clientName);
+  const linkedInvoices = workspaceInvoices.filter((invoice) => invoice.clientId ? invoice.clientId === c.id : normalizeClientName(invoice.client) === clientName);
   const quoteRows = [
     ...c.quotes.map((quote) => ({ id: quote.ref, date: quote.date, amount: quote.amount, status: quote.status, subject: "Devis enregistré dans la fiche client" })),
     ...linkedQuotes.filter((quote) => !c.quotes.some((existing) => existing.ref === quote.id)),
@@ -106,8 +106,8 @@ function ClientPage() {
         <TabsContent value="sites"><Rows empty="Aucun site." items={c.sites.map((s) => <Row key={s.name} main={s.name} sub={s.address} />)} /></TabsContent>
         <TabsContent value="equipements"><Rows empty="Aucun équipement rattaché à ce client." items={clientEquipments.map((e) => <Row key={e.id} main={e.label} sub={`${e.site} · ${e.fluid} · ${e.brand} ${e.model}`} right={<Link to="/app/equipements/$id" params={{ id: e.id }} className="text-sm text-primary hover:underline">Ouvrir</Link>} />)} /></TabsContent>
         <TabsContent value="interventions"><Rows empty="Aucune intervention enregistrée pour ce client." items={clientInterventions.map((i) => { const report = reportByIntervention.get(i.id); return <Row key={i.id} main={i.reason} sub={`${i.planned} · ${i.tech}`} right={<div className="flex flex-wrap items-center justify-end gap-2"><Badge variant={report?.status === "valide" ? "default" : "outline"}>{report?.status === "valide" ? "Bon validé" : report ? "Bon en brouillon" : "Bon à compléter"}</Badge><Link to="/app/interventions/$id" params={{ id: i.id }} className="text-sm text-primary hover:underline">Ouvrir</Link></div>} />; })} /></TabsContent>
-        <TabsContent value="devis"><Rows empty="Aucun devis enregistré pour ce client. Les devis créés depuis l’espace Devis apparaîtront ici lorsque le nom du client correspondra." items={quoteRows.map((q) => <Row key={q.id} main={`${q.id} — ${euro(q.amount)}`} sub={`${q.date} · ${q.subject}`} right={<Badge variant={q.status === "Refusé" ? "destructive" : q.status === "Accepté" ? "default" : "outline"}>{q.status}</Badge>} />)} /></TabsContent>
-        <TabsContent value="factures"><Rows empty="Aucune facture enregistrée pour ce client. Les factures créées depuis l’espace Factures apparaîtront ici lorsque le nom du client correspondra." items={invoiceRows.map((f) => <Row key={f.id} main={`${f.id} — ${euro(f.amount)}`} sub={`${f.date} · ${f.subject}`} right={<Badge variant={f.status === "Impayée" || f.status === "En retard" ? "destructive" : f.status === "Payée" ? "default" : "outline"}>{f.status}</Badge>} />)} /></TabsContent>
+        <TabsContent value="devis"><Rows empty="Aucun devis enregistré pour ce client. Les devis créés depuis l’espace Devis et associés à ce client apparaîtront ici." items={quoteRows.map((q) => <Row key={q.id} main={`${q.id} — ${euro(q.amount)}`} sub={`${q.date} · ${q.subject}`} right={<Badge variant={q.status === "Refusé" ? "destructive" : q.status === "Accepté" ? "default" : "outline"}>{q.status}</Badge>} />)} /></TabsContent>
+        <TabsContent value="factures"><Rows empty="Aucune facture enregistrée pour ce client. Les factures créées depuis l’espace Factures et associées à ce client apparaîtront ici." items={invoiceRows.map((f) => <Row key={f.id} main={`${f.id} — ${euro(f.amount)}`} sub={`${f.date} · ${f.subject}`} right={<Badge variant={f.status === "Impayée" || f.status === "En retard" ? "destructive" : f.status === "Payée" ? "default" : "outline"}>{f.status}</Badge>} />)} /></TabsContent>
         <TabsContent value="echanges"><Rows empty="Aucun échange." items={c.exchanges.map((x) => <Row key={x.date + x.summary} main={x.summary} sub={`${x.date} · ${channelLabels[x.channel]}`} />)} /></TabsContent>
       </Tabs>
     </div>
