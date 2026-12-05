@@ -38,6 +38,7 @@ function NotFoundComponent() {
 
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
+  const diagnostic = error instanceof Error ? `${error.name}: ${error.message}` : typeof error === "string" ? error : (() => { try { return JSON.stringify(error); } catch { return String(error); } })();
   const router = useRouter();
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
@@ -52,6 +53,10 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         <p className="mt-2 text-sm text-muted-foreground">
           Something went wrong on our end. You can try refreshing or head back home.
         </p>
+        <details className="mt-4 rounded-md border bg-muted/40 p-3 text-left">
+          <summary className="cursor-pointer text-xs font-medium">Détails techniques de l’erreur</summary>
+          <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words text-xs text-destructive">{diagnostic || "Aucun détail fourni par le navigateur."}</pre>
+        </details>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {
