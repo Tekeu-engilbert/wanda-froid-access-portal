@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
   ArrowDownToLine, ArrowRight, CalendarDays, Check, CheckCircle2, ChevronRight,
-  CircleHelp, Clock3, FileText, MapPin, Package, Plus, Snowflake,
+  CircleHelp, Clock3, FileText, MapPin, Package, Plus,
   Thermometer, UserRound, Wrench,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -134,7 +134,7 @@ export function ClientPortalPage({ page }: { page: string }) {
 
   return <div className="mx-auto max-w-6xl space-y-6">
     <div className="rounded-2xl bg-gradient-to-r from-[#0B2545] to-[#1D6FB8] p-5 text-white sm:p-7">
-      <div className="flex items-center gap-2 text-sm text-sky-100"><Snowflake className="h-4 w-4" /> WANDA FROID <span className="opacity-60">/</span> ESPACE CLIENT</div>
+      <div className="flex items-center gap-3 text-sm text-sky-100"><img src="/logo-wanda-froid.svg" alt="Wanda Froid" className="h-12 w-auto rounded bg-white p-1 object-contain" /><span className="opacity-60">/</span> ESPACE CLIENT</div>
       <p className="mt-4 text-sm text-sky-100">Bonjour,</p>
       <p className="text-2xl font-bold sm:text-3xl">{client.name}</p>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-sky-100">Retrouvez ici vos appareils, vos rendez-vous et tous vos documents. Tout est regroupé au même endroit.</p>
