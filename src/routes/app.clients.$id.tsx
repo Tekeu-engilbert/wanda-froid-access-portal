@@ -5,15 +5,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AccountBadge } from "@/components/client-badges";
-import { channelLabels, clients, clientTypeLabels, euro } from "@/lib/mock-data";
+import { channelLabels, clients, clientTypeLabels, euro, type Client } from "@/lib/mock-data";
+import { useDemoCollection } from "@/lib/demo-store";
 
 export const Route = createFileRoute("/app/clients/$id")({
-  loader: ({ params }) => {
-    const client = clients.find((c) => c.id === params.id);
-    if (!client) throw notFound();
-    return { client };
-  },
-  head: ({ loaderData }) => ({ meta: [{ title: loaderData ? `${loaderData.client.name} — Wanda Froid` : "Client — Wanda Froid" }] }),
+  loader: ({ params }) => ({ id: params.id }),
+  head: () => ({ meta: [{ title: "Fiche client — Wanda Froid" }] }),
   component: ClientPage,
   notFoundComponent: () => <p className="text-muted-foreground">Client introuvable.</p>,
   errorComponent: () => <p className="text-destructive">Cette fiche n'a pas pu s'afficher.</p>,
@@ -36,7 +33,10 @@ function Row({ main, sub, right }: { main: string; sub: string; right?: ReactNod
 }
 
 function ClientPage() {
-  const { client: c } = Route.useLoaderData();
+  const { id } = Route.useLoaderData();
+  const [clientList] = useDemoCollection<Client>("wanda-froid:clients", clients);
+  const c = clientList.find((client) => client.id === id);
+  if (!c) return <p className="text-muted-foreground">Client introuvable. Retournez à la liste des clients et vérifiez que le dossier existe sur cet appareil.</p>;
   return (
     <div className="space-y-5">
       <Link to="/app/clients" className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
