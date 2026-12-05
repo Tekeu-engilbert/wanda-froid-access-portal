@@ -3,23 +3,23 @@ import { ArrowLeft } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { interventions, urgencyLabels } from "@/lib/mock-interventions";
+import { interventions as seedInterventions, urgencyLabels, type Intervention } from "@/lib/mock-interventions";
+import { useDemoCollection } from "@/lib/demo-store";
 import { statusClasses, statusLabels } from "@/lib/mock-planning";
 
 export const Route = createFileRoute("/app/interventions/$id")({
-  loader: ({ params }) => {
-    const it = interventions.find((i) => i.id === params.id);
-    if (!it) throw notFound();
-    return { it };
-  },
-  head: ({ loaderData }) => ({ meta: [{ title: loaderData ? `${loaderData.it.id} — Wanda Froid` : "Intervention — Wanda Froid" }] }),
+  loader: ({ params }) => ({ id: params.id }),
+  head: () => ({ meta: [{ title: "Fiche intervention — Wanda Froid" }] }),
   component: InterventionPage,
   notFoundComponent: () => <p className="text-muted-foreground">Intervention introuvable.</p>,
   errorComponent: () => <p className="text-destructive">Cette fiche n'a pas pu s'afficher.</p>,
 });
 
 function InterventionPage() {
-  const { it } = Route.useLoaderData();
+  const { id } = Route.useLoaderData();
+  const [records] = useDemoCollection<Intervention>("wanda-froid:interventions", seedInterventions);
+  const it = records.find((record) => record.id === id);
+  if (!it) return <p className="text-muted-foreground">Intervention introuvable. Retournez à la liste et vérifiez que cette intervention existe sur cet appareil.</p>;
   const urgencyClass = it.urgency === "critique" ? "border-destructive bg-destructive text-destructive-foreground" : it.urgency === "urgente" ? "border-status-progress" : "";
   return (
     <div className="space-y-5">
