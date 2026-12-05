@@ -227,7 +227,12 @@ export function ClientPortalPage({ page }: { page: string }) {
           measurements: { hp: storedReport.measurements?.hp ?? "", bp: storedReport.measurements?.bp ?? "", roomTemperature: storedReport.measurements?.roomTemperature ?? "", supplyTemperature: storedReport.measurements?.supplyTemperature ?? "", compressorAmps: storedReport.measurements?.compressorAmps ?? "", other: storedReport.measurements?.other ?? "" },
           photos: Array.isArray(storedReport.photos) ? storedReport.photos.filter((photo) => photo && typeof photo.name === "string" && typeof photo.dataUrl === "string" && /^data:image\/(?:png|jpeg|webp|gif);base64,/i.test(photo.dataUrl)) : [],
         } : undefined;
-        const status = item.status === "terminee" ? "terminee" : item.status === "en-cours" ? "en-cours" : item.status === "en-route" ? "en-route" : item.status === "a-planifier" ? "a-planifier" : "planifiee";
+        const normalizedStatus = String(item.status ?? "").trim().toLocaleLowerCase("fr-FR").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[\\s_]+/g, "-");
+        const status = ["terminee", "termine"].includes(normalizedStatus) ? "terminee"
+          : ["en-cours", "encours"].includes(normalizedStatus) ? "en-cours"
+          : ["en-route", "enroute"].includes(normalizedStatus) ? "en-route"
+          : ["a-planifier", "aplanifier"].includes(normalizedStatus) ? "a-planifier"
+          : "planifiee";
         return { id: item.id, requestId: item.requestId ?? item.demandeId, title: item.reason || "Intervention", equipment: item.equipment || "Non précisé", date, time, place: item.site || ownClient?.address || client.address, status, description: [report?.findings, report?.workDone].filter(Boolean).join(" — ") || item.reason || "Intervention enregistrée.", report: Boolean(report), reportDetails: report };
       }));
 
