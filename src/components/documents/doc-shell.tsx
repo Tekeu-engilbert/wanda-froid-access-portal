@@ -39,9 +39,9 @@ export function CompanyHeader({ docTitle, number, lines }: { docTitle: string; n
     <header className="flex items-start justify-between gap-6 border-b-2 border-navy pb-3">
       <div>
         <img src="/logo-wanda-froid.svg" alt="Wanda Froid — L'excellence au service de vos équipements" className="mb-2 h-auto w-36 object-contain" />
-        <p className="mt-1">{company.address}, {company.city}</p>
-        <p>{company.phone} · {company.email}</p>
-        <p>SIREN {company.siren} · TVA intracom. {company.vat}</p>
+        {(company.address || company.city) && <p className="mt-1">{[company.address, company.city].filter(Boolean).join(", ")}</p>}
+        {(company.phone || company.email) && <p>{[company.phone, company.email].filter(Boolean).join(" · ")}</p>}
+        <p>Devise : {company.currencyLabel} · Régime fiscal : à configurer</p>
       </div>
       <div className="text-right">
         <p className="text-2xl font-bold uppercase tracking-wide text-navy">{docTitle}</p>
@@ -55,7 +55,7 @@ export function CompanyHeader({ docTitle, number, lines }: { docTitle: string; n
 export function LegalFooter() {
   return (
     <footer className="mt-auto border-t pt-2 text-center text-[8.5px] text-neutral-600">
-      {company.name} — {company.legal} — {company.rcs} — SIREN {company.siren} — TVA {company.vat} — {company.fgas}
+      {company.name} — Document de démonstration ; informations légales et régime fiscal à compléter avant émission.
     </footer>
   );
 }
