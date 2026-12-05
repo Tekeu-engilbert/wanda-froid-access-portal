@@ -11,7 +11,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { statusClasses, statusDot, statusLabels, technicians, weekDays, type Job, type Status } from "@/lib/mock-planning";
 import { interventions as seedInterventions, urgencyLabels, type Intervention, type Urgency } from "@/lib/mock-interventions";
-import { clients } from "@/lib/mock-data";
+import { clients as seedClients, type Client } from "@/lib/mock-data";
 import { equipments as seedEquipments, type Equipment } from "@/lib/mock-equipments";
 import { useDemoCollection } from "@/lib/demo-store";
 
@@ -46,9 +46,10 @@ function Planning() {
   const [view,setView]=useState("semaine");
   const [records,setRecords] = useDemoCollection<Intervention>("wanda-froid:interventions", seedInterventions);
   const [equipmentList] = useDemoCollection<Equipment>("wanda-froid:equipments", seedEquipments);
+  const [clientList] = useDemoCollection<Client>("wanda-froid:clients", seedClients);
   const [showForm,setShowForm]=useState(false);
   const [form,setForm]=useState({clientId:"",equipmentId:"",label:"",day:"2026-12-07",start:"09:00",end:"10:00",tech:technicians[0],status:"planifie" as Status,urgency:"normale" as Urgency});
-  const selectedClient = clients.find(client => client.id === form.clientId);
+  const selectedClient = clientList.find(client => client.id === form.clientId);
   const clientEquipments = equipmentList.filter(equipment => equipment.clientId === form.clientId);
   const items = useMemo<Job[]>(() => records.map(record => {
     const [day, start] = record.planned.split(" ");
@@ -67,10 +68,10 @@ function Planning() {
     </div>
     {showForm&&<Card id="create-intervention-form" className="p-4 sm:p-5"><div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-bold text-navy">Créer une intervention</h2><Button size="icon" variant="ghost" aria-label="Fermer le formulaire" onClick={()=>setShowForm(false)}><X className="h-4 w-4"/></Button></div>
       <form onSubmit={createJob} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="space-y-2"><Label>Client *</Label><Select value={form.clientId} onValueChange={clientId=>setForm({...form,clientId,equipmentId:""})}><SelectTrigger><SelectValue placeholder="Sélectionner un client"/></SelectTrigger><SelectContent>{clients.map(client=><SelectItem key={client.id} value={client.id}>{client.name}</SelectItem>)}</SelectContent></Select></div>
+        <div className="space-y-2"><Label>Client *</Label><Select value={form.clientId} onValueChange={clientId=>setForm({...form,clientId,equipmentId:""})}><SelectTrigger><SelectValue placeholder="Sélectionner un client"/></SelectTrigger><SelectContent>{clientList.map(client=><SelectItem key={client.id} value={client.id}>{client.name}</SelectItem>)}</SelectContent></Select></div>
         <div className="space-y-2"><Label>Équipement</Label><Select value={form.equipmentId} onValueChange={equipmentId=>setForm({...form,equipmentId})} disabled={!form.clientId}><SelectTrigger><SelectValue placeholder="Choisir un équipement (facultatif)"/></SelectTrigger><SelectContent>{clientEquipments.map(item=><SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>)}</SelectContent></Select></div>
         <div className="space-y-2"><Label>Objet de l'intervention *</Label><Input required value={form.label} onChange={e=>setForm({...form,label:e.target.value})} placeholder="Ex. entretien climatisation"/></div>
-        <div className="space-y-2"><Label>Date *</Label><Input required type="date" min="2026-12-07" max="2026-12-31" value={form.day} onChange={e=>setForm({...form,day:e.target.value})}/></div>
+        <div className="space-y-2"><Label>Date *</Label><Input required type="date" value={form.day} onChange={e=>setForm({...form,day:e.target.value})}/></div>
         <div className="space-y-2"><Label>Heure de début *</Label><Input required type="time" value={form.start} onChange={e=>setForm({...form,start:e.target.value})}/></div>
         <div className="space-y-2"><Label>Heure de fin *</Label><Input required type="time" value={form.end} onChange={e=>setForm({...form,end:e.target.value})}/></div>
         <div className="space-y-2"><Label>Technicien *</Label><Select value={form.tech} onValueChange={v=>setForm({...form,tech:v})}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{technicians.map(t=><SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent></Select></div>
