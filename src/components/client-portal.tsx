@@ -28,12 +28,12 @@ const client = {
   channel: "portail",
 };
 
-const equipmentData = [
+const equipmentSeed = [
   { id: "EQ-CLIENT-01", name: "Climatiseur mural Daikin", place: "Salon — Maison", brand: "Daikin", model: "Perfera FTXM35R", fluid: "R-32", next: "15/05/2027", last: "15/05/2026", status: "En service", history: [{ date: "15/05/2026", title: "Entretien annuel", detail: "Nettoyage des filtres et vérification du fonctionnement." }, { date: "12/09/2025", title: "Dépannage", detail: "Remplacement de la télécommande." }] },
   { id: "EQ-CLIENT-02", name: "Climatiseur mural Mitsubishi", place: "Chambre principale — Maison", brand: "Mitsubishi", model: "MSZ-AP25VG", fluid: "R-32", next: "20/06/2027", last: "20/06/2026", status: "En service", history: [{ date: "20/06/2026", title: "Entretien annuel", detail: "Nettoyage, contrôle des températures et essai complet." }] },
 ];
 
-const workData = [
+const workSeed = [
   { id: "INT-2026-0421", title: "Entretien annuel de la climatisation", equipment: "Climatiseur mural Daikin", date: "15/05/2027", time: "09 h 00", place: "17 chemin des Vignes, Écully", status: "planifiee", description: "Visite annuelle prévue au contrat d’entretien et au calendrier de votre équipement.", report: false },
   { id: "INT-2026-0418", title: "Vérification du climatiseur", equipment: "Climatiseur mural Mitsubishi", date: "02/12/2026", time: "10 h 30", place: "17 chemin des Vignes, Écully", status: "terminee", description: "Contrôle général et vérification du refroidissement.", report: true },
   { id: "INT-2026-0412", title: "Recherche de fuite d'eau", equipment: "Climatiseur mural Daikin", date: "28/11/2026", time: "14 h 00", place: "17 chemin des Vignes, Écully", status: "terminee", description: "Évacuation des condensats nettoyée. Fonctionnement vérifié.", report: true },
@@ -51,9 +51,7 @@ const invoiceSeed: ClientInvoice[] = [
   { id: "FAC-2026-150", date: "02/06/2026", due: "02/07/2026", subject: "Entretien annuel climatisation", amount: 180, status: "Payée", paidAmount: 180 },
 ];
 
-const contractData = [
-  { id: "CTR-2025-012", name: "Contrat d'entretien annuel", start: "02/06/2025", end: "02/06/2027", amount: 180, next: "15/05/2027", visits: [{ date: "02/06/2026", status: "Réalisée" }, { date: "15/05/2027", status: "À venir" }] },
-];
+const contractData: Array<{ id: string; name: string; start: string; end: string; amount: number; next: string; visits: Array<{ date: string; status: string }> }> = [];
 
 const offers = [
   { id: "OFF-01", name: "Entretien confort", text: "Un contrôle régulier pour garder votre climatisation propre et efficace.", price: "À partir de 120 €", tag: "Entretien" },
@@ -116,13 +114,15 @@ export function ClientPortalPage({ page }: { page: string }) {
   const navigate = useNavigate();
   const current = (page in pageTitles ? page : "mon-tableau-de-bord") as ClientPage;
   const [quotes, setQuotes] = useState<ClientQuote[]>(quoteSeed);
+  const [equipmentData, setEquipmentData] = useState(equipmentSeed);
+  const [workData, setWorkData] = useState(workSeed);
   const [requests, setRequests] = useState(initialRequests);
   const [invoiceData, setInvoiceData] = useState<ClientInvoice[]>(invoiceSeed);
   const [selectedEquipment, setSelectedEquipment] = useState<string | null>(null);
   const [selectedWork, setSelectedWork] = useState<string | null>(null);
   const [showRequestForm, setShowRequestForm] = useState(page === "mes-demandes");
   const [requestSubject, setRequestSubject] = useState("Panne ou dysfonctionnement");
-  const [requestEquipment, setRequestEquipment] = useState(equipmentData[0].id);
+  const [requestEquipment, setRequestEquipment] = useState(equipmentSeed[0].id);
   const [requestDetails, setRequestDetails] = useState("");
   const [requestUrgency, setRequestUrgency] = useState("Normale");
   const [offerChoice, setOfferChoice] = useState<string | null>(null);
@@ -134,6 +134,24 @@ export function ClientPortalPage({ page }: { page: string }) {
       const sharedRequests = JSON.parse(localStorage.getItem("wanda-froid:requests") ?? "[]") as Array<{ id: string; clientId?: string; client?: string; subject: string; date: string; priority?: string; status: string; equipment?: string; details?: string }>;
       const sharedQuotes = JSON.parse(localStorage.getItem("wanda-froid:quotes") ?? "[]") as SharedQuote[];
       const sharedInvoices = JSON.parse(localStorage.getItem("wanda-froid:invoices") ?? "[]") as SharedInvoice[];
+      const sharedClients = JSON.parse(localStorage.getItem("wanda-froid:clients") ?? "[]") as Array<{ id: string; name: string; address?: string; city?: string; equipments?: Array<{ name: string; site: string; refrigerant: string; lastService: string }> }>;
+      const ownClient = sharedClients.find((item) => item.id === client.id || item.name?.trim().toLocaleLowerCase("fr-FR") === client.name.toLocaleLowerCase("fr-FR"));
+      if (ownClient?.equipments?.length) {
+        const mappedEquipment = ownClient.equipments.map((item, index) => ({ id: `${client.id}-EQ-${index + 1}`, name: item.name, place: item.site || ownClient.address || client.address, brand: "Non renseignée", model: "Non renseigné", fluid: item.refrigerant || "Non renseigné", next: "À planifier", last: item.lastService || "Non renseignée", status: "Enregistré", history: [] as Array<{ date: string; title: string; detail: string }> }));
+        setEquipmentData(mappedEquipment);
+        setRequestEquipment(mappedEquipment[0].id);
+      }
+      const sharedInterventions = JSON.parse(localStorage.getItem("wanda-froid:interventions") ?? "[]") as Array<{ id: string; clientId?: string; client?: string; site?: string; equipment?: string; reason?: string; planned?: string; status?: string }>;
+      const sharedReports = JSON.parse(localStorage.getItem("wanda-froid:intervention-reports") ?? "[]") as Array<{ interventionId: string; findings?: string; workDone?: string; status?: string }>;
+      const ownInterventions = sharedInterventions.filter((item) => item.clientId === client.id || item.client?.trim().toLocaleLowerCase("fr-FR") === client.name.toLocaleLowerCase("fr-FR"));
+      if (ownInterventions.length) {
+        setWorkData(ownInterventions.map((item) => {
+          const [date = "À définir", time = ""] = (item.planned || "À définir").split(" ");
+          const report = sharedReports.find((entry) => entry.interventionId === item.id && entry.status === "valide");
+          const status = item.status === "terminee" ? "terminee" : item.status === "en-cours" ? "en-cours" : item.status === "en-route" ? "en-route" : "planifiee";
+          return { id: item.id, title: item.reason || "Intervention", equipment: item.equipment || "Non précisé", date, time, place: item.site || ownClient?.address || client.address, status, description: [report?.findings, report?.workDone].filter(Boolean).join(" — ") || item.reason || "Intervention enregistrée.", report: Boolean(report) };
+        }));
+      }
       if (savedRequests) setRequests(JSON.parse(savedRequests));
       if (savedProfile) setProfile((current) => ({ ...current, ...JSON.parse(savedProfile) }));
       const ownRequests = sharedRequests.filter((item) => item.clientId === client.id || item.client?.trim().toLocaleLowerCase("fr-FR") === client.name.toLocaleLowerCase("fr-FR"));
@@ -216,7 +234,7 @@ export function ClientPortalPage({ page }: { page: string }) {
 
     {current === "mes-contrats" && <div className="space-y-5">
       <Heading title="Mes contrats" intro="Les entretiens prévus pour vos appareils et les prochaines dates." />
-      {contractData.map((c) => <Card key={c.id}><CardHeader><div className="flex flex-wrap items-center justify-between gap-2"><CardTitle className="text-navy">{c.name}</CardTitle><Status tone="green">En cours</Status></div><p className="text-sm text-muted-foreground">{c.id} · Du {c.start} au {c.end}</p></CardHeader><CardContent className="space-y-4"><div className="grid gap-3 sm:grid-cols-3"><div><p className="text-sm text-muted-foreground">Montant annuel</p><p className="font-semibold">{money(c.amount)}</p></div><div><p className="text-sm text-muted-foreground">Prochaine visite</p><p className="font-semibold text-primary">{c.next}</p></div><div><p className="text-sm text-muted-foreground">Équipement concerné</p><p className="font-semibold">Vos climatiseurs</p></div></div><div><p className="mb-2 font-semibold text-navy">Visites prévues</p>{c.visits.map((v) => <div key={v.date} className="flex items-center justify-between border-t py-2 text-sm"><span>{v.date}</span><Status tone={v.status === "Réalisée" ? "green" : "blue"}>{v.status}</Status></div>)}</div><DownloadButton label="Imprimer le contrat" title={c.name} rows={[["Référence", c.id], ["Période", "Du " + c.start + " au " + c.end], ["Montant annuel", money(c.amount)], ["Prochaine visite", c.next], ...c.visits.map((v) => ["Visite du " + v.date, v.status] as [string, string])]} /></CardContent></Card>)}
+      {contractData.length === 0 ? <Card><CardContent className="p-5 text-sm text-muted-foreground">Aucun contrat actif n’est actuellement associé à votre dossier dans les données de l’entreprise.</CardContent></Card> : contractData.map((c) => <Card key={c.id}><CardHeader><div className="flex flex-wrap items-center justify-between gap-2"><CardTitle className="text-navy">{c.name}</CardTitle><Status tone="green">En cours</Status></div><p className="text-sm text-muted-foreground">{c.id} · Du {c.start} au {c.end}</p></CardHeader><CardContent className="space-y-4"><div className="grid gap-3 sm:grid-cols-3"><div><p className="text-sm text-muted-foreground">Montant annuel</p><p className="font-semibold">{money(c.amount)}</p></div><div><p className="text-sm text-muted-foreground">Prochaine visite</p><p className="font-semibold text-primary">{c.next}</p></div><div><p className="text-sm text-muted-foreground">Équipement concerné</p><p className="font-semibold">Vos climatiseurs</p></div></div><div><p className="mb-2 font-semibold text-navy">Visites prévues</p>{c.visits.map((v) => <div key={v.date} className="flex items-center justify-between border-t py-2 text-sm"><span>{v.date}</span><Status tone={v.status === "Réalisée" ? "green" : "blue"}>{v.status}</Status></div>)}</div><DownloadButton label="Imprimer le contrat" title={c.name} rows={[["Référence", c.id], ["Période", "Du " + c.start + " au " + c.end], ["Montant annuel", money(c.amount)], ["Prochaine visite", c.next], ...c.visits.map((v) => ["Visite du " + v.date, v.status] as [string, string])]} /></CardContent></Card>)}
     </div>}
 
     {current === "nos-offres" && <div className="space-y-5">
