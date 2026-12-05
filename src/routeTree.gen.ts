@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppPageRouteImport } from './routes/app.$page'
+import { Route as AppMaJourneeRouteImport } from './routes/app.ma-journee'
 import { Route as AppPlanningRouteImport } from './routes/app.planning'
 import { Route as AppTableauDeBordRouteImport } from './routes/app.tableau-de-bord'
 import { Route as AppClientsIndexRouteImport } from './routes/app.clients.index'
@@ -23,6 +24,8 @@ import { Route as AppEquipementsIndexRouteImport } from './routes/app.equipement
 import { Route as AppEquipementsIdRouteImport } from './routes/app.equipements.$id'
 import { Route as AppInterventionsIndexRouteImport } from './routes/app.interventions.index'
 import { Route as AppInterventionsIdRouteImport } from './routes/app.interventions.$id'
+import { Route as AppTerrainIdIndexRouteImport } from './routes/app.terrain.$id.index'
+import { Route as AppTerrainIdRapportRouteImport } from './routes/app.terrain.$id.rapport'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -42,6 +45,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppPageRoute = AppPageRouteImport.update({
   id: '/$page',
   path: '/$page',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMaJourneeRoute = AppMaJourneeRouteImport.update({
+  id: '/ma-journee',
+  path: '/ma-journee',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPlanningRoute = AppPlanningRouteImport.update({
@@ -94,11 +102,22 @@ const AppInterventionsIdRoute = AppInterventionsIdRouteImport.update({
   path: '/interventions/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const AppTerrainIdIndexRoute = AppTerrainIdIndexRouteImport.update({
+  id: '/terrain/$id/',
+  path: '/terrain/$id/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTerrainIdRapportRoute = AppTerrainIdRapportRouteImport.update({
+  id: '/terrain/$id/rapport',
+  path: '/terrain/$id/rapport',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
   '/app/$page': typeof AppPageRoute
+  '/app/ma-journee': typeof AppMaJourneeRoute
   '/app/planning': typeof AppPlanningRoute
   '/app/tableau-de-bord': typeof AppTableauDeBordRoute
   '/app/': typeof AppIndexRoute
@@ -110,10 +129,13 @@ export interface FileRoutesByFullPath {
   '/app/contrats/': typeof AppContratsIndexRoute
   '/app/equipements/': typeof AppEquipementsIndexRoute
   '/app/interventions/': typeof AppInterventionsIndexRoute
+  '/app/terrain/$id/rapport': typeof AppTerrainIdRapportRoute
+  '/app/terrain/$id/': typeof AppTerrainIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/app/$page': typeof AppPageRoute
+  '/app/ma-journee': typeof AppMaJourneeRoute
   '/app/planning': typeof AppPlanningRoute
   '/app/tableau-de-bord': typeof AppTableauDeBordRoute
   '/app': typeof AppIndexRoute
@@ -125,12 +147,15 @@ export interface FileRoutesByTo {
   '/app/contrats': typeof AppContratsIndexRoute
   '/app/equipements': typeof AppEquipementsIndexRoute
   '/app/interventions': typeof AppInterventionsIndexRoute
+  '/app/terrain/$id/rapport': typeof AppTerrainIdRapportRoute
+  '/app/terrain/$id': typeof AppTerrainIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
   '/app/$page': typeof AppPageRoute
+  '/app/ma-journee': typeof AppMaJourneeRoute
   '/app/planning': typeof AppPlanningRoute
   '/app/tableau-de-bord': typeof AppTableauDeBordRoute
   '/app/': typeof AppIndexRoute
@@ -142,6 +167,8 @@ export interface FileRoutesById {
   '/app/contrats/': typeof AppContratsIndexRoute
   '/app/equipements/': typeof AppEquipementsIndexRoute
   '/app/interventions/': typeof AppInterventionsIndexRoute
+  '/app/terrain/$id/rapport': typeof AppTerrainIdRapportRoute
+  '/app/terrain/$id/': typeof AppTerrainIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -149,6 +176,7 @@ export interface FileRouteTypes {
     | '/'
     | '/app'
     | '/app/$page'
+    | '/app/ma-journee'
     | '/app/planning'
     | '/app/tableau-de-bord'
     | '/app/'
@@ -160,10 +188,13 @@ export interface FileRouteTypes {
     | '/app/contrats/'
     | '/app/equipements/'
     | '/app/interventions/'
+    | '/app/terrain/$id/rapport'
+    | '/app/terrain/$id/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/app/$page'
+    | '/app/ma-journee'
     | '/app/planning'
     | '/app/tableau-de-bord'
     | '/app'
@@ -175,11 +206,14 @@ export interface FileRouteTypes {
     | '/app/contrats'
     | '/app/equipements'
     | '/app/interventions'
+    | '/app/terrain/$id/rapport'
+    | '/app/terrain/$id'
   id:
     | '__root__'
     | '/'
     | '/app'
     | '/app/$page'
+    | '/app/ma-journee'
     | '/app/planning'
     | '/app/tableau-de-bord'
     | '/app/'
@@ -191,6 +225,8 @@ export interface FileRouteTypes {
     | '/app/contrats/'
     | '/app/equipements/'
     | '/app/interventions/'
+    | '/app/terrain/$id/rapport'
+    | '/app/terrain/$id/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -226,6 +262,13 @@ declare module '@tanstack/react-router' {
       path: '/$page'
       fullPath: '/app/$page'
       preLoaderRoute: typeof AppPageRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/ma-journee': {
+      id: '/app/ma-journee'
+      path: '/ma-journee'
+      fullPath: '/app/ma-journee'
+      preLoaderRoute: typeof AppMaJourneeRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/planning': {
@@ -298,11 +341,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppInterventionsIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/terrain/$id/': {
+      id: '/app/terrain/$id/'
+      path: '/terrain/$id'
+      fullPath: '/app/terrain/$id/'
+      preLoaderRoute: typeof AppTerrainIdIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/terrain/$id/rapport': {
+      id: '/app/terrain/$id/rapport'
+      path: '/terrain/$id/rapport'
+      fullPath: '/app/terrain/$id/rapport'
+      preLoaderRoute: typeof AppTerrainIdRapportRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
   AppPageRoute: typeof AppPageRoute
+  AppMaJourneeRoute: typeof AppMaJourneeRoute
   AppPlanningRoute: typeof AppPlanningRoute
   AppTableauDeBordRoute: typeof AppTableauDeBordRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -314,10 +372,13 @@ interface AppRouteChildren {
   AppContratsIndexRoute: typeof AppContratsIndexRoute
   AppEquipementsIndexRoute: typeof AppEquipementsIndexRoute
   AppInterventionsIndexRoute: typeof AppInterventionsIndexRoute
+  AppTerrainIdRapportRoute: typeof AppTerrainIdRapportRoute
+  AppTerrainIdIndexRoute: typeof AppTerrainIdIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppPageRoute: AppPageRoute,
+  AppMaJourneeRoute: AppMaJourneeRoute,
   AppPlanningRoute: AppPlanningRoute,
   AppTableauDeBordRoute: AppTableauDeBordRoute,
   AppIndexRoute: AppIndexRoute,
@@ -329,6 +390,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppContratsIndexRoute: AppContratsIndexRoute,
   AppEquipementsIndexRoute: AppEquipementsIndexRoute,
   AppInterventionsIndexRoute: AppInterventionsIndexRoute,
+  AppTerrainIdRapportRoute: AppTerrainIdRapportRoute,
+  AppTerrainIdIndexRoute: AppTerrainIdIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
