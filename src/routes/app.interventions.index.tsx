@@ -5,7 +5,8 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { interventions, urgencyLabels, type Urgency } from "@/lib/mock-interventions";
+import { interventions as seedInterventions, urgencyLabels, type Intervention, type Urgency } from "@/lib/mock-interventions";
+import { useDemoCollection } from "@/lib/demo-store";
 import { statusDot, statusLabels, technicians, type Status } from "@/lib/mock-planning";
 
 export const Route = createFileRoute("/app/interventions/")({
@@ -35,6 +36,7 @@ function InterventionsList() {
   const [status, setStatus] = useState("tous");
   const [tech, setTech] = useState("tous");
   const [urgency, setUrgency] = useState("tous");
+  const [interventions] = useDemoCollection<Intervention>("wanda-froid:interventions", seedInterventions);
   const list = interventions.filter((i) => (status === "tous" || i.status === status) && (tech === "tous" || i.tech === tech) && (urgency === "tous" || i.urgency === urgency));
   return (
     <div className="space-y-5">
