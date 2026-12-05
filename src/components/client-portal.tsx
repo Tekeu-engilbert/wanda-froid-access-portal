@@ -34,7 +34,7 @@ const equipmentData = [
 ];
 
 const workData = [
-  { id: "INT-2026-0421", title: "Entretien annuel de la climatisation", equipment: "Climatiseur mural Daikin", date: "09/12/2026", time: "09 h 00", place: "17 chemin des Vignes, Écully", status: "planifiee", description: "Visite annuelle prévue dans votre dossier.", report: false },
+  { id: "INT-2026-0421", title: "Entretien annuel de la climatisation", equipment: "Climatiseur mural Daikin", date: "15/05/2027", time: "09 h 00", place: "17 chemin des Vignes, Écully", status: "planifiee", description: "Visite annuelle prévue au contrat d’entretien et au calendrier de votre équipement.", report: false },
   { id: "INT-2026-0418", title: "Vérification du climatiseur", equipment: "Climatiseur mural Mitsubishi", date: "02/12/2026", time: "10 h 30", place: "17 chemin des Vignes, Écully", status: "terminee", description: "Contrôle général et vérification du refroidissement.", report: true },
   { id: "INT-2026-0412", title: "Recherche de fuite d'eau", equipment: "Climatiseur mural Daikin", date: "28/11/2026", time: "14 h 00", place: "17 chemin des Vignes, Écully", status: "terminee", description: "Évacuation des condensats nettoyée. Fonctionnement vérifié.", report: true },
 ];
