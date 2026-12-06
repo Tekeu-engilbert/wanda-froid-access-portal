@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { AuthCard } from "@/components/auth/auth-card";
 import { authErrorMessage } from "@/lib/auth-messages";
+import { DEMO_EMAIL, isDemoCredentials, startDemoSession } from "@/lib/demo-auth";
 
 export const Route = createFileRoute("/connexion")({
   head: () => ({
@@ -34,6 +35,16 @@ function LoginPage() {
     setError("");
     setLoading(true);
     try {
+      if (email.trim().toLowerCase() === DEMO_EMAIL) {
+        if (!(await isDemoCredentials(email, password))) {
+          setError("Mot de passe de démonstration incorrect. Utilisez les identifiants affichés ci-dessous.");
+          return;
+        }
+        startDemoSession();
+        await navigate({ to: "/app/$page", params: { page: "tableau-de-bord" }, replace: true });
+        return;
+      }
+
       const { error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (err) {
         setError(authErrorMessage(err.message));
@@ -50,9 +61,18 @@ function LoginPage() {
   return (
     <AuthCard title="Se connecter">
       <form onSubmit={onSubmit} className="space-y-4">
+        <div className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950">
+          <p className="font-semibold">Accès de démonstration</p>
+          <p className="mt-1">E-mail : <strong>{DEMO_EMAIL}</strong></p>
+          <p>Mot de passe : <strong>WandaDemo2026!</strong></p>
+          <p className="mt-2 text-xs text-sky-800">Données fictives enregistrées uniquement dans ce navigateur. Aucun compte Supabase n'est créé.</p>
+          <Button type="button" variant="outline" size="sm" className="mt-3 w-full border-sky-300 bg-white" onClick={() => { setEmail(DEMO_EMAIL); setPassword("WandaDemo2026!"); setError(""); }}>
+            Remplir les identifiants de démonstration
+          </Button>
+        </div>
         <div className="space-y-1.5">
           <Label htmlFor="email">Adresse e-mail</Label>
-          <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Input id="email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="password">Mot de passe</Label>
@@ -64,7 +84,7 @@ function LoginPage() {
           <Link to="/mot-de-passe-oublie" className="text-primary underline-offset-4 hover:underline">Mot de passe oublié ?</Link>
         </p>
         <p className="text-center text-xs text-muted-foreground">
-          L’accès est réservé aux utilisateurs créés par l’administrateur. Aucune inscription publique n’est proposée.
+          Pour les comptes réels, l’accès reste réservé aux utilisateurs créés par l’administrateur. Aucune inscription publique n’est proposée.
         </p>
       </form>
     </AuthCard>
