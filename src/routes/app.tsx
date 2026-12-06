@@ -1,4 +1,7 @@
-import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { displayFirstName } from "@/lib/auth-messages";
 import { useEffect, useState } from "react";
 import { LogOut, Search, ChevronDown, Eye } from "lucide-react";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
@@ -10,7 +13,7 @@ import {
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { demoFirstNames, menus, roleLabels, type Role } from "@/lib/menus";
+import { menus, roleLabels, type Role } from "@/lib/menus";
 import { RoleContext } from "@/lib/role-context";
 
 export const Route = createFileRoute("/app")({
@@ -25,6 +28,12 @@ export const Route = createFileRoute("/app")({
       { name: "robots", content: "noindex" },
     ],
   }),
+  ssr: false,
+  beforeLoad: async () => {
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) throw redirect({ to: "/connexion" });
+    return { user: { email: data.user.email, user_metadata: data.user.user_metadata } };
+  },
   component: AppLayout,
 });
 
@@ -32,6 +41,15 @@ function AppLayout() {
   const [role, setRoleState] = useState<Role>("admin");
   const [searchText,setSearchText]=useState("");
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { user } = Route.useRouteContext();
+  const firstName = displayFirstName(user);
+  async function signOut() {
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    await supabase.auth.signOut();
+    void navigate({ to: "/connexion", replace: true });
+  }
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const clientPath = pathname === "/app/suivi-travaux" || pathname === "/app/nos-offres" || pathname.startsWith("/app/mon-") || pathname.startsWith("/app/mes-");
   useEffect(() => {
@@ -72,16 +90,16 @@ function AppLayout() {
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" className="h-9 gap-1 px-2">
                       <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-xs font-medium text-primary-foreground">
-                        {demoFirstNames[role].replace("M. ", "").charAt(0)}
+                        {firstName.charAt(0)}
                       </span>
-                      <span className="hidden sm:inline">{demoFirstNames[role]}</span>
+                      <span className="hidden sm:inline">{firstName}</span>
                       <ChevronDown className="h-4 w-4" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    <DropdownMenuLabel>{demoFirstNames[role]}</DropdownMenuLabel>
+                    <DropdownMenuLabel>{firstName}</DropdownMenuLabel>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onSelect={() => void navigate({ to: "/" })}>
+                    <DropdownMenuItem onSelect={() => void signOut()}>
                       <LogOut className="h-4 w-4" /> Se déconnecter
                     </DropdownMenuItem>
                   </DropdownMenuContent>
