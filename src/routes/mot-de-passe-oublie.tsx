@@ -32,12 +32,20 @@ function ForgotPage() {
     e.preventDefault();
     setError("");
     setLoading(true);
-    const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/reinitialiser-mot-de-passe`,
-    });
-    setLoading(false);
-    if (err) return setError(authErrorMessage(err.message));
-    setSent(true);
+    try {
+      const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/reinitialiser-mot-de-passe`,
+      });
+      if (err) {
+        setError(authErrorMessage(err.message));
+        return;
+      }
+      setSent(true);
+    } catch {
+      setError("Impossible d'envoyer le lien. Vérifiez votre connexion Internet puis réessayez.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
