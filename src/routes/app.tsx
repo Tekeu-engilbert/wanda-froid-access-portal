@@ -2,8 +2,9 @@ import { createFileRoute, Outlet, redirect, useNavigate, useRouterState } from "
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { displayFirstName } from "@/lib/auth-messages";
+import { demoUser, endDemoSession, hasDemoSession } from "@/lib/demo-auth";
 import { useEffect, useState } from "react";
-import { LogOut, Search, ChevronDown, Eye } from "lucide-react";
+import { LogOut, Search, ChevronDown, Eye, FlaskConical } from "lucide-react";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { Input } from "@/components/ui/input";
@@ -20,9 +21,9 @@ export const Route = createFileRoute("/app")({
   head: () => ({
     meta: [
       { title: "Wanda Froid — Espace de gestion" },
-      { name: "description", content: "Espace de gestion Wanda Froid (maquette)." },
+      { name: "description", content: "Espace de gestion Wanda Froid." },
       { property: "og:title", content: "Wanda Froid — Espace de gestion" },
-      { property: "og:description", content: "Espace de gestion Wanda Froid (maquette)." },
+      { property: "og:description", content: "Espace de gestion Wanda Froid." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -30,31 +31,41 @@ export const Route = createFileRoute("/app")({
   }),
   ssr: false,
   beforeLoad: async () => {
+    // Demo sessions are local UI state only. They never become Supabase identities.
+    if (hasDemoSession()) return { user: demoUser, isDemo: true as const };
     const { data } = await supabase.auth.getUser();
     if (!data.user) throw redirect({ to: "/connexion" });
-    return { user: { email: data.user.email, user_metadata: data.user.user_metadata } };
+    return {
+      user: { email: data.user.email, user_metadata: data.user.user_metadata },
+      isDemo: false as const,
+    };
   },
   component: AppLayout,
 });
 
 function AppLayout() {
   const [role, setRoleState] = useState<Role>("admin");
-  const [searchText,setSearchText]=useState("");
+  const [searchText, setSearchText] = useState("");
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { user } = Route.useRouteContext();
+  const { user, isDemo } = Route.useRouteContext();
   const firstName = displayFirstName(user);
+
   async function signOut() {
     await queryClient.cancelQueries();
     queryClient.clear();
-    await supabase.auth.signOut();
-    void navigate({ to: "/connexion", replace: true });
+    if (isDemo) endDemoSession();
+    else await supabase.auth.signOut();
+    await navigate({ to: "/connexion", replace: true });
   }
+
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const clientPath = pathname === "/app/suivi-travaux" || pathname === "/app/nos-offres" || pathname.startsWith("/app/mon-") || pathname.startsWith("/app/mes-");
+
   useEffect(() => {
     if (role === "client" && !clientPath) void navigate({ to: "/app/$page", params: { page: "mon-tableau-de-bord" } });
   }, [role, clientPath, navigate]);
+
   const setRole = (r: Role) => {
     setRoleState(r);
     const first = menus[r][0];
@@ -67,12 +78,31 @@ function AppLayout() {
         <div className="flex min-h-screen w-full bg-background font-sans">
           <AppSidebar />
           <div className="flex min-w-0 flex-1 flex-col">
+            {isDemo && (
+              <div role="status" className="flex flex-wrap items-center justify-center gap-2 bg-amber-100 px-3 py-2 text-center text-xs font-semibold text-amber-950 sm:text-sm">
+                <FlaskConical className="h-4 w-4" />
+                MODE DÉMONSTRATION — DONNÉES FICTIVES — Aucune action n'est transmise à Supabase
+              </div>
+            )}
             <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-card px-3 sm:gap-3 sm:px-4">
               <SidebarTrigger aria-label="Ouvrir ou fermer le menu" />
               <img src="/logo-wanda-froid.svg" alt="Wanda Froid" className="hidden h-11 w-auto shrink-0 object-contain md:block" />
               <div className="relative min-w-24 flex-1 md:max-w-sm">
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input type="search" value={searchText} onChange={e=>setSearchText(e.target.value)} onKeyDown={e=>{if(e.key!=="Enter"||!searchText.trim())return;const q=searchText.trim().toLowerCase();const target=q.includes("factur")?"/app/documents/facture":q.includes("devis")?"/app/documents/devis":q.includes("contrat")?"/app/contrats":q.includes("équip")||q.includes("equip")?"/app/equipements":q.includes("client")?"/app/clients":q.includes("planning")||q.includes("intervention")?"/app/planning":q.includes("demande")?"/app/demandes":"/app/tableau-de-bord";void navigate({to:target as never});}} placeholder="Rechercher : clients, équipements, contrats…" aria-label="Rechercher dans Wanda Froid" className="pl-8" />
+                <Input
+                  type="search"
+                  value={searchText}
+                  onChange={e => setSearchText(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key !== "Enter" || !searchText.trim()) return;
+                    const q = searchText.trim().toLowerCase();
+                    const target = q.includes("factur") ? "/app/documents/facture" : q.includes("devis") ? "/app/documents/devis" : q.includes("contrat") ? "/app/contrats" : q.includes("équip") || q.includes("equip") ? "/app/equipements" : q.includes("client") ? "/app/clients" : q.includes("planning") || q.includes("intervention") ? "/app/planning" : q.includes("demande") ? "/app/demandes" : "/app/tableau-de-bord";
+                    void navigate({ to: target as never });
+                  }}
+                  placeholder="Rechercher : clients, équipements, contrats…"
+                  aria-label="Rechercher dans Wanda Froid"
+                  className="pl-8"
+                />
               </div>
               <div className="ml-auto flex shrink-0 items-center gap-2">
                 <Select value={role} onValueChange={(v) => setRole(v as Role)}>
@@ -97,7 +127,7 @@ function AppLayout() {
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    <DropdownMenuLabel>{firstName}</DropdownMenuLabel>
+                    <DropdownMenuLabel>{firstName}{isDemo ? " · Démo" : ""}</DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onSelect={() => void signOut()}>
                       <LogOut className="h-4 w-4" /> Se déconnecter
