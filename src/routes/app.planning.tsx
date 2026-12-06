@@ -48,7 +48,7 @@ function Planning() {
   const [equipmentList] = useDemoCollection<Equipment>("wanda-froid:equipments", seedEquipments);
   const [clientList] = useDemoCollection<Client>("wanda-froid:clients", seedClients);
   const [showForm,setShowForm]=useState(false);
-  const [form,setForm]=useState({clientId:"",equipmentId:"",label:"",day:"2026-12-07",start:"09:00",end:"10:00",tech:technicians[0],status:"planifie" as Status,urgency:"normale" as Urgency});
+  const [form,setForm]=useState({clientId:"",equipmentId:"",label:"",day:"2026-12-07",start:"09:00",end:"10:00",tech:technicians[0] ?? "",status:"planifie" as Status,urgency:"normale" as Urgency});
   const selectedClient = clientList.find(client => client.id === form.clientId);
   const clientEquipments = equipmentList.filter(equipment => equipment.clientId === form.clientId);
   const items = useMemo<Job[]>(() => records.map(record => {

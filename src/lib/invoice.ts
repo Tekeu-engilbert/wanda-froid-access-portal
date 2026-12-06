@@ -1,5 +1,6 @@
 // Calcul des totaux d'un devis ou d'une facture (montants en euros, arrondis au centime).
-// Le taux 0 est réservé aux données de démonstration : il ne vaut pas reconnaissance d’une exonération.\nexport type VatRate = 0 | 20 | 10 | 5.5;
+// Le taux 0 est réservé aux données de démonstration : il ne vaut pas reconnaissance d’une exonération.
+export type VatRate = 0 | 20 | 10 | 5.5;
 export type Line = { label: string; qty: number; unitHt: number; vat: VatRate };
 
 const r2 = (n: number) => Math.round(n * 100) / 100;

@@ -59,8 +59,8 @@ function ClientPage() {
     ...c.quotes.map((quote) => ({ id: quote.ref, date: quote.date, amount: quote.amount, status: quote.status, subject: "Devis enregistré dans la fiche client" })),
     ...linkedQuotes.filter((quote) => !c.quotes.some((existing) => existing.ref === quote.id)),
   ].sort((a, b) => b.date.localeCompare(a.date));
-  const invoiceRows = [
-    ...c.invoices.map((invoice) => ({ id: invoice.ref, date: invoice.date, amount: invoice.amount, status: invoice.status, subject: "Facture enregistrée dans la fiche client" })),
+  const invoiceRows: ClientInvoice[] = [
+    ...c.invoices.map((invoice) => ({ id: invoice.ref, client: c.name, due: "", date: invoice.date, amount: invoice.amount, status: invoice.status, subject: "Facture enregistrée dans la fiche client" })),
     ...linkedInvoices.filter((invoice) => !c.invoices.some((existing) => existing.ref === invoice.id)),
   ].sort((a, b) => b.date.localeCompare(a.date));
   return (

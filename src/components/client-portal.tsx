@@ -233,7 +233,8 @@ export function ClientPortalPage({ page }: { page: string }) {
           : ["en-route", "enroute"].includes(normalizedStatus) ? "en-route"
           : ["a-planifier", "aplanifier"].includes(normalizedStatus) ? "a-planifier"
           : "planifiee";
-        return { id: item.id, requestId: item.requestId ?? item.demandeId, title: item.reason || "Intervention", equipment: item.equipment || "Non précisé", date, time, place: item.site || ownClient?.address || client.address, status, description: [report?.findings, report?.workDone].filter(Boolean).join(" — ") || item.reason || "Intervention enregistrée.", report: Boolean(report), reportDetails: report };
+        const requestId = item.requestId ?? item.demandeId;
+        return { id: item.id, ...(requestId ? { requestId } : {}), title: item.reason || "Intervention", equipment: item.equipment || "Non précisé", date, time, place: item.site || ownClient?.address || client.address, status, description: [report?.findings, report?.workDone].filter(Boolean).join(" — ") || item.reason || "Intervention enregistrée.", report: Boolean(report), ...(report ? { reportDetails: report } : {}) };
       }));
 
       const ownRequests = sharedRequests.filter((item) => belongsToClient(item) && typeof item.id === "string" && item.id.trim());
@@ -248,7 +249,7 @@ export function ClientPortalPage({ page }: { page: string }) {
           urgency: typeof item.urgency === "string" && item.urgency.trim() ? item.urgency : typeof item.priority === "string" && item.priority.trim() ? item.priority : "Normale",
           details: typeof item.details === "string" ? item.details : "",
           status,
-          answer: typeof item.answer === "string" && item.answer.trim() ? item.answer.trim() : undefined,
+          ...(typeof item.answer === "string" && item.answer.trim() ? { answer: item.answer.trim() } : {}),
           statusInfo: clientRequestAnswer(status),
         };
       };
@@ -385,10 +386,11 @@ export function ClientPortalPage({ page }: { page: string }) {
           if (typeof item?.clientId === "string" && item.clientId.trim()) return item.clientId === client.id;
           return String(item?.client ?? "").trim().toLocaleLowerCase("fr-FR") === client.name.toLocaleLowerCase("fr-FR");
         });
-      if (matchingIndexes.length !== 1 || matchingIndexes[0].item?.status !== "Envoyé") {
+      const match = matchingIndexes[0];
+      if (matchingIndexes.length !== 1 || !match || match.item?.status !== "Envoyé") {
         throw new Error("Ce devis n’est plus en attente ou son identification est ambiguë.");
       }
-      const index = matchingIndexes[0].index;
+      const index = match.index;
       const updated = stored.map((item, i) => i === index ? { ...item, status } : item);
       localStorage.setItem("wanda-froid:quotes", JSON.stringify(updated));
       setQuotes((previous) => previous.map((quote) => quote.id === quoteId ? { ...quote, status } : quote));
