@@ -48,10 +48,18 @@ function ResetPage() {
     if (password.length < 8) return setError("Le mot de passe doit contenir au moins 8 caractères.");
     if (password !== confirm) return setError("Les deux mots de passe ne sont pas identiques.");
     setLoading(true);
-    const { error: err } = await supabase.auth.updateUser({ password });
-    setLoading(false);
-    if (err) return setError(authErrorMessage(err.message));
-    void navigate({ to: "/app/$page", params: { page: "tableau-de-bord" }, replace: true });
+    try {
+      const { error: err } = await supabase.auth.updateUser({ password });
+      if (err) {
+        setError(authErrorMessage(err.message));
+        return;
+      }
+      await navigate({ to: "/app/$page", params: { page: "tableau-de-bord" }, replace: true });
+    } catch {
+      setError("Impossible de modifier le mot de passe. Vérifiez votre connexion Internet puis réessayez.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
