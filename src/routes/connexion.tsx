@@ -33,10 +33,18 @@ function LoginPage() {
     e.preventDefault();
     setError("");
     setLoading(true);
-    const { error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    setLoading(false);
-    if (err) return setError(authErrorMessage(err.message));
-    void navigate({ to: "/app/$page", params: { page: "tableau-de-bord" }, replace: true });
+    try {
+      const { error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (err) {
+        setError(authErrorMessage(err.message));
+        return;
+      }
+      await navigate({ to: "/app/$page", params: { page: "tableau-de-bord" }, replace: true });
+    } catch {
+      setError("Connexion impossible pour le moment. Vérifiez votre connexion Internet puis réessayez.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
