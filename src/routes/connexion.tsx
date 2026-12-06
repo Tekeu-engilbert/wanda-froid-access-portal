@@ -63,6 +63,9 @@ function LoginPage() {
         <p className="text-center text-sm">
           <Link to="/mot-de-passe-oublie" className="text-primary underline-offset-4 hover:underline">Mot de passe oublié ?</Link>
         </p>
+        <p className="text-center text-xs text-muted-foreground">
+          L’accès est réservé aux utilisateurs créés par l’administrateur. Aucune inscription publique n’est proposée.
+        </p>
       </form>
     </AuthCard>
   );
