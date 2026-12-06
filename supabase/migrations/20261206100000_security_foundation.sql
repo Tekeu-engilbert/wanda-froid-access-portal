@@ -304,10 +304,10 @@ revoke all on public.profiles from anon, authenticated;
 revoke all on public.user_roles from anon, authenticated;
 revoke all on public.audit_log from anon, authenticated;
 
-grant select, update (prenom, nom, telephone) on public.profiles to authenticated;
+grant select on public.profiles to authenticated;
+grant update (prenom, nom, telephone, actif) on public.profiles to authenticated;
 grant select, insert, update, delete on public.user_roles to authenticated;
 grant select on public.audit_log to authenticated;
-grant usage, select on sequence public.audit_log_id_seq to authenticated;
 
 commit;
 
