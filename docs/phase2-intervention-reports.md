@@ -27,3 +27,11 @@
 - Migration appliquée sur teko-test.
 - RLS confirmée active et quatre politiques présentes.
 - CI GitHub à vérifier sur le commit qui contient l’interface et les types.
+
+
+## Impression du bon réel — mise à jour du 7 décembre 2026
+
+- Le rapport terrain réel affiche désormais un en-tête dédié à l'impression avec l'identité WANDA FROID et les identifiants communiqués (SIREN, SIRET, TVA intracommunautaire, code NAF).
+- Les contrôles d'interface sont masqués sur la version imprimée ; un pied de page rappelle que les noms saisis ne valent pas signature électronique et que les photos/signatures ne sont pas jointes.
+- Les identifiants d'entreprise sont des informations communiquées par le dirigeant, non vérifiées auprès d'un registre dans cette étape.
+- L'adresse du siège, la forme juridique et le capital ne sont pas affichés comme s'ils étaient connus.
