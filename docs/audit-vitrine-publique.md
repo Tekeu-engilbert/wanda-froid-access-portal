@@ -280,3 +280,30 @@ Bloquants avant publication / collecte réelle :
 - [ ] Faire relire les mentions par une personne compétente au regard des obligations applicables en France et, le cas échéant, dans les pays où l'entreprise traite des données.
 
 Fichier modifié : `src/components/public-site.tsx`. Les pages restent signalées comme à finaliser ; le formulaire public demeure désactivé. Aucun texte ne doit être interprété comme une validation juridique définitive.
+
+
+## 17. Audit du pied de page, des liens et de la navigation — 7 décembre 2026
+
+### Contrôles du code effectués
+- [x] Comparaison des destinations internes utilisées par la vitrine avec les fichiers de routes présents dans `src/routes`.
+- [x] Confirmation des destinations publiques : Accueil, Professionnels, Particuliers, Services, Réalisations, Conseils, À propos, Contact, Mentions légales et Confidentialité.
+- [x] Confirmation de la route `/connexion` utilisée par le lien « Espace client ».
+- [x] Vérification des destinations de la navigation principale, des appels à l'action de la galerie et des liens du pied de page : aucune destination interne incorrecte n'a été relevée dans le composant audité.
+- [x] Vérification de la présence du lien d'évitement vers `#contenu-principal` et de la cible correspondante sur l'élément `main`.
+
+### Défauts corrigés
+- [x] Le logo du pied de page est désormais un lien vers l'accueil, avec un nom accessible explicite.
+- [x] Le groupe « Explorer » est désormais balisé comme une navigation distincte avec le libellé « Navigation de pied de page ».
+- [x] Ajout d'indicateurs `focus-visible` contrastés aux liens du pied de page, y compris le lien vers le formulaire de contact.
+- [x] Conservation des coordonnées provisoires comme telles : aucun numéro de téléphone, e-mail ou adresse n'a été inventé ni rendu cliquable.
+
+### Points restant à contrôler
+- [ ] Parcourir réellement chaque lien sur navigateur après déploiement, y compris les liens légaux et l'accès à la connexion.
+- [ ] Tester au clavier l'ordre de tabulation, le contraste des anneaux de focus et le retour à l'accueil depuis le logo.
+- [ ] Vérifier le menu mobile sur plusieurs largeurs et après navigation ; le contrôle du code ne remplace pas le test sur appareil.
+- [ ] Renseigner les coordonnées officielles avant d'ajouter des liens `tel:`, `mailto:` ou une adresse cartographique.
+
+### Conclusion
+Le contrôle statique des destinations internes n'a pas révélé de route manquante parmi les liens analysés. Le pied de page a été renforcé pour la navigation clavier et le logo est maintenant cliquable. La recette visuelle et fonctionnelle sur navigateur reste à effectuer ; aucune validation de déploiement ou de production n'est revendiquée.
+
+Fichier modifié : `src/components/public-site.tsx`.
