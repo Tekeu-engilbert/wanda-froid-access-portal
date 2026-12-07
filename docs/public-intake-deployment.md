@@ -4,7 +4,8 @@ Le formulaire public est conçu pour déposer les demandes dans une table d'entr
 
 ## Fichiers concernés
 
-- Migration : `supabase/migrations/20261207140000_public_intake.sql`
+- Migration de réception : `supabase/migrations/20261207140000_public_intake.sql`
+- Migration des droits internes : `supabase/migrations/20261207143000_public_intake_staff_access.sql`
 - Fonction : `supabase/functions/public-intake/index.ts`
 - Configuration : `supabase/config.toml`
 
@@ -22,7 +23,7 @@ Ne jamais préfixer ces secrets par `VITE_` et ne jamais les placer dans le dép
 ## Déploiement manuel à effectuer après validation
 
 1. Vérifier le projet Supabase ciblé.
-2. Appliquer les migrations après revue : `supabase db push`.
+2. Appliquer les migrations après revue, dans l'ordre chronologique : socle de sécurité, réception publique, puis droits internes : `supabase db push`.
 3. Définir les secrets avec l'outil Supabase : `supabase secrets set ...`.
 4. Déployer : `supabase functions deploy public-intake`.
 5. Tester les origines autorisées et refusées, les champs invalides, le honeypot, la limite de cinq tentatives par heure et l'insertion.
@@ -38,6 +39,7 @@ Ne jamais préfixer ces secrets par `VITE_` et ne jamais les placer dans le dép
 - Les tables sont protégées par RLS et ne disposent d'aucune politique d'accès pour les visiteurs ou les utilisateurs authentifiés. L'écriture passe par la fonction Edge.
 - La clé service_role n'est utilisée que dans l'environnement serveur de la fonction.
 - Les demandes restent en statut « nouvelle ». Aucun e-mail, SMS ou ticket ERP n'est généré automatiquement.
+- La lecture interne et la mise à jour du seul statut sont réservées aux profils actifs portant le rôle `admin` ou `secretaire`. Aucun droit de création ou de suppression n'est accordé aux comptes internes par cette migration.
 - Définir et publier une durée de conservation des demandes avant ouverture du formulaire ; prévoir une procédure de suppression/anonymisation et un accès limité aux données personnelles. La table de limitation ne conserve qu'une empreinte IP salée, mais sa purge périodique doit également être organisée.
 - Le CORS n'est pas une authentification : les protections serveur et les privilèges SQL restent indispensables.
 - La fonction n'est pas déployée par ce commit et la migration n'est pas appliquée à la base distante. La page Contact reste donc volontairement non connectée.
