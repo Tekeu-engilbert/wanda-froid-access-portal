@@ -94,6 +94,9 @@ function AppLayout() {
   const clientPath = pathname === "/app/suivi-travaux" || pathname === "/app/nos-offres" || pathname.startsWith("/app/mon-") || pathname.startsWith("/app/mes-");
   // Contrôle réactif à chaque navigation, même lorsque la route parent reste montée.
   const routeAllowed = isDemo || canAccessAppPage(appPageFromPath(pathname), roles);
+  // En compte réel, seule la boîte de réception des demandes publiques est
+  // actuellement reliée à Supabase. Les autres écrans métier restent des maquettes.
+  const realFeatureUnavailable = !isDemo && pathname !== "/app/demandes";
 
   useEffect(() => {
     if (role === "client" && !clientPath) void navigate({ to: "/app/$page", params: { page: "mon-tableau-de-bord" } });
@@ -185,6 +188,12 @@ function AppLayout() {
                   <h1 className="text-xl font-bold text-navy">Accès non autorisé</h1>
                   <p className="mt-2 text-muted-foreground">Votre compte ne possède pas le rôle nécessaire pour consulter cette rubrique.</p>
                   <Button className="mt-4" onClick={() => void navigate({ to: landingPathFor(defaultRoleFor(roles)) as never })}>Revenir à mon espace</Button>
+                </div>
+              ) : realFeatureUnavailable ? (
+                <div role="status" className="m-6 rounded-xl border border-amber-300 bg-amber-50 p-8 text-center text-amber-950">
+                  <h1 className="text-xl font-bold">Fonctionnalité non connectée</h1>
+                  <p className="mx-auto mt-2 max-w-2xl text-sm">Cet écran contient encore des données et des actions de démonstration. Pour éviter toute fausse saisie, les interactions sont désactivées sur les comptes réels jusqu’à leur connexion à la base métier partagée.</p>
+                  {(roles.includes("admin") || roles.includes("secretaire")) && <Button className="mt-4" onClick={() => void navigate({ to: "/app/$page", params: { page: "demandes" } })}>Ouvrir les demandes réellement reçues</Button>}
                 </div>
               ) : role === "client" && !clientPath ? (
                 <div className="m-6 rounded-xl border bg-card p-8 text-center"><h1 className="text-xl font-bold text-navy">Accès réservé</h1><p className="mt-2 text-muted-foreground">Cette page ne fait pas partie de votre espace client.</p></div>
