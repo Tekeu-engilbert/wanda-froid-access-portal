@@ -92,6 +92,8 @@ function AppLayout() {
 
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const clientPath = pathname === "/app/suivi-travaux" || pathname === "/app/nos-offres" || pathname.startsWith("/app/mon-") || pathname.startsWith("/app/mes-");
+  // Contrôle réactif à chaque navigation, même lorsque la route parent reste montée.
+  const routeAllowed = isDemo || canAccessAppPage(appPageFromPath(pathname), roles);
 
   useEffect(() => {
     if (role === "client" && !clientPath) void navigate({ to: "/app/$page", params: { page: "mon-tableau-de-bord" } });
@@ -173,7 +175,15 @@ function AppLayout() {
               </div>
             </header>
             <main className="flex-1 p-4 sm:p-6">
-              {role === "client" && !clientPath ? <div className="m-6 rounded-xl border bg-card p-8 text-center"><h1 className="text-xl font-bold text-navy">Accès réservé</h1><p className="mt-2 text-muted-foreground">Cette page ne fait pas partie de votre espace client.</p></div> : <Outlet />}
+              {!routeAllowed ? (
+                <div role="alert" className="m-6 rounded-xl border bg-card p-8 text-center">
+                  <h1 className="text-xl font-bold text-navy">Accès non autorisé</h1>
+                  <p className="mt-2 text-muted-foreground">Votre compte ne possède pas le rôle nécessaire pour consulter cette rubrique.</p>
+                  <Button className="mt-4" onClick={() => void navigate({ to: landingPathFor(defaultRoleFor(roles)) as never })}>Revenir à mon espace</Button>
+                </div>
+              ) : role === "client" && !clientPath ? (
+                <div className="m-6 rounded-xl border bg-card p-8 text-center"><h1 className="text-xl font-bold text-navy">Accès réservé</h1><p className="mt-2 text-muted-foreground">Cette page ne fait pas partie de votre espace client.</p></div>
+              ) : <Outlet />}
             </main>
           </div>
         </div>
