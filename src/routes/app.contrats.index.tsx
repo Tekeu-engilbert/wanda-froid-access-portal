@@ -24,7 +24,12 @@ export const Route = createFileRoute("/app/contrats/")({
 
 
 
-function ContractsList() {\n  const { isDemo } = useRole();\n  return isDemo ? <DemoContractsList /> : <RealContractsList />;\n}\n\nfunction DemoContractsList() {
+function ContractsList() {
+  const { isDemo } = useRole();
+  return isDemo ? <DemoContractsList /> : <RealContractsList />;
+}
+
+function DemoContractsList() {
   const [items,setItems]=useDemoCollection<Contract>("wanda-froid:contracts", contracts);
   const [clientItems] = useDemoCollection<Client>("wanda-froid:clients", seedClients);
   const [equipmentItems] = useDemoCollection<import("@/lib/mock-equipments").Equipment>("wanda-froid:equipments", equipments);
