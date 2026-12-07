@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRight, Search, Plus } from "lucide-react";
 import { useState } from "react";
+import { useRole } from "@/lib/role-context";
+import { RealEquipmentsList } from "@/components/real-equipments-list";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -18,6 +20,11 @@ export const Route = createFileRoute("/app/equipements/")({
 });
 
 function EquipmentList() {
+  const { isDemo } = useRole();
+  return isDemo ? <DemoEquipmentList /> : <RealEquipmentsList />;
+}
+
+function DemoEquipmentList() {
   const [q, setQ] = useState("");
   const [items, setItems] = useDemoCollection<Equipment>("wanda-froid:equipments", equipments);
   const [clientItems] = useDemoCollection<Client>("wanda-froid:clients", seedClients);
