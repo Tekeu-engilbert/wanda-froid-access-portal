@@ -14,6 +14,8 @@ export function RealClientDetail({ id }: { id: string }) {
   const qc = useQueryClient();
   const [showSiteForm, setShowSiteForm] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [editingSiteId, setEditingSiteId] = useState<string | null>(null);
+  const [siteEdit, setSiteEdit] = useState({ name: "", address: "", postal_code: "", city: "", contact_name: "", contact_phone: "", access_instructions: "", is_billing_site: false });
   const [editForm, setEditForm] = useState({ display_name: "", client_type: "professionnel", contact_name: "", phone: "", email: "", billing_address: "", billing_postal_code: "", billing_city: "" });
   const [site, setSite] = useState({ name: "", address: "", postal_code: "", city: "", contact_name: "", contact_phone: "" });
   const clientQuery = useQuery({
@@ -48,6 +50,31 @@ export function RealClientDetail({ id }: { id: string }) {
     onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["business", "clients", id] }); await qc.invalidateQueries({ queryKey: ["business", "clients"] }); toast.success("Statut du client mis à jour."); },
     onError: (error) => toast.error(error instanceof Error ? error.message : "Impossible de modifier le statut."),
   });
+  const updateSite = useMutation({
+    mutationFn: async (siteId: string) => {
+      const { error } = await supabase.from("client_sites").update({
+        name: siteEdit.name.trim(), address: siteEdit.address.trim(), postal_code: siteEdit.postal_code.trim() || null,
+        city: siteEdit.city.trim(), contact_name: siteEdit.contact_name.trim() || null,
+        contact_phone: siteEdit.contact_phone.trim() || null, access_instructions: siteEdit.access_instructions.trim() || null,
+        is_billing_site: siteEdit.is_billing_site,
+      }).eq("id", siteId).eq("client_id", id);
+      if (error) throw error;
+    },
+    onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["business", "sites", id] }); setEditingSiteId(null); toast.success("Site mis à jour."); },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Impossible de modifier le site."),
+  });
+  const toggleSiteStatus = useMutation({
+    mutationFn: async (item: { id: string; status: string }) => {
+      const { error } = await supabase.from("client_sites").update({ status: item.status === "actif" ? "archive" : "actif" }).eq("id", item.id).eq("client_id", id);
+      if (error) throw error;
+    },
+    onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["business", "sites", id] }); toast.success("Statut du site mis à jour."); },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Impossible de modifier le statut du site."),
+  });
+  const beginSiteEdit = (item: NonNullable<typeof sitesQuery.data>[number]) => {
+    setSiteEdit({ name: item.name, address: item.address, postal_code: item.postal_code ?? "", city: item.city, contact_name: item.contact_name ?? "", contact_phone: item.contact_phone ?? "", access_instructions: item.access_instructions ?? "", is_billing_site: item.is_billing_site });
+    setEditingSiteId(item.id);
+  };
   const createSite = useMutation({
     mutationFn: async () => { const { data, error } = await supabase.from("client_sites").insert({ client_id: id, ...site }).select("*").single(); if (error) throw error; return data; },
     onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["business", "sites", id] }); setSite({ name: "", address: "", postal_code: "", city: "", contact_name: "", contact_phone: "" }); setShowSiteForm(false); toast.success("Site enregistré dans la fiche du client."); },
@@ -93,7 +120,22 @@ export function RealClientDetail({ id }: { id: string }) {
           <div className="space-y-1"><Label>Téléphone sur site</Label><Input value={site.contact_phone} onChange={(e) => setSite({ ...site, contact_phone: e.target.value })} /></div>
           <div className="flex gap-2 sm:col-span-2"><Button type="submit" disabled={createSite.isPending}>{createSite.isPending ? "Enregistrement…" : "Enregistrer le site"}</Button><Button type="button" variant="outline" onClick={() => setShowSiteForm(false)} disabled={createSite.isPending}>Annuler</Button></div>
         </form>}
-        {sitesQuery.isPending ? <p className="text-sm text-muted-foreground">Chargement des sites…</p> : sitesQuery.isError ? <Button variant="outline" onClick={() => void sitesQuery.refetch()}>Réessayer le chargement des sites</Button> : sitesQuery.data?.length ? sitesQuery.data.map((item) => <div key={item.id} className="rounded-lg border p-3"><p className="font-medium">{item.name}</p><p className="text-sm text-muted-foreground">{item.address}, {item.postal_code} {item.city}</p>{item.contact_name && <p className="text-xs text-muted-foreground">{item.contact_name} · {item.contact_phone}</p>}</div>) : <p className="text-sm text-muted-foreground">Aucun site enregistré pour ce client.</p>}
+        {sitesQuery.isPending ? <p className="text-sm text-muted-foreground">Chargement des sites…</p> : sitesQuery.isError ? <Button variant="outline" onClick={() => void sitesQuery.refetch()}>Réessayer le chargement des sites</Button> : sitesQuery.data?.length ? sitesQuery.data.map((item) => <div key={item.id} className="space-y-3 rounded-lg border p-3">
+          <div className="flex flex-wrap items-start justify-between gap-2"><div><div className="flex flex-wrap items-center gap-2"><p className="font-medium">{item.name}</p><Badge variant={item.status === "actif" ? "default" : "outline"}>{item.status === "actif" ? "Actif" : "Archivé"}</Badge>{item.is_billing_site && <Badge variant="secondary">Site de facturation</Badge>}</div><p className="text-sm text-muted-foreground">{item.address}, {item.postal_code} {item.city}</p>{item.contact_name && <p className="text-xs text-muted-foreground">{item.contact_name}{item.contact_phone ? ` · ${item.contact_phone}` : ""}</p>}</div>
+            <div className="flex gap-1"><Button size="sm" variant="outline" onClick={() => beginSiteEdit(item)}><Pencil className="mr-1 h-3.5 w-3.5" />Modifier</Button><Button size="sm" variant="outline" disabled={toggleSiteStatus.isPending} onClick={() => { const next = item.status === "actif" ? "archiver" : "réactiver"; if (window.confirm(`Confirmer : ${next} le site « ${item.name} » ?`)) toggleSiteStatus.mutate({ id: item.id, status: item.status }); }}>{item.status === "actif" ? <Archive className="mr-1 h-3.5 w-3.5" /> : <RotateCcw className="mr-1 h-3.5 w-3.5" />}{item.status === "actif" ? "Archiver" : "Réactiver"}</Button></div>
+          </div>
+          {editingSiteId === item.id && <form className="grid gap-3 border-t pt-3 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); if (siteEdit.name.trim().length < 2 || !siteEdit.address.trim() || !siteEdit.city.trim()) { toast.error("Le nom, l'adresse et la ville sont obligatoires."); return; } updateSite.mutate(item.id); }}>
+            <div className="space-y-1"><Label>Nom du site *</Label><Input required value={siteEdit.name} onChange={(e) => setSiteEdit({ ...siteEdit, name: e.target.value })} /></div>
+            <div className="space-y-1"><Label>Adresse *</Label><Input required value={siteEdit.address} onChange={(e) => setSiteEdit({ ...siteEdit, address: e.target.value })} /></div>
+            <div className="space-y-1"><Label>Code postal</Label><Input value={siteEdit.postal_code} onChange={(e) => setSiteEdit({ ...siteEdit, postal_code: e.target.value })} /></div>
+            <div className="space-y-1"><Label>Ville *</Label><Input required value={siteEdit.city} onChange={(e) => setSiteEdit({ ...siteEdit, city: e.target.value })} /></div>
+            <div className="space-y-1"><Label>Contact sur site</Label><Input value={siteEdit.contact_name} onChange={(e) => setSiteEdit({ ...siteEdit, contact_name: e.target.value })} /></div>
+            <div className="space-y-1"><Label>Téléphone sur site</Label><Input value={siteEdit.contact_phone} onChange={(e) => setSiteEdit({ ...siteEdit, contact_phone: e.target.value })} /></div>
+            <div className="space-y-1 sm:col-span-2"><Label>Consignes d'accès</Label><Input value={siteEdit.access_instructions} onChange={(e) => setSiteEdit({ ...siteEdit, access_instructions: e.target.value })} /></div>
+            <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={siteEdit.is_billing_site} onChange={(e) => setSiteEdit({ ...siteEdit, is_billing_site: e.target.checked })} />Utiliser comme site de facturation</label>
+            <div className="flex gap-2 sm:col-span-2"><Button type="submit" disabled={updateSite.isPending}>{updateSite.isPending ? "Enregistrement…" : "Enregistrer le site"}</Button><Button type="button" variant="outline" disabled={updateSite.isPending} onClick={() => setEditingSiteId(null)}>Annuler</Button></div>
+          </form>}
+        </div>) : <p className="text-sm text-muted-foreground">Aucun site enregistré pour ce client.</p>}
       </CardContent></Card>
       <Card><CardHeader><CardTitle>Équipements rattachés</CardTitle></CardHeader><CardContent className="space-y-3">
         {equipmentQuery.isPending ? <p className="text-sm text-muted-foreground">Chargement des équipements…</p> : equipmentQuery.isError ? <Button variant="outline" onClick={() => void equipmentQuery.refetch()}>Réessayer le chargement des équipements</Button> : equipmentQuery.data?.length ? equipmentQuery.data.map((item) => <Link key={item.id} to="/app/equipements/$id" params={{ id: item.id }} className="block rounded-lg border p-3 hover:bg-muted/50"><p className="font-medium">{item.designation}</p><p className="text-sm text-muted-foreground">{item.asset_code} · {item.brand || "Marque non renseignée"} · {item.status}</p></Link>) : <p className="text-sm text-muted-foreground">Aucun équipement rattaché à ce client.</p>}
