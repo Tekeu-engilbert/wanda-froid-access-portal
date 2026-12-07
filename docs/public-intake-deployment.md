@@ -1,0 +1,46 @@
+# Déploiement du formulaire public WANDA FROID
+
+Le formulaire public est conçu pour déposer les demandes dans une table d'entrée isolée. Il ne crée pas directement de client, de devis, de facture ou d'intervention dans l'ERP.
+
+## Fichiers concernés
+
+- Migration : `supabase/migrations/20261207140000_public_intake.sql`
+- Fonction : `supabase/functions/public-intake/index.ts`
+- Configuration : `supabase/config.toml`
+
+## Pré-requis de configuration
+
+Configurer les secrets côté Supabase Edge Functions, jamais dans le navigateur :
+
+- `SUPABASE_URL` : URL du projet.
+- `SUPABASE_SERVICE_ROLE_KEY` : clé service_role du projet, strictement secrète.
+- `PUBLIC_INTAKE_RATE_LIMIT_SALT` : valeur aléatoire longue, privée et stable, utilisée pour hacher l'adresse IP.
+- `PUBLIC_SITE_ORIGINS` : liste exacte des origines autorisées, séparées par des virgules, par exemple `https://www.wandafroid.fr,https://wandafroid.fr`.
+
+Ne jamais préfixer ces secrets par `VITE_` et ne jamais les placer dans le dépôt.
+
+## Déploiement manuel à effectuer après validation
+
+1. Vérifier le projet Supabase ciblé.
+2. Appliquer les migrations après revue : `supabase db push`.
+3. Définir les secrets avec l'outil Supabase : `supabase secrets set ...`.
+4. Déployer : `supabase functions deploy public-intake`.
+5. Tester les origines autorisées et refusées, les champs invalides, le honeypot, la limite de cinq tentatives par heure et l'insertion.
+6. Vérifier dans Supabase que `anon` et `authenticated` n'ont aucun privilège sur les tables d'entrée et de limitation.
+7. Seulement après ces contrôles, raccorder le formulaire de la page Contact à `/functions/v1/public-intake`.
+
+## Garanties et limites actuelles
+
+- L'endpoint n'accepte que POST et OPTIONS et refuse les origines non configurées.
+- Le corps est limité à 16 Ko ; les champs sont normalisés et bornés.
+- Un honeypot réduit les soumissions automatisées simples.
+- Le contrôle de débit est atomique : cinq tentatives par adresse IP hachée sur une fenêtre d'une heure.
+- Les tables sont protégées par RLS et ne disposent d'aucune politique d'accès pour les visiteurs ou les utilisateurs authentifiés. L'écriture passe par la fonction Edge.
+- La clé service_role n'est utilisée que dans l'environnement serveur de la fonction.
+- Les demandes restent en statut « nouvelle ». Aucun e-mail, SMS ou ticket ERP n'est généré automatiquement.
+- Le CORS n'est pas une authentification : les protections serveur et les privilèges SQL restent indispensables.
+- La fonction n'est pas déployée par ce commit et la migration n'est pas appliquée à la base distante. La page Contact reste donc volontairement non connectée.
+
+## Parcours ERP à réaliser ensuite
+
+Le secrétariat devra disposer d'une vue protégée pour qualifier les demandes, contacter le prospect puis convertir manuellement une demande en client, devis ou intervention. Les politiques RLS de cette future interface devront limiter l'accès aux rôles autorisés et être testées sur des comptes distincts.
