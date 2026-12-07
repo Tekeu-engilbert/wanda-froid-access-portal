@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Snowflake, Wrench, Settings, Wind, ShieldCheck, Clock3, Building2, House, CheckCircle2, Phone, Mail, MapPin, Menu, X, ChevronRight, ThermometerSnowflake, ClipboardList } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 const navy = "#0B1F36";
 const cyan = "#159FCB";
@@ -15,11 +15,11 @@ const services = [
 const professionalNeeds = ["Restaurants et cuisines professionnelles", "Boulangeries et pâtisseries", "Hôtels et établissements d'accueil", "Supermarchés et commerces alimentaires", "Entreprises et sites techniques"];
 const homeNeeds = ["Climatiseurs et systèmes split", "Entretien et nettoyage", "Diagnostic et dépannage", "Conseil avant installation", "Solutions de froid domestique"];
 
-function ButtonLink({ to, children, secondary=false }: { to: string; children: React.ReactNode; secondary?: boolean }) {
+function ButtonLink({ to, children, secondary=false }: { to: string; children: ReactNode; secondary?: boolean }) {
   return <Link to={to as never} className={secondary ? "inline-flex items-center justify-center gap-2 rounded-full border border-white/35 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10" : "inline-flex items-center justify-center gap-2 rounded-full bg-[#159FCB] px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-cyan-950/15 transition hover:bg-[#087FA8]"}>{children}<ArrowRight size={17}/></Link>;
 }
 
-export function PublicLayout({ children }: { children: React.ReactNode }) {
+export function PublicLayout({ children }: { children: ReactNode }) {
   const [open,setOpen] = useState(false);
   const nav = [{to:"/",label:"Accueil"},{to:"/professionnels",label:"Professionnels"},{to:"/particuliers",label:"Particuliers"},{to:"/services",label:"Services"},{to:"/a-propos",label:"À propos"},{to:"/contact",label:"Contact"}];
   return <div className="min-h-screen bg-white text-[#172B40]">
