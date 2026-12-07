@@ -1,0 +1,196 @@
+import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { addMonths, format, parseISO } from "date-fns";
+import { fr } from "date-fns/locale";
+import { ArrowLeft, CalendarDays, Plus, Search } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useRole } from "@/lib/role-context";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+
+const db = supabase as any;
+const contractsKey = ["business", "contracts"] as const;
+const clientsKey = ["business", "contract-clients"] as const;
+const equipmentKey = ["business", "contract-equipment-options"] as const;
+const frequencyMonths = { mensuelle: 1, trimestrielle: 3, semestrielle: 6, annuelle: 12 } as const;
+type Frequency = keyof typeof frequencyMonths;
+
+function money(value: number, currency = "EUR") {
+  return new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(Number(value || 0));
+}
+function dateLabel(value: string) {
+  return format(parseISO(value), "dd MMM yyyy", { locale: fr });
+}
+function statusLabel(status: string) {
+  return ({ actif: "Actif", brouillon: "Brouillon", suspendu: "Suspendu", termine: "Terminé", resilie: "Résilié", planifiee: "Planifiée", realisee: "Réalisée", annulee: "Annulée" } as Record<string, string>)[status] ?? status;
+}
+function StatusBadge({ status }: { status: string }) {
+  return <Badge variant={status === "actif" || status === "realisee" ? "default" : status === "resilie" || status === "annulee" ? "destructive" : "secondary"}>{statusLabel(status)}</Badge>;
+}
+
+export function RealContractsList() {
+  const { roles } = useRole();
+  const canCreate = roles.includes("admin") || roles.includes("secretaire");
+  const queryClient = useQueryClient();
+  const [search, setSearch] = useState("");
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({ clientId: "", start: "", end: "", frequency: "trimestrielle" as Frequency, amount: "", description: "", scope: "" });
+  const [equipmentIds, setEquipmentIds] = useState<string[]>([]);
+
+  const clients = useQuery({
+    queryKey: clientsKey,
+    queryFn: async () => {
+      const { data, error } = await db.from("clients").select("id,display_name,status").eq("status", "actif").order("display_name");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const equipment = useQuery({
+    queryKey: equipmentKey,
+    queryFn: async () => {
+      const { data, error } = await db.from("equipments").select("id,client_id,asset_code,designation,status").eq("status", "actif").order("asset_code");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const rows = useQuery({
+    queryKey: contractsKey,
+    queryFn: async () => {
+      const { data, error } = await db.from("contracts").select("id,reference,client_id,start_date,end_date,frequency,annual_amount,currency,status,clients(display_name),contract_equipment(equipment_id,equipments(asset_code,designation))").order("created_at", { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const create = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await db.rpc("create_contract", {
+        _client_id: form.clientId,
+        _start_date: form.start,
+        _end_date: form.end,
+        _frequency: form.frequency,
+        _annual_amount: Number(form.amount),
+        _description: form.description || null,
+        _service_scope: form.scope || null,
+        _equipment_ids: equipmentIds,
+      });
+      if (error) throw error;
+      return data as string;
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: contractsKey });
+      setForm({ clientId: "", start: "", end: "", frequency: "trimestrielle", amount: "", description: "", scope: "" });
+      setEquipmentIds([]);
+      setShowForm(false);
+      toast.success("Contrat enregistré dans la base WANDA FROID.");
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Impossible de créer le contrat."),
+  });
+
+  const clientEquipment = useMemo(() => (equipment.data ?? []).filter((item: any) => item.client_id === form.clientId), [equipment.data, form.clientId]);
+  const filtered = useMemo(() => (rows.data ?? []).filter((item: any) => [item.reference, item.clients?.display_name, item.status].join(" ").toLocaleLowerCase("fr-FR").includes(search.toLocaleLowerCase("fr-FR"))), [rows.data, search]);
+
+  return <div className="space-y-5">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div><h1 className="text-2xl font-bold text-navy sm:text-3xl">Contrats d’entretien</h1><p className="mt-1 text-sm text-muted-foreground">Contrats, équipements couverts et visites périodiques synchronisés.</p></div>
+      {canCreate && <Button onClick={() => setShowForm(value => !value)}><Plus className="h-4 w-4" />{showForm ? "Fermer" : "Nouveau contrat"}</Button>}
+    </div>
+    {showForm && canCreate && <Card><CardHeader><CardTitle>Nouveau contrat d’entretien</CardTitle></CardHeader><CardContent>
+      <form className="grid gap-4 sm:grid-cols-2" onSubmit={event => { event.preventDefault(); if (!form.clientId || !form.start || !form.end || Number(form.amount) < 0 || form.end <= form.start) { toast.error("Vérifiez le client, les dates et le montant annuel."); return; } create.mutate(); }}>
+        <div className="space-y-2 sm:col-span-2"><Label>Client *</Label><Select value={form.clientId} onValueChange={value => { setForm({ ...form, clientId: value }); setEquipmentIds([]); }}><SelectTrigger><SelectValue placeholder="Sélectionner un client actif" /></SelectTrigger><SelectContent>{(clients.data ?? []).map((client: any) => <SelectItem key={client.id} value={client.id}>{client.display_name}</SelectItem>)}</SelectContent></Select></div>
+        <div className="space-y-2"><Label>Date de début *</Label><Input required type="date" value={form.start} onChange={event => setForm({ ...form, start: event.target.value })} /></div>
+        <div className="space-y-2"><Label>Date de fin *</Label><Input required type="date" min={form.start || undefined} value={form.end} onChange={event => setForm({ ...form, end: event.target.value })} /></div>
+        <div className="space-y-2"><Label>Fréquence des visites *</Label><Select value={form.frequency} onValueChange={value => setForm({ ...form, frequency: value as Frequency })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="mensuelle">Mensuelle</SelectItem><SelectItem value="trimestrielle">Trimestrielle</SelectItem><SelectItem value="semestrielle">Semestrielle</SelectItem><SelectItem value="annuelle">Annuelle</SelectItem></SelectContent></Select></div>
+        <div className="space-y-2"><Label>Montant annuel (EUR) *</Label><Input required type="number" min="0" step="0.01" value={form.amount} onChange={event => setForm({ ...form, amount: event.target.value })} /></div>
+        <div className="space-y-2 sm:col-span-2"><Label>Prestations incluses</Label><Textarea maxLength={4000} value={form.scope} onChange={event => setForm({ ...form, scope: event.target.value })} placeholder="Ex. : contrôle, nettoyage, vérification des températures…" /></div>
+        <div className="space-y-2 sm:col-span-2"><Label>Description / notes</Label><Textarea maxLength={4000} value={form.description} onChange={event => setForm({ ...form, description: event.target.value })} /></div>
+        <div className="space-y-2 sm:col-span-2"><Label>Équipements couverts</Label>
+          {!form.clientId ? <p className="text-sm text-muted-foreground">Sélectionnez un client pour afficher ses équipements actifs.</p> : clientEquipment.length === 0 ? <p className="text-sm text-muted-foreground">Aucun équipement actif pour ce client.</p> : <div className="grid gap-2 sm:grid-cols-2">{clientEquipment.map((item: any) => <label key={item.id} className="flex items-center gap-2 rounded-md border p-3 text-sm"><Checkbox checked={equipmentIds.includes(item.id)} onCheckedChange={checked => setEquipmentIds(current => checked ? [...current, item.id] : current.filter(id => id !== item.id))} /><span>{item.asset_code} — {item.designation}</span></label>)}</div>}
+        </div>
+        <div className="flex flex-wrap gap-2 sm:col-span-2"><Button type="submit" disabled={create.isPending || clients.isPending || equipment.isPending}>{create.isPending ? "Enregistrement…" : "Créer le contrat"}</Button><Button type="button" variant="outline" onClick={() => setShowForm(false)} disabled={create.isPending}>Annuler</Button></div>
+      </form>
+    </CardContent></Card>}
+    <div className="relative"><Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input className="bg-card pl-8" value={search} onChange={event => setSearch(event.target.value)} placeholder="Rechercher un contrat ou un client…" /></div>
+    {rows.isPending ? <Card><CardContent className="p-8 text-center text-muted-foreground">Chargement des contrats…</CardContent></Card> : rows.isError ? <Card><CardContent className="space-y-3 p-8 text-center"><p className="font-semibold">Impossible de charger les contrats.</p><p className="text-sm text-muted-foreground">{rows.error instanceof Error ? rows.error.message : "Vérifiez vos droits et votre connexion."}</p><Button variant="outline" onClick={() => void rows.refetch()}>Réessayer</Button></CardContent></Card> : <Card className="divide-y overflow-hidden p-0">
+      {filtered.length === 0 && <p className="p-8 text-center text-muted-foreground">{rows.data?.length ? "Aucun résultat." : "Aucun contrat enregistré. Créez le premier contrat d’entretien."}</p>}
+      {filtered.map((item: any) => <Link key={item.id} to="/app/contrats/$id" params={{ id: item.id }} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-4 transition-colors hover:bg-muted/60">
+        <div className="min-w-0"><p className="font-semibold text-navy">{item.reference} · {item.clients?.display_name ?? "Client"}</p><p className="text-sm text-muted-foreground">{dateLabel(item.start_date)} au {dateLabel(item.end_date)} · {item.frequency} · {(item.contract_equipment ?? []).length} équipement(s)</p><p className="mt-1 text-sm font-medium">{money(item.annual_amount, item.currency)} / an</p></div><StatusBadge status={item.status} />
+      </Link>)}
+    </Card>}
+  </div>;
+}
+
+export function RealContractDetail({ contractId }: { contractId: string }) {
+  const { roles } = useRole();
+  const canManage = roles.includes("admin") || roles.includes("secretaire");
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: [...contractsKey, contractId],
+    queryFn: async () => {
+      const { data, error } = await db.from("contracts").select("*,clients(display_name,phone,email,billing_address,billing_city),contract_equipment(equipment_id,equipments(asset_code,designation,brand,model)),contract_visits(id,scheduled_date,status,completed_at,report,intervention_id)").eq("id", contractId).single();
+      if (error) throw error;
+      return data;
+    },
+  });
+  const [report, setReport] = useState("");
+  const generateVisits = useMutation({
+    mutationFn: async () => {
+      const contract = query.data;
+      if (!contract) throw new Error("Contrat introuvable.");
+      const dates: string[] = [];
+      let current = parseISO(contract.start_date);
+      const end = parseISO(contract.end_date);
+      const step = frequencyMonths[contract.frequency as Frequency];
+      while (current <= end && dates.length < 240) {
+        dates.push(format(current, "yyyy-MM-dd"));
+        current = addMonths(current, step);
+      }
+      if (dates.length === 0) throw new Error("Aucune visite à planifier pour cette période.");
+      const { error } = await db.from("contract_visits").upsert(dates.map(scheduled_date => ({ contract_id: contract.id, client_id: contract.client_id, scheduled_date })), { onConflict: "contract_id,scheduled_date", ignoreDuplicates: true });
+      if (error) throw error;
+    },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: [...contractsKey, contractId] }); toast.success("Calendrier des visites généré."); },
+    onError: error => toast.error(error instanceof Error ? error.message : "Impossible de générer les visites."),
+  });
+  const completeVisit = useMutation({
+    mutationFn: async (visitId: string) => {
+      const { error } = await db.from("contract_visits").update({ status: "realisee", completed_at: new Date().toISOString(), report: report.trim() || null }).eq("id", visitId);
+      if (error) throw error;
+    },
+    onSuccess: async () => { setReport(""); await queryClient.invalidateQueries({ queryKey: [...contractsKey, contractId] }); toast.success("Visite marquée comme réalisée."); },
+    onError: error => toast.error(error instanceof Error ? error.message : "Impossible de mettre à jour la visite."),
+  });
+
+  if (query.isPending) return <Card><CardContent className="p-8 text-center text-muted-foreground">Chargement du contrat…</CardContent></Card>;
+  if (query.isError || !query.data) return <Card><CardContent className="space-y-3 p-8 text-center"><p className="font-semibold">Fiche contrat indisponible.</p><p className="text-sm text-muted-foreground">{query.error instanceof Error ? query.error.message : "Contrat introuvable."}</p><Button asChild variant="outline"><Link to="/app/contrats">Retour aux contrats</Link></Button></CardContent></Card>;
+  const contract = query.data;
+  const visits = [...(contract.contract_visits ?? [])].sort((a: any,b: any) => a.scheduled_date.localeCompare(b.scheduled_date));
+  return <div className="space-y-5">
+    <Link to="/app/contrats" className="inline-flex items-center gap-2 text-sm text-primary hover:underline"><ArrowLeft className="h-4 w-4" /> Retour aux contrats</Link>
+    <div className="flex flex-wrap items-center gap-3"><div><h1 className="text-2xl font-bold text-navy sm:text-3xl">{contract.reference}</h1><p className="text-sm text-muted-foreground">{contract.clients?.display_name}</p></div><StatusBadge status={contract.status} /></div>
+    <div className="grid gap-4 md:grid-cols-2">
+      <Card><CardHeader><CardTitle>Informations du contrat</CardTitle></CardHeader><CardContent className="space-y-3 text-sm">
+        <div><p className="text-muted-foreground">Période</p><p className="font-medium">{dateLabel(contract.start_date)} au {dateLabel(contract.end_date)}</p></div>
+        <div><p className="text-muted-foreground">Fréquence</p><p className="font-medium capitalize">{contract.frequency}</p></div>
+        <div><p className="text-muted-foreground">Montant annuel</p><p className="font-semibold">{money(contract.annual_amount, contract.currency)}</p></div>
+        {contract.service_scope && <div><p className="text-muted-foreground">Prestations incluses</p><p className="whitespace-pre-wrap">{contract.service_scope}</p></div>}
+        {contract.description && <div><p className="text-muted-foreground">Notes</p><p className="whitespace-pre-wrap">{contract.description}</p></div>}
+      </CardContent></Card>
+      <Card><CardHeader><CardTitle>Client et équipements</CardTitle></CardHeader><CardContent className="space-y-3 text-sm">
+        <p className="font-semibold">{contract.clients?.display_name}</p><p>{contract.clients?.phone}</p><p>{contract.clients?.email}</p><p>{[contract.clients?.billing_address,contract.clients?.billing_city].filter(Boolean).join(", ")}</p>
+        <div className="border-t pt-3"><p className="mb-2 font-medium">Équipements couverts</p>{(contract.contract_equipment ?? []).length === 0 ? <p className="text-muted-foreground">Aucun équipement rattaché.</p> : contract.contract_equipment.map((item: any) => <p key={item.equipment_id} className="py-1">{item.equipments?.asset_code} — {item.equipments?.designation}</p>)}</div>
+      </CardContent></Card>
+    </div>
+    <Card><CardHeader><div className="flex flex-wrap items-center justify-between gap-3"><CardTitle>Calendrier des visites</CardTitle>{canManage && <Button onClick={() => generateVisits.mutate()} disabled={generateVisits.isPending}><CalendarDays className="h-4 w-4" />{generateVisits.isPending ? "Génération…" : "Générer les visites prévues"}</Button>}</div></CardHeader><CardContent>
+      {visits.length === 0 ? <p className="py-5 text-center text-sm text-muted-foreground">Aucune visite enregistrée. Générez le calendrier selon la fréquence du contrat.</p> : <div className="divide-y">{visits.map((visit: any,index: number) => <div key={visit.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="text-xs text-muted-foreground">Visite {index+1}</p><p className="font-medium">{dateLabel(visit.scheduled_date)}</p>{visit.report && <p className="mt-1 max-w-xl text-sm text-muted-foreground">{visit.report}</p>}</div><div className="flex flex-wrap items-center gap-2"><StatusBadge status={visit.status} />{visit.status === "planifiee" && <>{roles.includes("technicien") || canManage ? <><Input aria-label="Compte rendu de visite" className="w-48" placeholder="Compte rendu (facultatif)" value={report} onChange={event => setReport(event.target.value)} /><Button size="sm" onClick={() => completeVisit.mutate(visit.id)} disabled={completeVisit.isPending}>Marquer réalisée</Button></> : null}</>}</div></div>)}</div>}
+    </CardContent></Card>
+  </div>;
+}
