@@ -14,7 +14,7 @@ import {
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { roleLabels, type Role } from "@/lib/menus";
+import { roleLabels } from "@/lib/menus";
 import { RoleContext } from "@/lib/role-context";
 import { appPageFromPath, canAccessAppPage, defaultRoleFor, landingPathFor } from "@/lib/role-access";
 import type { Role } from "@/lib/menus";
