@@ -1,0 +1,58 @@
+# Audit fonctionnel des actions — Phase 1
+
+Date : 7 décembre 2026  
+Périmètre audité : interfaces réelles Clients, Sites, Équipements et Fluides frigorigènes.
+
+> Cet audit couvre les composants de la Phase 1 reliés à Supabase. Il ne constitue pas encore un audit exhaustif de toutes les pages de l'application.
+
+## Résultat par parcours
+
+| Écran / action | Comportement attendu | État constaté |
+|---|---|---|
+| Liste clients — Nouveau client | Ouvrir/fermer le formulaire | Fonctionnel |
+| Liste clients — Enregistrer | Valider les champs, créer le client dans Supabase, rafraîchir la liste | Fonctionnel |
+| Liste clients — Annuler | Fermer le formulaire sans envoyer de requête | Fonctionnel |
+| Liste clients — Recherche et filtre | Filtrer localement les résultats chargés | Fonctionnel |
+| Liste clients — Réessayer | Relancer la requête en erreur | Fonctionnel |
+| Fiche client — Retour | Revenir à la liste | Fonctionnel |
+| Fiche client — Ajouter un site | Ouvrir/fermer le formulaire | Fonctionnel |
+| Fiche client — Enregistrer le site | Créer le site lié au client, rafraîchir la liste | Fonctionnel |
+| Fiche client — Annuler le site | Fermer le formulaire ; désactivé pendant l'enregistrement | Fonctionnel |
+| Fiche client — Réessayer sites/équipements | Relancer la requête concernée | Fonctionnel |
+| Liste équipements — Ajouter | Ouvrir/fermer le formulaire | Fonctionnel |
+| Liste équipements — Enregistrer | Créer l'équipement, rafraîchir la liste | Fonctionnel |
+| Liste équipements — Annuler | Fermer le formulaire | Fonctionnel |
+| Liste équipements — Recherche | Filtrer par code, désignation, marque, modèle ou série | Fonctionnel |
+| Liste équipements — Réessayer | Relancer la requête en erreur | Fonctionnel |
+| Fiche équipement — Retour | Revenir à la liste | Fonctionnel |
+| Fiche équipement — Réessayer fiche | Relancer le chargement de la fiche | Fonctionnel |
+| Fiche équipement — Réessayer client/site | Relancer les recherches de libellés ; feedback ajouté | Corrigé |
+| Fiche équipement — Ajouter une charge | Ouvrir/fermer le formulaire | Fonctionnel |
+| Fiche équipement — Enregistrer la charge | Insérer la charge ; CO₂e calculé en base ; rafraîchir l'historique | Fonctionnel |
+| Fiche équipement — Annuler la charge | Fermer le formulaire ; désactivé pendant l'enregistrement | Fonctionnel |
+| Fluides — Réessayer | Relancer la requête en erreur | Fonctionnel |
+
+## Limites connues — actions non présentées comme opérationnelles
+
+- Modification des fiches client, site et équipement : non livrée dans cette phase.
+- Archivage / réactivation : non livré.
+- Modification ou correction d'une charge de fluide : non livrée.
+- QR code imprimable et téléchargement : non livré ; aucun bouton d'action ne doit prétendre générer un QR code réel.
+- Parcours complet de connexion et contrôle des droits : non validé de bout en bout, car les comptes Auth de test et leurs associations client ne sont pas encore créés.
+- Les données de démonstration restent locales à la maquette et ne doivent pas être confondues avec les données Supabase réelles.
+- Le PRG/GWP est une valeur saisie par un utilisateur autorisé ; elle doit être vérifiée avec le référentiel réglementaire applicable.
+
+## Contrôles techniques
+
+- Les écritures passent par les mutations Supabase et affichent un état de chargement / succès / erreur.
+- Les erreurs de lecture disposent d'une action de nouvelle tentative sur les vues auditées.
+- Les relations client/site/équipement sont contraintes par la base ; l'interface ne remplace pas les contrôles RLS.
+- Les suppressions physiques ne sont pas proposées.
+- CI : les commits de cette série doivent être confirmés par les workflows GitHub Actions avant de considérer la livraison validée.
+
+## Suite prioritaire
+
+1. Ajouter les opérations de modification et d'archivage avec confirmation et contrôles de rôle.
+2. Générer un QR code réel à partir de l'identifiant d'équipement et une fiche imprimable.
+3. Créer les comptes de test (admin, secrétaire, technicien, employé, client) et tester les autorisations en situation réelle.
+4. Étendre le même audit action par action aux interventions, devis, factures, contrats, planning et portail client.
