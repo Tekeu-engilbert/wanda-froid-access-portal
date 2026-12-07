@@ -1,0 +1,29 @@
+# Phase 2 — Rapports terrain / bons d’intervention
+
+## Flux réel
+- Un seul rapport par intervention.
+- Le technicien affecté crée et modifie le brouillon.
+- La soumission exige les horaires réels, le nom du technicien, un constat et les travaux réalisés.
+- Après soumission, le rapport est verrouillé ; seul admin/secrétariat peut le valider.
+- Les dates de soumission et de validation, l’auteur et le valideur sont conservés.
+- Les pièces utilisées sont consignées en texte et les mesures en JSON structuré.
+- Les quantités de fluide ajouté/récupéré sont numériques et non négatives.
+
+## Sécurité
+- RLS activée ; lecture réservée aux profils actifs autorisés à lire l’intervention.
+- Écriture réservée au technicien affecté ; validation admin/secrétariat.
+- Pas de suppression physique ni d’accès anon.
+- La création du rapport reste possible après clôture opérationnelle.
+- Le nom du contact client et ses observations sont des champs textuels, pas une signature électronique.
+
+## Limites actuelles
+- Les photos ne sont pas téléversées : aucun bucket Storage n’est configuré dans le projet de test.
+- Pas de signature tactile/électronique.
+- Pas de mouvement de stock automatique : les pièces utilisées restent déclaratives.
+- Pas de portail client pour consulter ou signer le rapport.
+- Les tests de bout en bout avec des comptes réels attendent la création de comptes de test et l’affectation d’un technicien.
+
+## Vérifications
+- Migration appliquée sur teko-test.
+- RLS confirmée active et quatre politiques présentes.
+- CI GitHub à vérifier sur le commit qui contient l’interface et les types.
