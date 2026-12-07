@@ -133,3 +133,10 @@ Date de mise à jour : 7 décembre 2026
 - [ ] Vérifier le focus clavier et le menu mobile sur appareils réels.
 
 Le correctif est enregistré dans `src/components/public-site.tsx`. La validation par les contrôles CI du commit doit être suivie séparément ; elle ne remplace pas les tests visuels sur navigateur.
+### Correctif complémentaire — page d'accueil
+
+- [x] Correction du contraste du bouton secondaire : sa variante claire utilise désormais un texte et une bordure foncés sur fond clair ; la variante sur fond sombre conserve le texte blanc.
+- [x] Ajout d'un indicateur de focus clavier visible aux boutons d'appel à l'action.
+- [ ] Vérifier le contraste réel et l'apparence des deux variantes sur navigateur, ordinateur et mobile.
+
+Fichier modifié : `src/components/public-site.tsx`.
