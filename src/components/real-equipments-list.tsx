@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useRole } from "@/lib/role-context";
+import { canManageBusinessRecords } from "@/lib/role-access";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -11,6 +13,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export function RealEquipmentsList() {
+  const { roles } = useRole();
+  const canManage = canManageBusinessRecords(roles);
   const qc = useQueryClient();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("tous");
@@ -29,8 +33,8 @@ export function RealEquipmentsList() {
   const rows = useMemo(() => (equipmentsQuery.data ?? []).filter((item) => (status === "tous" || item.status === status) && [item.asset_code,item.designation,item.brand,item.model,item.serial_number].filter(Boolean).join(" ").toLocaleLowerCase("fr-FR").includes(query.trim().toLocaleLowerCase("fr-FR"))), [equipmentsQuery.data, query, status]);
 
   return <div className="space-y-5">
-    <div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold text-navy sm:text-3xl">Équipements</h1><p className="mt-1 text-sm text-muted-foreground">Parc matériel partagé et rattaché aux clients.</p></div><Button onClick={() => setShowForm((v) => !v)}><Plus className="mr-2 h-4 w-4" />{showForm ? "Fermer" : "Ajouter un équipement"}</Button></div>
-    {showForm && <Card><CardContent className="p-5"><form className="grid gap-4 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); if (!form.client_id || !form.designation.trim()) { toast.error("Sélectionnez un client et indiquez la désignation."); return; } if (form.capacity_kw && (!Number.isFinite(Number(form.capacity_kw)) || Number(form.capacity_kw) < 0)) { toast.error("La puissance doit être un nombre positif."); return; } createEquipment.mutate(); }}>
+    <div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold text-navy sm:text-3xl">Équipements</h1><p className="mt-1 text-sm text-muted-foreground">Parc matériel partagé et rattaché aux clients.</p></div>{canManage && <Button onClick={() => setShowForm((v) => !v)}><Plus className="mr-2 h-4 w-4" />{showForm ? "Fermer" : "Ajouter un équipement"}</Button>}</div>
+    {canManage && showForm && <Card><CardContent className="p-5"><form className="grid gap-4 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); if (!form.client_id || !form.designation.trim()) { toast.error("Sélectionnez un client et indiquez la désignation."); return; } if (form.capacity_kw && (!Number.isFinite(Number(form.capacity_kw)) || Number(form.capacity_kw) < 0)) { toast.error("La puissance doit être un nombre positif."); return; } createEquipment.mutate(); }}>
       <div className="space-y-1"><Label>Client *</Label><Select value={form.client_id} onValueChange={(value) => setForm({ ...form, client_id: value, site_id: "" })}><SelectTrigger><SelectValue placeholder="Sélectionner un client" /></SelectTrigger><SelectContent>{(clientsQuery.data ?? []).map((client) => <SelectItem key={client.id} value={client.id}>{client.display_name}</SelectItem>)}</SelectContent></Select>{clientsQuery.isError && <p className="text-xs text-destructive">Impossible de charger les clients.</p>}</div>
       <div className="space-y-1"><Label>Site</Label><Select value={form.site_id || "aucun"} onValueChange={(value) => setForm({ ...form, site_id: value === "aucun" ? "" : value })} disabled={!form.client_id}><SelectTrigger><SelectValue placeholder="Sélectionner un site" /></SelectTrigger><SelectContent><SelectItem value="aucun">Aucun site précisé</SelectItem>{(sitesQuery.data ?? []).map((site) => <SelectItem key={site.id} value={site.id}>{site.name} · {site.city}</SelectItem>)}</SelectContent></Select>{sitesQuery.isError && <p className="text-xs text-destructive">Impossible de charger les sites.</p>}</div>
       <div className="space-y-1"><Label>Désignation *</Label><Input required maxLength={180} value={form.designation} onChange={(e) => setForm({ ...form, designation: e.target.value })} /></div>
