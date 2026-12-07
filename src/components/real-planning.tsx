@@ -67,7 +67,16 @@ function TechnicianWorkingHoursPanel({ technicians }: { technicians: Technician[
   const queryClient = useQueryClient();
   const { role } = useRole();
   const canManage = role === "admin" || role === "secretaire";
-  const [technicianId, setTechnicianId] = useState(technicians[0]?.id ?? "");
+  const currentUserQuery = useQuery({
+    queryKey: ["auth", "current-user-for-working-hours"],
+    queryFn: async () => {
+      const { data, error } = await supabase.auth.getUser();
+      if (error) throw error;
+      return data.user?.id ?? null;
+    },
+  });
+  const [selectedTechnicianId, setSelectedTechnicianId] = useState(technicians[0]?.id ?? "");
+  const technicianId = canManage ? selectedTechnicianId : currentUserQuery.data ?? "";
   const [rows, setRows] = useState(() => weekdayLabels.map((_, index) => ({
     weekday: index + 1, is_working_day: false, starts_at: "08:00", ends_at: "17:00",
     break_starts_at: "", break_ends_at: "",
@@ -135,9 +144,12 @@ function TechnicianWorkingHoursPanel({ technicians }: { technicians: Technician[
   return <Card><CardContent className="space-y-4 p-4 sm:p-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="font-semibold text-navy">Horaires habituels des techniciens</h2><p className="text-sm text-muted-foreground">Définissez les jours travaillés, les heures et les pauses de chaque technicien (heure de Paris).</p></div>
-      <select aria-label="Technicien pour les horaires" className="rounded-md border bg-background px-3 py-2 text-sm" value={technicianId} onChange={(event) => { setTechnicianId(event.target.value); setDirty(false); }}><option value="">Sélectionner un technicien</option>{technicians.map((tech) => <option key={tech.id} value={tech.id}>{displayTech(tech)}</option>)}</select>
+      {canManage && <select aria-label="Technicien pour les horaires" className="rounded-md border bg-background px-3 py-2 text-sm" value={technicianId} onChange={(event) => { setSelectedTechnicianId(event.target.value); setDirty(false); }}><option value="">Sélectionner un technicien</option>{technicians.map((tech) => <option key={tech.id} value={tech.id}>{displayTech(tech)}</option>)}</select>}
+      {!canManage && <p className="text-sm text-muted-foreground">Vos horaires personnels · {displayTech(technicians.find((tech) => tech.id === technicianId))}</p>}
     </div>
-    {!technicianId ? <p className="rounded-md bg-muted/40 p-4 text-center text-sm text-muted-foreground">Sélectionnez un technicien pour consulter ou définir ses horaires.</p>
+    {currentUserQuery.isPending && !canManage ? <p className="py-4 text-center text-sm text-muted-foreground">Identification du compte…</p>
+      : currentUserQuery.isError && !canManage ? <p className="text-sm text-destructive">Impossible d’identifier votre compte pour charger vos horaires.</p>
+      : !technicianId ? <p className="rounded-md bg-muted/40 p-4 text-center text-sm text-muted-foreground">{canManage ? "Sélectionnez un technicien pour consulter ou définir ses horaires." : "Aucun compte technicien associé à cette session."}</p>
       : hoursQuery.isPending ? <p className="py-4 text-center text-sm text-muted-foreground">Chargement des horaires…</p>
       : hoursQuery.isError ? <p className="text-sm text-destructive">Impossible de charger les horaires. <Button variant="outline" size="sm" onClick={() => void hoursQuery.refetch()}>Réessayer</Button></p>
       : <div className="space-y-3">
@@ -364,7 +376,7 @@ export function RealPlanning() {
           return <Card key={tech.id}><CardContent className="space-y-3 p-4">
             <div className="flex items-center justify-between gap-2"><h3 className="font-semibold text-navy">{tech.label}</h3><span className="rounded-full bg-muted px-2 py-1 text-xs tabular-nums">{techItems.length} intervention{techItems.length > 1 ? "s" : ""}</span></div>
             {techItems.length ? <div className="space-y-2">{techItems.map(renderItem)}</div> : <p className="rounded-md bg-muted/40 p-3 text-center text-sm text-muted-foreground">Aucune intervention sur cette période</p>}
-            {absences.filter((absence) => tech.id !== "non-affecte" && absence.technician_id === tech.id).length > 0 && <div className="space-y-2 border-t pt-3"><p className="text-xs font-semibold uppercase tracking-wide text-amber-700">Indisponibilités</p>{absences.filter((absence) => absence.technician_id === tech.id).map((absence) => <div key={absence.id} className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"><strong>{absenceLabels[absence.absence_type] ?? "Indisponibilité"}</strong><p className="text-xs">{new Date(absence.starts_at).toLocaleString("fr-FR")} → {new Date(absence.ends_at).toLocaleString("fr-FR")}</p></div>)}</div>}
+            {absences.filter((absence) => tech.id !== "non-affecte" && absence.technician_id === tech.id).length > 0 && <div className="space-y-2 border-t pt-3"><p className="text-xs font-semibold uppercase tracking-wide text-amber-700">Indisponibilités</p>{absences.filter((absence) => absence.technician_id === tech.id).map((absence) => <div key={absence.id} className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"><strong>{absenceLabels[absence.absence_type] ?? "Indisponibilité"}</strong><p className="text-xs">{dateTimeLabel(absence.starts_at)} → {dateTimeLabel(absence.ends_at)}</p></div>)}</div>}
           </CardContent></Card>;
         })}
         {technicianFilter !== "tous" && !directoryQuery.data?.technicians.has(technicianFilter) && <Card><CardContent className="p-6 text-center text-sm text-muted-foreground">Ce technicien n'est plus actif ou n'est pas disponible.</CardContent></Card>}
