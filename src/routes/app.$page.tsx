@@ -25,6 +25,14 @@ function PageView() {
   const page = Route.useParams().page;
   const clientPages = ["mon-tableau-de-bord", "mes-appareils", "suivi-travaux", "mes-devis", "mes-factures", "mes-contrats", "nos-offres", "mes-demandes", "mon-profil"];
   if (role === "client" && clientPages.includes(page)) return <ClientPortalPage page={page} />;
+  if (page === "demandes" && role !== "admin" && role !== "secretaire") {
+    return (
+      <div className="rounded-xl border bg-card p-8 text-center">
+        <h1 className="text-xl font-bold text-navy">Accès réservé</h1>
+        <p className="mt-2 text-muted-foreground">La consultation des demandes du site public est réservée aux profils Administrateur et Secrétaire actifs.</p>
+      </div>
+    );
+  }
   if (page === "demandes") return <PublicIntakeInbox />;
   const completedPages = ["devis", "factures", "rentabilite", "utilisateurs", "parametres", "envois", "mon-profil"];
   if (completedPages.includes(page)) return <WorkspacePage page={page} />;
