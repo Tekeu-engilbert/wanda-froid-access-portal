@@ -51,7 +51,6 @@ create policy quote_items_staff_delete on public.quote_items for delete to authe
 create or replace function private.prepare_quote() returns trigger language plpgsql security invoker set search_path=pg_catalog,public as $function$
 begin
  if tg_op='INSERT' then
-  new.reference := 'DV-' || to_char(current_date,'YYYY') || '-' || lpad(nextval('public.quote_reference_seq')::text,6,'0');
   new.created_by := auth.uid(); new.status := 'brouillon';
  else
   if new.id is distinct from old.id or new.reference is distinct from old.reference or new.created_by is distinct from old.created_by or new.created_at is distinct from old.created_at then raise exception 'Identité et référence du devis immuables.' using errcode='23514'; end if;
@@ -85,7 +84,11 @@ create trigger quotes_prepare before insert or update on public.quotes for each 
 drop trigger if exists quote_items_guard on public.quote_items;
 create trigger quote_items_guard before insert or update or delete on public.quote_items for each row execute function private.guard_quote_item();
 revoke all on public.quotes,public.quote_items from anon,authenticated;
-grant select,insert,update on public.quotes to authenticated;
-grant select,insert,update,delete on public.quote_items to authenticated;
+grant select on public.quotes,public.quote_items to authenticated;
+grant insert (client_id,intervention_id,subject,description,issue_date,valid_until,currency,payment_terms,delivery_terms,internal_notes) on public.quotes to authenticated;
+grant update (subject,description,valid_until,payment_terms,delivery_terms,internal_notes,status) on public.quotes to authenticated;
+grant insert (quote_id,position,item_type,description,quantity,unit,unit_price,discount_percent,tax_rate) on public.quote_items to authenticated;
+grant update (position,item_type,description,quantity,unit,unit_price,discount_percent,tax_rate) on public.quote_items to authenticated;
+grant delete on public.quote_items to authenticated;
 grant usage,select on sequence public.quote_reference_seq to authenticated;
 commit;
