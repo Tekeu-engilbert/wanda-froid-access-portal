@@ -53,7 +53,8 @@ export function landingPathFor(role: Role): string {
 /** Flux réellement connectés au backend métier partagé. */
 export function isRealWorkflowEnabled(pathname: string): boolean {
   const path = pathname.replace(/\/+$/, "") || "/";
-  return path === "/app/demandes"
+  return path === "/app/tableau-de-bord"
+    || path === "/app/demandes"
     || path === "/app/clients" || path.startsWith("/app/clients/")
     || path === "/app/equipements" || path.startsWith("/app/equipements/")
     || path === "/app/interventions" || path.startsWith("/app/interventions/")
