@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, CalendarDays, ListChecks } from "lucide-react";
+import { ChevronLeft, ChevronRight, CalendarDays, ListChecks, Users } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -52,6 +52,7 @@ export function RealPlanning() {
   const [view, setView] = useState<"jour" | "semaine" | "mois">("semaine");
   const [anchor, setAnchor] = useState(() => new Date());
   const [technicianFilter, setTechnicianFilter] = useState("tous");
+  const [layout, setLayout] = useState<"calendrier" | "techniciens">("calendrier");
 
   const range = useMemo(() => {
     if (view === "jour") {
@@ -140,14 +141,30 @@ export function RealPlanning() {
       <div className="flex items-center gap-2"><Button variant="outline" size="icon" aria-label="Période précédente" onClick={() => move(-1)}><ChevronLeft className="h-4 w-4" /></Button><Button variant="outline" onClick={() => setAnchor(new Date())}>Aujourd'hui</Button><Button variant="outline" size="icon" aria-label="Période suivante" onClick={() => move(1)}><ChevronRight className="h-4 w-4" /></Button></div>
     </div>
     <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold capitalize text-navy">{heading}</h2>
-      <select aria-label="Filtrer par technicien" className="rounded-md border bg-card px-3 py-2 text-sm" value={technicianFilter} onChange={(e) => setTechnicianFilter(e.target.value)}>
-        <option value="tous">Tous les techniciens</option>
-        {(directoryQuery.data ? [...directoryQuery.data.technicians.values()] : []).map((t) => <option key={t.id} value={t.id}>{displayTech(t)}</option>)}
-      </select>
+      <div className="flex flex-wrap items-center gap-2">
+        <Tabs value={layout} onValueChange={(v) => setLayout(v as typeof layout)}><TabsList><TabsTrigger value="calendrier"><CalendarDays className="mr-1.5 h-4 w-4" />Calendrier</TabsTrigger><TabsTrigger value="techniciens"><Users className="mr-1.5 h-4 w-4" />Par technicien</TabsTrigger></TabsList></Tabs>
+        <select aria-label="Filtrer par technicien" className="rounded-md border bg-card px-3 py-2 text-sm" value={technicianFilter} onChange={(e) => setTechnicianFilter(e.target.value)}>
+          <option value="tous">Tous les techniciens</option>
+          {(directoryQuery.data ? [...directoryQuery.data.technicians.values()] : []).map((t) => <option key={t.id} value={t.id}>{displayTech(t)}</option>)}
+        </select>
+      </div>
     </div>
     {interventionsQuery.isPending || directoryQuery.isPending ? <Card><CardContent className="p-8 text-center text-muted-foreground">Chargement du planning…</CardContent></Card>
       : interventionsQuery.isError || directoryQuery.isError ? <Card><CardContent className="space-y-3 p-8 text-center"><p className="font-semibold">Impossible de charger le planning.</p><p className="text-sm text-muted-foreground">Vérifiez votre session et vos droits d'accès aux interventions.</p><Button variant="outline" onClick={() => { void interventionsQuery.refetch(); void directoryQuery.refetch(); }}>Réessayer</Button></CardContent></Card>
       : items.length === 0 ? <Card><CardContent className="space-y-2 p-8 text-center"><CalendarDays className="mx-auto h-8 w-8 text-muted-foreground" /><p className="font-medium">Aucune intervention sur cette période.</p><p className="text-sm text-muted-foreground">Les interventions créées apparaîtront ici automatiquement.</p></CardContent></Card>
+      : layout === "techniciens" ? <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {[
+          ...(directoryQuery.data ? [...directoryQuery.data.technicians.values()].filter((tech) => technicianFilter === "tous" || tech.id === technicianFilter).map((tech) => ({ id: tech.id, label: displayTech(tech) })) : []),
+          ...(technicianFilter === "tous" && items.some((item) => !item.assigned_technician_id) ? [{ id: "non-affecte", label: "Interventions non affectées" }] : []),
+        ].map((tech) => {
+          const techItems = items.filter((item) => tech.id === "non-affecte" ? !item.assigned_technician_id : item.assigned_technician_id === tech.id);
+          return <Card key={tech.id}><CardContent className="space-y-3 p-4">
+            <div className="flex items-center justify-between gap-2"><h3 className="font-semibold text-navy">{tech.label}</h3><span className="rounded-full bg-muted px-2 py-1 text-xs tabular-nums">{techItems.length} intervention{techItems.length > 1 ? "s" : ""}</span></div>
+            {techItems.length ? <div className="space-y-2">{techItems.map(renderItem)}</div> : <p className="rounded-md bg-muted/40 p-4 text-center text-sm text-muted-foreground">Aucune intervention sur cette période</p>}
+          </CardContent></Card>;
+        })}
+        {technicianFilter !== "tous" && !directoryQuery.data?.technicians.has(technicianFilter) && <Card><CardContent className="p-6 text-center text-sm text-muted-foreground">Ce technicien n'est plus actif ou n'est pas disponible.</CardContent></Card>}
+      </div>
       : view === "mois" ? <Card className="overflow-hidden p-0"><div className="grid grid-cols-7">{["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"].map((d) => <div key={d} className="border-b p-2 text-center text-xs font-semibold text-muted-foreground">{d}</div>)}{days.map((date) => <div key={toDateKey(date)} className={`min-h-24 border-b border-r p-1.5 ${date.getMonth() !== anchor.getMonth() ? "bg-muted/40" : ""}`}><button className="mb-1 text-xs font-semibold hover:text-primary" onClick={() => { setAnchor(date); setView("jour"); }}>{date.getDate()}</button><div className="space-y-1">{dayList(date).slice(0,3).map((item) => <Link key={item.id} to="/app/interventions/$id" params={{id:item.id}} className="block truncate rounded bg-primary/10 px-1 py-0.5 text-[10px] text-primary">{timeLabel(item.planned_start)} · {item.title}</Link>)}{dayList(date).length > 3 && <p className="text-[10px] text-muted-foreground">+{dayList(date).length - 3} autres</p>}</div></div>)}</div></Card>
       : <div className={view === "jour" ? "grid gap-3" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7"}>{days.map((date) => <Card key={toDateKey(date)} className="min-h-36"><CardContent className="space-y-2 p-3"><div className="flex items-center justify-between"><p className="text-sm font-semibold capitalize">{date.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })}</p><span className="text-xs text-muted-foreground">{dayList(date).length}</span></div>{dayList(date).length ? dayList(date).map(renderItem) : <p className="py-4 text-center text-xs text-muted-foreground">Aucune intervention</p>}</CardContent></Card>)}</div>}
     <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">{Object.entries(statusLabels).map(([key, label]) => <span key={key} className="flex items-center gap-1"><span className={`h-2.5 w-2.5 rounded-sm ${statusStyles[key]?.split(" ")[0].replace("border-", "bg-") ?? "bg-slate-400"}`} />{label}</span>)}</div>
