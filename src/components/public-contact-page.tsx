@@ -38,6 +38,7 @@ const labelClass = "block text-sm font-semibold text-[#0B1F36]";
 export function PublicContactPage() {
   const [values, setValues] = useState<FormValues>(initialValues);
   const [sending, setSending] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
   const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) =>
     setValues((current) => ({ ...current, [key]: value }));
 
@@ -48,6 +49,7 @@ export function PublicContactPage() {
       toast.error("Décrivez votre besoin en au moins 10 caractères.");
       return;
     }
+    setSubmitted(false);
     setSending(true);
     try {
       const { error } = await supabase.functions.invoke("public-intake", {
@@ -79,6 +81,7 @@ export function PublicContactPage() {
       }
       toast.success("Votre demande a bien été transmise à WANDA FROID.");
       setValues(initialValues);
+      setSubmitted(true);
     } catch {
       toast.error("Une erreur de connexion empêche l'envoi. Vérifiez votre connexion puis réessayez.");
     } finally {
@@ -94,6 +97,7 @@ export function PublicContactPage() {
           <p className="text-xs font-bold uppercase tracking-[.2em] text-[#159FCB]">Votre demande</p>
           <h2 className="mt-3 text-3xl font-bold text-[#0B1F36]">Un formulaire adapté à votre situation.</h2>
           <p className="mt-5 leading-8 text-slate-600">Indiquez votre profil, le type d'intervention souhaité, la ville et les caractéristiques de l'équipement. Ces informations aideront l'équipe à qualifier votre demande.</p>
+          <p className="mt-3 rounded-xl border border-cyan-100 bg-cyan-50/70 p-4 text-sm leading-6 text-[#16445A]">Préparez si possible le type d'équipement, sa marque et les symptômes observés. Vous pouvez laisser vides les informations facultatives si vous ne les connaissez pas.</p>
           <div className="mt-8 grid gap-4">
             <div className="flex gap-4 rounded-2xl bg-[#F2F7FA] p-5"><Building2 className="shrink-0 text-[#159FCB]" size={24}/><div><h3 className="font-bold text-[#0B1F36]">Professionnels</h3><p className="mt-1 text-sm leading-6 text-slate-600">Précisez votre entreprise, votre activité et les contraintes d'exploitation.</p></div></div>
             <div className="flex gap-4 rounded-2xl bg-[#F2F7FA] p-5"><House className="shrink-0 text-[#159FCB]" size={24}/><div><h3 className="font-bold text-[#0B1F36]">Particuliers</h3><p className="mt-1 text-sm leading-6 text-slate-600">Indiquez le type de logement et l'équipement concerné.</p></div></div>
@@ -107,18 +111,24 @@ export function PublicContactPage() {
           <div className="mb-7 border-b border-slate-100 pb-5">
             <p className="text-xs font-bold uppercase tracking-[.2em] text-[#159FCB]">Prise de contact</p>
             <h3 className="mt-2 text-2xl font-bold text-[#0B1F36]">Décrivez votre besoin</h3>
-            <p className="mt-2 text-sm leading-6 text-slate-600">Les champs suivis d'un astérisque sont obligatoires.</p>
+            <p className="mt-2 text-sm leading-6 text-slate-600">Les champs marqués d’un astérisque (*) sont obligatoires. Les autres sont facultatifs.</p>
           </div>
 
-          {!enabled && <div role="status" className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900"><strong>Formulaire en préparation.</strong><br/>Tous les champs sont intégrés. La réception sera activée après le déploiement et les tests du service sécurisé. Aucune demande ne sera perdue ou prétendument envoyée.</div>}
+          {!enabled && <div id="contact-form-status" role="status" className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900"><strong>Formulaire en préparation.</strong><br/>Vous pouvez consulter et préparer les champs, mais l’envoi est désactivé. Aucune demande saisie ici n’est transmise ni enregistrée.</div>}
+          {submitted && <div role="status" aria-live="polite" className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-900"><strong>Demande transmise.</strong><br/>Votre demande a été reçue par WANDA FROID. Cet accusé de réception ne vaut pas confirmation d’un rendez-vous ou d’un délai d’intervention.</div>}
 
-          <form onSubmit={handleSubmit} aria-label="Formulaire de demande de devis ou d'intervention" className="space-y-5">
+          <form onSubmit={handleSubmit} aria-label="Formulaire de demande de devis ou d'intervention" aria-describedby={!enabled ? "contact-form-status" : undefined} className="space-y-6">
             <fieldset disabled={locked} className="space-y-5">
+              <section aria-labelledby="contact-profile-heading" className="space-y-4">
+              <div>
+                <h4 id="contact-profile-heading" className="text-base font-bold text-[#0B1F36]">1. Votre profil et vos coordonnées</h4>
+                <p className="mt-1 text-xs leading-5 text-slate-500">Pour savoir qui contacter et où se situe votre installation.</p>
+              </div>
               <div>
                 <span className={labelClass}>Vous êtes *</span>
                 <div className="mt-2 grid grid-cols-2 gap-2">
-                  <button type="button" onClick={() => set("clientType", "professionnel")} aria-pressed={values.clientType === "professionnel"} className={"rounded-xl border px-4 py-3 text-sm font-semibold transition " + (values.clientType === "professionnel" ? "border-[#159FCB] bg-cyan-50 text-[#087FA8]" : "border-slate-200 bg-white text-slate-600")}>Professionnel</button>
-                  <button type="button" onClick={() => set("clientType", "particulier")} aria-pressed={values.clientType === "particulier"} className={"rounded-xl border px-4 py-3 text-sm font-semibold transition " + (values.clientType === "particulier" ? "border-[#159FCB] bg-cyan-50 text-[#087FA8]" : "border-slate-200 bg-white text-slate-600")}>Particulier</button>
+                  <button type="button" onClick={() => set("clientType", "professionnel")} aria-pressed={values.clientType === "professionnel"} className={"rounded-xl border px-4 py-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB] focus-visible:ring-offset-2 " + (values.clientType === "professionnel" ? "border-[#159FCB] bg-cyan-50 text-[#087FA8]" : "border-slate-200 bg-white text-slate-600")}>Professionnel</button>
+                  <button type="button" onClick={() => set("clientType", "particulier")} aria-pressed={values.clientType === "particulier"} className={"rounded-xl border px-4 py-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB] focus-visible:ring-offset-2 " + (values.clientType === "particulier" ? "border-[#159FCB] bg-cyan-50 text-[#087FA8]" : "border-slate-200 bg-white text-slate-600")}>Particulier</button>
                 </div>
               </div>
 
@@ -141,6 +151,13 @@ export function PublicContactPage() {
                 <input className={inputClass} autoComplete="organization" maxLength={160} value={values.company} onChange={(e) => set("company", e.target.value)} placeholder="Nom de votre entreprise"/>
               </label>}
 
+              </section>
+
+              <section aria-labelledby="contact-request-heading" className="space-y-4 border-t border-slate-100 pt-5">
+              <div>
+                <h4 id="contact-request-heading" className="text-base font-bold text-[#0B1F36]">2. Votre demande</h4>
+                <p className="mt-1 text-xs leading-5 text-slate-500">Choisissez le motif et indiquez les éléments utiles à l’étude.</p>
+              </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className={labelClass}>Nature de la demande *
                   <select className={inputClass} value={values.requestType} onChange={(e) => set("requestType", e.target.value as FormValues["requestType"])}>
@@ -190,10 +207,19 @@ export function PublicContactPage() {
                 <textarea className={inputClass + " min-h-32 resize-y"} required minLength={10} maxLength={4000} value={values.message} onChange={(e) => set("message", e.target.value)} placeholder="Décrivez l'installation, les symptômes, le contexte et vos attentes…"/>
               </label>
 
+              </section>
+
+              <section aria-labelledby="contact-message-heading" className="space-y-4 border-t border-slate-100 pt-5">
+              <div>
+                <h4 id="contact-message-heading" className="text-base font-bold text-[#0B1F36]">3. Précisions et consentement</h4>
+                <p className="mt-1 text-xs leading-5 text-slate-500">Décrivez la situation avec vos mots, puis confirmez l’utilisation de vos informations pour le traitement de cette demande.</p>
+              </div>
               <label className="flex items-start gap-3 text-sm leading-6 text-slate-600">
                 <input type="checkbox" className="mt-1 h-4 w-4 accent-[#159FCB]" checked={values.consent} onChange={(e) => set("consent", e.target.checked)} required/>
                 <span>J'accepte que les informations fournies soient utilisées par WANDA FROID pour traiter et suivre ma demande. * <Link to="/confidentialite" className="font-semibold text-[#078DB8] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB]">Lire la politique de confidentialité</Link>.</span>
               </label>
+
+              </section>
 
               <div aria-hidden="true" className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden">
                 <label>Ne pas remplir ce champ<input tabIndex={-1} autoComplete="off" value={values.website} onChange={(e) => set("website", e.target.value)}/></label>
@@ -203,7 +229,7 @@ export function PublicContactPage() {
                 {sending ? "Envoi en cours…" : enabled ? "Envoyer ma demande" : "Envoi bientôt disponible"} <Send size={16}/>
               </button>
             </fieldset>
-            <p className="text-xs leading-5 text-slate-500">Ne transmettez pas de mot de passe, de donnée bancaire ou d'information personnelle sensible. Les photos et documents pourront être demandés séparément par l'équipe.</p>
+            <p className="text-xs leading-5 text-slate-500">Ne transmettez pas de mot de passe, de donnée bancaire ou d'information personnelle sensible. Les photos et documents pourront être demandés séparément par l'équipe. L’envoi d’une demande ne confirme pas automatiquement un rendez-vous, un devis ni une intervention immédiate.</p>
           </form>
         </div>
       </div>
