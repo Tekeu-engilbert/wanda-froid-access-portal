@@ -413,6 +413,15 @@ export type Database = {
           },
         ]
       }
+      technician_absences: {
+        Row: { id: string; technician_id: string; absence_type: string; starts_at: string; ends_at: string; note: string | null; created_by: string; created_at: string }
+        Insert: { id?: string; technician_id: string; absence_type: string; starts_at: string; ends_at: string; note?: string | null; created_by?: string; created_at?: string }
+        Update: { id?: string; technician_id?: string; absence_type?: string; starts_at?: string; ends_at?: string; note?: string | null; created_by?: string; created_at?: string }
+        Relationships: [
+          { foreignKeyName: "technician_absences_technician_id_fkey"; columns: ["technician_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+          { foreignKeyName: "technician_absences_created_by_fkey"; columns: ["created_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }
+        ]
+      }
       interventions: {
         Row: {
           assigned_technician_id: string | null
