@@ -59,10 +59,6 @@ Deno.serve(async (request) => {
     return response(405, { error: "Méthode non autorisée." }, origin);
   }
 
-  const contentLength = Number(request.headers.get("content-length") ?? "0");
-  if (contentLength > 16_384) {
-    return response(413, { error: "Demande trop volumineuse." }, origin);
-  }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -74,8 +70,13 @@ Deno.serve(async (request) => {
 
   let body: Record<string, unknown>;
   try {
-    body = await request.json();
-    if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("Invalid body");
+    const rawBody = await request.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 16_384) {
+      return response(413, { error: "Demande trop volumineuse." }, origin);
+    }
+    const parsed: unknown = JSON.parse(rawBody);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Invalid body");
+    body = parsed as Record<string, unknown>;
   } catch {
     return response(400, { error: "Format de demande invalide." }, origin);
   }
@@ -114,7 +115,10 @@ Deno.serve(async (request) => {
   }
 
   const forwardedFor = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const clientIp = request.headers.get("cf-connecting-ip") ?? forwardedFor ?? "unknown";
+  const clientIp = request.headers.get("cf-connecting-ip") ?? forwardedFor ?? request.headers.get("x-real-ip");
+  if (!clientIp) {
+    return response(503, { error: "Le service est momentanément indisponible." }, origin);
+  }
   const ipHash = await sha256(`${rateLimitSalt}:${clientIp}`);
 
   const supabase = createClient(supabaseUrl, serviceRoleKey, {
