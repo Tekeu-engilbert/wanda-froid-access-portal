@@ -73,3 +73,18 @@ La base refuse désormais une réservation si le technicien ou l'équipement pos
 L'interface détail permet à l'administrateur et au secrétaire de modifier l'objet, la description, l'urgence, le créneau et les notes internes. Une collision est refusée par PostgreSQL et affichée via le message d'erreur.
 
 Limite actuelle : l'affectation d'un autre technicien n'est pas encore proposée dans le formulaire de modification. Elle sera ajoutée avec l'écran de planning et ses contrôles de disponibilité.
+
+
+## Planning connecté
+
+Le planning des comptes réels utilise les mêmes lignes `public.interventions` que la liste et les fiches :
+- vues Jour, Semaine et Mois ;
+- navigation période précédente/suivante et retour à aujourd'hui ;
+- filtre par technicien ;
+- liens vers la fiche réelle de chaque intervention ;
+- affichage des clients, sites, créneaux, statuts et techniciens ;
+- calendrier vide explicite et possibilité de relancer le chargement en cas d'erreur.
+
+Le formulaire de création reste centralisé dans le module Interventions pour éviter deux chemins de saisie concurrents. Les cartes du calendrier sont des liens vers le dossier, pas des boutons fictifs. Les données de démonstration restent exclusivement dans le mode démo.
+
+Le rôle Employé peut lire les noms des techniciens actifs nécessaires au calendrier via l'annuaire minimal ; les profils complets ne sont pas exposés par cette fonction.
