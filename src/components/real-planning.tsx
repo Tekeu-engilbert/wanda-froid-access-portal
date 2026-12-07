@@ -10,6 +10,7 @@ import { useRole } from "@/lib/role-context";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Tables } from "@/integrations/supabase/types";
+import { businessDateTimeToUtc, formatBusinessDateTimeLocal } from "@/lib/business-time";
 
 type Intervention = Tables<"interventions">;
 type Technician = { id: string; prenom: string | null; nom: string | null };
@@ -29,28 +30,32 @@ const statusStyles: Record<string, string> = {
   terminee: "border-emerald-500 bg-emerald-50",
   annulee: "border-rose-400 bg-rose-50",
 };
-const toDateKey = (date: Date) => {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+const BUSINESS_TIME_ZONE = "Europe/Paris";
+const toDateKey = (date: Date) => `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
+const calendarDate = (date: Date) => {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: BUSINESS_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date);
+  const values = Object.fromEntries(parts.filter((part) => part.type !== "literal").map((part) => [part.type, part.value]));
+  return new Date(Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day), 12));
 };
+const businessDayStart = (date: Date) => businessDateTimeToUtc(toDateKey(date), "00:00");
 const startOfWeek = (date: Date) => {
-  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  const d = new Date(date);
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
   return d;
 };
 const addDays = (date: Date, amount: number) => {
   const d = new Date(date);
-  d.setDate(d.getDate() + amount);
+  d.setUTCDate(d.getUTCDate() + amount);
   return d;
 };
-const startOfMonth = (date: Date) => new Date(date.getFullYear(), date.getMonth(), 1);
+const startOfMonth = (date: Date) => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1, 12));
 const endOfMonthGrid = (date: Date) => {
   const first = startOfWeek(startOfMonth(date));
   return Array.from({ length: 42 }, (_, index) => addDays(first, index));
 };
-const timeLabel = (value: string) => new Date(value).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+const timeLabel = (value: string) => new Intl.DateTimeFormat("fr-FR", { timeZone: BUSINESS_TIME_ZONE, hour: "2-digit", minute: "2-digit" }).format(new Date(value));
+const dateTimeLabel = (value: string) => new Intl.DateTimeFormat("fr-FR", { timeZone: BUSINESS_TIME_ZONE, dateStyle: "short", timeStyle: "short" }).format(new Date(value));
+const dateLabel = (date: Date, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("fr-FR", { ...options, timeZone: BUSINESS_TIME_ZONE }).format(businessDayStart(date));
 const displayTech = (tech?: Technician) => tech ? [tech.prenom, tech.nom].filter(Boolean).join(" ") || "Technicien" : "Non affecté";
 
 
@@ -212,7 +217,7 @@ function TechnicianAbsencesPanel({ technicians }: { technicians: Technician[] })
       : absencesQuery.isError ? <p className="text-sm text-destructive">Impossible de charger les absences. <Button variant="outline" size="sm" onClick={() => void absencesQuery.refetch()}>Réessayer</Button></p>
       : (absencesQuery.data ?? []).length === 0 ? <p className="rounded-md bg-muted/40 p-4 text-center text-sm text-muted-foreground">Aucune absence enregistrée.</p>
       : <div className="divide-y rounded-md border">{(absencesQuery.data ?? []).map((absence) => <div key={absence.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
-        <div className="min-w-0"><p className="font-medium text-navy">{names.get(absence.technician_id) ?? "Technicien"} · {absenceLabels[absence.absence_type] ?? absence.absence_type}</p><p className="text-sm text-muted-foreground">{new Date(absence.starts_at).toLocaleString("fr-FR")} → {new Date(absence.ends_at).toLocaleString("fr-FR")}</p>{absence.note && <p className="text-xs text-muted-foreground">{absence.note}</p>}</div>
+        <div className="min-w-0"><p className="font-medium text-navy">{names.get(absence.technician_id) ?? "Technicien"} · {absenceLabels[absence.absence_type] ?? absence.absence_type}</p><p className="text-sm text-muted-foreground">{dateTimeLabel(absence.starts_at)} → {dateTimeLabel(absence.ends_at)}</p>{absence.note && <p className="text-xs text-muted-foreground">{absence.note}</p>}</div>
         {canManage && <Button variant="ghost" size="icon" aria-label="Supprimer cette absence" disabled={deleteAbsence.isPending} onClick={() => { if (window.confirm("Supprimer cette indisponibilité ?")) deleteAbsence.mutate(absence.id); }}><Trash2 className="h-4 w-4" /></Button>}
       </div>)}</div>}
   </CardContent></Card>;
@@ -220,21 +225,21 @@ function TechnicianAbsencesPanel({ technicians }: { technicians: Technician[] })
 
 export function RealPlanning() {
   const [view, setView] = useState<"jour" | "semaine" | "mois">("semaine");
-  const [anchor, setAnchor] = useState(() => new Date());
+  const [anchor, setAnchor] = useState(() => calendarDate(new Date()));
   const [technicianFilter, setTechnicianFilter] = useState("tous");
   const [layout, setLayout] = useState<"calendrier" | "techniciens">("calendrier");
 
   const range = useMemo(() => {
     if (view === "jour") {
-      const start = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate());
-      return { start, end: addDays(start, 1) };
+      const startDay = calendarDate(anchor);
+      return { start: businessDayStart(startDay), end: businessDayStart(addDays(startDay, 1)) };
     }
     if (view === "mois") {
-      const start = startOfWeek(startOfMonth(anchor));
-      return { start, end: addDays(start, 42) };
+      const startDay = startOfWeek(startOfMonth(anchor));
+      return { start: businessDayStart(startDay), end: businessDayStart(addDays(startDay, 42)) };
     }
-    const start = startOfWeek(anchor);
-    return { start, end: addDays(start, 7) };
+    const startDay = startOfWeek(anchor);
+    return { start: businessDayStart(startDay), end: businessDayStart(addDays(startDay, 7)) };
   }, [anchor, view]);
 
   const interventionsQuery = useQuery({
@@ -284,9 +289,11 @@ export function RealPlanning() {
   const absences = useMemo(() => (absencesQuery.data ?? []).filter((absence) =>
     technicianFilter === "tous" || absence.technician_id === technicianFilter
   ), [absencesQuery.data, technicianFilter]);
-  const absencesForDay = (date: Date) => absences.filter((absence) =>
-    new Date(absence.starts_at) < addDays(date, 1) && new Date(absence.ends_at) > date
-  );
+  const absencesForDay = (date: Date) => {
+    const start = businessDayStart(date);
+    const end = businessDayStart(addDays(date, 1));
+    return absences.filter((absence) => new Date(absence.starts_at) < end && new Date(absence.ends_at) > start);
+  };
 
   const move = (direction: number) => {
     if (view === "jour") setAnchor((d) => addDays(d, direction));
@@ -295,10 +302,10 @@ export function RealPlanning() {
   };
 
   const heading = view === "jour"
-    ? anchor.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+    ? dateLabel(anchor, { weekday: "long", day: "numeric", month: "long", year: "numeric" })
     : view === "semaine"
-      ? `Semaine du ${range.start.toLocaleDateString("fr-FR", { day: "numeric", month: "short" })} au ${addDays(range.end, -1).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}`
-      : anchor.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+      ? `Semaine du ${new Intl.DateTimeFormat("fr-FR", { timeZone: BUSINESS_TIME_ZONE, day: "numeric", month: "short" }).format(range.start)} au ${new Intl.DateTimeFormat("fr-FR", { timeZone: BUSINESS_TIME_ZONE, day: "numeric", month: "short", year: "numeric" }).format(new Date(range.end.getTime() - 1000))}`
+      : dateLabel(anchor, { month: "long", year: "numeric" });
 
   const renderItem = (item: Intervention) => {
     const directory = directoryQuery.data;
@@ -314,7 +321,7 @@ export function RealPlanning() {
 
   const dayList = (date: Date) => {
     const key = toDateKey(date);
-    return items.filter((item) => toDateKey(new Date(item.planned_start)) === key);
+    return items.filter((item) => formatBusinessDateTimeLocal(new Date(item.planned_start)).date === key);
   };
 
   const days = view === "jour" ? [anchor] : view === "semaine" ? Array.from({ length: 7 }, (_, i) => addDays(range.start, i)) : endOfMonthGrid(anchor);
@@ -326,7 +333,7 @@ export function RealPlanning() {
     </div>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <Tabs value={view} onValueChange={(v) => setView(v as typeof view)}><TabsList><TabsTrigger value="jour">Jour</TabsTrigger><TabsTrigger value="semaine">Semaine</TabsTrigger><TabsTrigger value="mois">Mois</TabsTrigger></TabsList></Tabs>
-      <div className="flex items-center gap-2"><Button variant="outline" size="icon" aria-label="Période précédente" onClick={() => move(-1)}><ChevronLeft className="h-4 w-4" /></Button><Button variant="outline" onClick={() => setAnchor(new Date())}>Aujourd'hui</Button><Button variant="outline" size="icon" aria-label="Période suivante" onClick={() => move(1)}><ChevronRight className="h-4 w-4" /></Button></div>
+      <div className="flex items-center gap-2"><Button variant="outline" size="icon" aria-label="Période précédente" onClick={() => move(-1)}><ChevronLeft className="h-4 w-4" /></Button><Button variant="outline" onClick={() => setAnchor(calendarDate(new Date()))}>Aujourd'hui</Button><Button variant="outline" size="icon" aria-label="Période suivante" onClick={() => move(1)}><ChevronRight className="h-4 w-4" /></Button></div>
     </div>
     <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold capitalize text-navy">{heading}</h2>
       <div className="flex flex-wrap items-center gap-2">
@@ -355,7 +362,7 @@ export function RealPlanning() {
         {technicianFilter !== "tous" && !directoryQuery.data?.technicians.has(technicianFilter) && <Card><CardContent className="p-6 text-center text-sm text-muted-foreground">Ce technicien n'est plus actif ou n'est pas disponible.</CardContent></Card>}
       </div>
       : view === "mois" ? <Card className="overflow-hidden p-0"><div className="grid grid-cols-7">{["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"].map((d) => <div key={d} className="border-b p-2 text-center text-xs font-semibold text-muted-foreground">{d}</div>)}{days.map((date) => <div key={toDateKey(date)} className={`min-h-24 border-b border-r p-1.5 ${date.getMonth() !== anchor.getMonth() ? "bg-muted/40" : ""}`}><button className="mb-1 text-xs font-semibold hover:text-primary" onClick={() => { setAnchor(date); setView("jour"); }}>{date.getDate()}</button><div className="space-y-1">{absencesForDay(date).slice(0,2).map((absence) => <div key={absence.id} className="truncate rounded bg-amber-100 px-1 py-0.5 text-[10px] text-amber-900">Abs. · {displayTech(directoryQuery.data?.technicians.get(absence.technician_id))}</div>)}{dayList(date).slice(0,3).map((item) => <Link key={item.id} to="/app/interventions/$id" params={{id:item.id}} className="block truncate rounded bg-primary/10 px-1 py-0.5 text-[10px] text-primary">{timeLabel(item.planned_start)} · {item.title}</Link>)}{absencesForDay(date).length > 2 && <p className="text-[10px] text-muted-foreground">+{absencesForDay(date).length - 2} absences</p>}{dayList(date).length > 3 && <p className="text-[10px] text-muted-foreground">+{dayList(date).length - 3} autres</p>}</div></div>)}</div></Card>
-      : <div className={view === "jour" ? "grid gap-3" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7"}>{days.map((date) => <Card key={toDateKey(date)} className="min-h-36"><CardContent className="space-y-2 p-3"><div className="flex items-center justify-between"><p className="text-sm font-semibold capitalize">{date.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })}</p><span className="text-xs text-muted-foreground">{dayList(date).length}</span></div>{absencesForDay(date).map((absence) => <div key={absence.id} className="rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-950"><strong>{displayTech(directoryQuery.data?.technicians.get(absence.technician_id))} · {absenceLabels[absence.absence_type] ?? "Indisponibilité"}</strong><p>{timeLabel(absence.starts_at)}–{timeLabel(absence.ends_at)}</p></div>)}{dayList(date).map(renderItem)}{dayList(date).length === 0 && absencesForDay(date).length === 0 && <p className="py-4 text-center text-xs text-muted-foreground">Aucune intervention ni absence</p>}</CardContent></Card>)}</div>}
+      : <div className={view === "jour" ? "grid gap-3" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7"}>{days.map((date) => <Card key={toDateKey(date)} className="min-h-36"><CardContent className="space-y-2 p-3"><div className="flex items-center justify-between"><p className="text-sm font-semibold capitalize">{dateLabel(date, { weekday: "short", day: "numeric", month: "short" })}</p><span className="text-xs text-muted-foreground">{dayList(date).length}</span></div>{absencesForDay(date).map((absence) => <div key={absence.id} className="rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-950"><strong>{displayTech(directoryQuery.data?.technicians.get(absence.technician_id))} · {absenceLabels[absence.absence_type] ?? "Indisponibilité"}</strong><p>{timeLabel(absence.starts_at)}–{timeLabel(absence.ends_at)}</p></div>)}{dayList(date).map(renderItem)}{dayList(date).length === 0 && absencesForDay(date).length === 0 && <p className="py-4 text-center text-xs text-muted-foreground">Aucune intervention ni absence</p>}</CardContent></Card>)}</div>}
     <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">{Object.entries(statusLabels).map(([key, label]) => <span key={key} className="flex items-center gap-1"><span className={`h-2.5 w-2.5 rounded-sm ${statusStyles[key]?.split(" ")[0].replace("border-", "bg-") ?? "bg-slate-400"}`} />{label}</span>)}</div>
     <TechnicianWorkingHoursPanel technicians={directoryQuery.data ? [...directoryQuery.data.technicians.values()] : []} />\n    <TechnicianAbsencesPanel technicians={directoryQuery.data ? [...directoryQuery.data.technicians.values()] : []} />
   </div>;
