@@ -367,3 +367,44 @@ Le discours commercial est plus prudent et cohérent, mais la vitrine ne constit
 Fichiers modifiés :
 - `src/components/public-site.tsx`
 - `src/components/public-contact-page.tsx`
+
+
+## 20. Préparation de la mise en production de l'ERP — 7 décembre 2026
+
+### Décision de sécurité immédiate
+- Le dépôt contenait un accès de démonstration avec identifiants et mot de passe affichés sur l'écran de connexion.
+- Le traitement de cet accès et la reconnaissance d'une session de démonstration sont maintenant limités aux builds de développement via `import.meta.env.DEV`.
+- En build de production, les identifiants de démonstration ne sont plus affichés et une ancienne session stockée dans le navigateur ne peut plus ouvrir l'espace privé.
+- Cette mesure ne transforme pas les modules de maquette en modules métier réels ; elle empêche seulement l'accès de démonstration dans une version de production.
+
+Commits :
+- `3f4b481` — accès de démonstration affiché et accepté uniquement en développement.
+- `289d176` — session de démonstration refusée en build de production.
+
+### État technique vérifié dans le dépôt
+- Le client Supabase généré référence directement le projet `gfvsdjtnbupckfuxrozy` (`teko-test`). L'application publiée ne doit pas utiliser cette URL comme backend de production.
+- Le dépôt contient des collections de données fictives explicites : `mock-data.ts`, `mock-equipments.ts`, `mock-interventions.ts`, `mock-planning.ts`, `mock-contracts.ts`, `mock-documents.ts`, etc.
+- Le stockage navigateur `demo-store.ts` persiste des collections de démonstration en `localStorage). Il ne constitue pas un stockage métier partagé ni une base de production.
+- La connexion réelle Supabase et le contrôle de profil/rôles existent, mais aucun utilisateur de test réel n'était disponible pour exécuter un parcours E2E.
+- Le routeur distingue les parcours métier reliés à la base des pages encore non connectées. Les écrans non reliés sont bloqués pour les comptes réels au lieu d'accepter de fausses saisies.
+- Le module de factures connecté ne crée que des projets de facture non fiscaux ; l'émission définitive est désactivée.
+- Le formulaire public possède une fonction Edge sécurisée, mais son activation publique et son test de bout en bout sur un domaine réel restent à faire.
+- La configuration Supabase du dépôt cible encore `teko-test`. Aucun projet Supabase WANDA FROID de production n'a été identifié parmi les projets accessibles lors de l'audit.
+- Aucun fichier de configuration de déploiement frontend de production ni aucun workflow de déploiement automatique n'a été identifié à la racine du dépôt ; le workflow Actions actuellement observé est un workflow de validation (tests/build).
+
+### Bloquants de production
+1. **Environnement** : choisir ou créer un projet Supabase de production distinct de `teko-test`, puis configurer le frontend pour utiliser son URL et sa clé publishable par variables d'environnement. La clé `service_role` doit rester exclusivement dans les secrets serveur.
+2. **Schéma** : rejouer et vérifier l'ensemble des migrations dans l'ordre sur la base de production, puis exécuter les contrôles RLS, privilèges, index et advisors avant d'ouvrir l'accès.
+3. **Identités** : créer les vrais comptes Auth et attribuer les rôles réels. Les rôles ne doivent jamais être simulés dans le navigateur. Vérifier les accès multi-rôles, profils désactivés et séparation client/interne.
+4. **Données initiales** : définir les vrais clients, sites, équipements, employés/techniciens et référentiels. Ne pas importer les jeux fictifs de démonstration comme des données d'entreprise.
+5. **Modules** : terminer ou retirer du menu les écrans encore en maquette (notamment tableau de bord, certaines vues client et espaces secondaires) avant de les présenter comme disponibles. Vérifier chaque bouton et chaque action avec une écriture réelle, les droits associés et les erreurs réseau.
+6. **Documents** : conserver les factures en brouillon tant que l'adresse et la forme juridique, le régime/taux de TVA, les conditions de paiement, les mentions obligatoires et la numérotation ne sont pas validés. Les devis doivent aussi être revus sur leurs conditions commerciales.
+7. **Formulaire** : configurer les secrets Edge Function, les origines CORS exactes, la conservation/suppression des données, puis tester envoi public, réception interne, statut et droits.
+8. **Exploitation** : définir domaine, HTTPS, hébergement frontend, sauvegardes/restauration, surveillance, gestion des erreurs, procédure de support, politique de confidentialité finale et mentions légales complètes.
+9. **Recette** : tests unitaires et build, puis tests navigateur responsive, E2E par rôle, contrôle des pièces jointes, tests de sécurité/RLS, restauration de sauvegarde et recette métier avec données réelles.
+
+### Environnements Supabase accessibles
+À la date de l'audit, les projets visibles dans l'organisation connectée sont `Éducateur pro` (inactif), `Tcheq` et `teko-test`. Aucun projet explicitement identifié comme production WANDA FROID n'est disponible dans cette liste. Ne pas créer de projet payant ni appliquer de migration en production sans choix explicite de l'environnement et validation des coûts éventuels.
+
+### Conclusion
+Le dépôt est en état de développement avancé avec plusieurs parcours métier déjà connectés, mais il n'est pas prêt pour une ouverture complète en production. La première mesure de sécurité contre le mode démo est enregistrée. La suite nécessite un environnement Supabase de production distinct, la suppression/remplacement progressive de chaque module mocké, les comptes réels et une recette E2E complète. Aucun déploiement public ni aucune migration de production n'a été effectué.
