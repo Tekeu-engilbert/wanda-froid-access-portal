@@ -14,7 +14,7 @@ import type { Tables } from "@/integrations/supabase/types";
 type Intervention = Tables<"interventions">;
 type Technician = { id: string; prenom: string | null; nom: string | null };
 type TechnicianAbsence = Tables<"technician_absences">;
-const absenceLabels: Record<string, string> = { conge: "Congé", maladie: "Absence maladie", formation: "Formation", indisponibilite: "Indisponibilité" };
+const absenceLabels: Record<string, string> = { conge: "Congé", absence: "Absence", formation: "Formation", indisponibilite: "Indisponibilité" };
 
 const statusLabels: Record<string, string> = {
   planifiee: "Planifiée", confirmee: "Confirmée", en_route: "En route",
