@@ -123,7 +123,7 @@ function AppLayout() {
             ) : (
               <div role="status" className="flex flex-wrap items-center justify-center gap-2 border-b border-amber-300 bg-amber-50 px-3 py-2 text-center text-xs font-semibold text-amber-950 sm:text-sm">
                 <FlaskConical className="h-4 w-4" />
-                VERSION EN CONSTRUCTION — Les clients, interventions, devis, factures et plannings ne sont pas encore enregistrés dans une base métier partagée. N'y saisissez pas de données réelles.
+                VERSION EN CONSTRUCTION — Les interventions, rapports terrain, planning, devis, factures et contrats ne sont pas encore enregistrés dans une base métier partagée. Les référentiels Clients et Équipements sont désormais synchronisés.
               </div>
             )}
             <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-card px-3 sm:gap-3 sm:px-4">
@@ -192,7 +192,7 @@ function AppLayout() {
               ) : realFeatureUnavailable ? (
                 <div role="status" className="m-6 rounded-xl border border-amber-300 bg-amber-50 p-8 text-center text-amber-950">
                   <h1 className="text-xl font-bold">Fonctionnalité non connectée</h1>
-                  <p className="mx-auto mt-2 max-w-2xl text-sm">Cet écran contient encore des données et des actions de démonstration. Pour éviter toute fausse saisie, les interactions sont désactivées sur les comptes réels jusqu’à leur connexion à la base métier partagée.</p>
+                  <p className="mx-auto mt-2 max-w-2xl text-sm">Cet écran contient encore des données et des actions de démonstration. Pour éviter toute fausse saisie, ses interactions restent désactivées sur les comptes réels jusqu’à leur connexion à la base métier partagée.</p>
                   {(roles.includes("admin") || roles.includes("secretaire")) && <Button className="mt-4" onClick={() => void navigate({ to: "/app/$page", params: { page: "demandes" } })}>Ouvrir les demandes réellement reçues</Button>}
                 </div>
               ) : role === "client" && !clientPath ? (
