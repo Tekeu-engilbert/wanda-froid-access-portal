@@ -5,6 +5,8 @@ import { ChevronRight, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { filterClientRows } from "@/lib/client-filters";
+import { useRole } from "@/lib/role-context";
+import { canManageBusinessRecords } from "@/lib/role-access";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,6 +17,8 @@ type ClientType = "professionnel" | "particulier";
 const queryKey = ["business", "clients"] as const;
 
 export function RealClientsList() {
+  const { roles } = useRole();
+  const canManage = canManageBusinessRecords(roles);
   const queryClient = useQueryClient();
   const [query, setQuery] = useState("");
   const [type, setType] = useState("tous");
@@ -62,9 +66,9 @@ export function RealClientsList() {
     <div className="space-y-5">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
         <div><h1 className="truncate text-2xl font-bold text-navy sm:text-3xl">Clients</h1><p className="mt-1 text-sm text-muted-foreground">Référentiel partagé des particuliers et professionnels.</p></div>
-        <Button onClick={() => setShowForm((value) => !value)}><Plus className="h-4 w-4" /><span className="hidden sm:inline">{showForm ? "Fermer" : "Nouveau client"}</span><span className="sm:hidden">{showForm ? "Fermer" : "Nouveau"}</span></Button>
+        {canManage && <Button onClick={() => setShowForm((value) => !value)}><Plus className="h-4 w-4" /><span className="hidden sm:inline">{showForm ? "Fermer" : "Nouveau client"}</span><span className="sm:hidden">{showForm ? "Fermer" : "Nouveau"}</span></Button>}
       </div>
-      {showForm && <Card><CardContent className="p-5">
+      {canManage && showForm && <Card><CardContent className="p-5">
         <form className="grid gap-4 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); if (!form.display_name.trim() || !form.phone.trim()) { toast.error("Le nom du client et le téléphone sont obligatoires."); return; } if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) { toast.error("L'adresse e-mail n'est pas valide."); return; } createClient.mutate(); }}>
           <div className="space-y-2"><Label>Nom affiché *</Label><Input required maxLength={180} value={form.display_name} onChange={(event) => setForm({ ...form, display_name: event.target.value })} /></div>
           <div className="space-y-2"><Label>Type de client *</Label><Select value={form.client_type} onValueChange={(value) => setForm({ ...form, client_type: value as ClientType })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="professionnel">Professionnel</SelectItem><SelectItem value="particulier">Particulier</SelectItem></SelectContent></Select></div>
