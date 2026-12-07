@@ -30,6 +30,7 @@ Périmètre audité : interfaces réelles Clients, Sites, Équipements et Fluide
 | Liste équipements — Recherche | Filtrer par code, désignation, marque, modèle ou série | Fonctionnel |
 | Liste équipements — Réessayer | Relancer la requête en erreur | Fonctionnel |
 | Fiche équipement — Retour | Revenir à la liste | Fonctionnel |
+| Fiche équipement — Imprimer la fiche | Ouvrir la boîte d’impression du navigateur avec une fiche technique mise en page et l’historique des fluides | Fonctionnel ; QR code non inclus |
 | Fiche équipement — Modifier / Enregistrer | Modifier les caractéristiques et le statut ; rafraîchir fiche, liste et vues client | Fonctionnel |
 | Fiche équipement — Réessayer fiche | Relancer le chargement de la fiche | Fonctionnel |
 | Fiche équipement — Réessayer client/site | Relancer les recherches de libellés ; feedback ajouté | Corrigé |
@@ -44,7 +45,7 @@ Périmètre audité : interfaces réelles Clients, Sites, Équipements et Fluide
 - Modification et archivage/réactivation des fiches client et site : livrés dans les interfaces réelles ; à compléter par des tests E2E avec des comptes réels.
 - Modification de la fiche équipement : livrée ; l’état « retiré » sert à sortir un équipement du service sans suppression physique.
 - Correction d'une charge de fluide : livrée ; aucune suppression physique n'est proposée. Les corrections doivent rester réservées aux rôles autorisés par les politiques RLS.
-- QR code imprimable et téléchargement : non livré ; aucun bouton d'action ne doit prétendre générer un QR code réel.
+- QR code imprimable et téléchargement : non livré ; la fiche technique est imprimable depuis le navigateur, mais elle ne contient pas encore de QR code.
 - Parcours complet de connexion et contrôle des droits : non validé de bout en bout, car les comptes Auth de test et leurs associations client ne sont pas encore créés.
 - Les données de démonstration restent locales à la maquette et ne doivent pas être confondues avec les données Supabase réelles.
 - Le PRG/GWP est une valeur saisie par un utilisateur autorisé ; elle doit être vérifiée avec le référentiel réglementaire applicable.
@@ -59,7 +60,7 @@ Périmètre audité : interfaces réelles Clients, Sites, Équipements et Fluide
 
 ## Suite prioritaire
 
-1. Compléter les actions sur les charges de fluide (correction contrôlée et traçabilité), si le besoin métier le justifie.
-2. Générer un QR code réel à partir de l'identifiant d'équipement et une fiche imprimable.
+1. Ajouter une traçabilité métier explicite des corrections de charges (motif, auteur et horodatage) avant un usage réglementaire en production.
+2. Générer un QR code réel à partir de l'identifiant d'équipement et l'intégrer à la fiche imprimable.
 3. Créer les comptes de test (admin, secrétaire, technicien, employé, client) et tester les autorisations en situation réelle.
 4. Étendre le même audit action par action aux interventions, devis, factures, contrats, planning et portail client.
