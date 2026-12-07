@@ -110,7 +110,7 @@ export function RealClientDetail({ id }: { id: string }) {
       </div>
     </CardContent></Card>
     <div className="grid gap-5 lg:grid-cols-2">
-      <Card><CardHeader className="flex flex-row items-center justify-between space-y-0"><CardTitle>Sites du client</CardTitle><Button size="sm" onClick={() => setShowSiteForm((v) => !v)}><Plus className="mr-1 h-4 w-4" />Ajouter un site</Button></CardHeader><CardContent className="space-y-3">
+      <Card><CardHeader className="flex flex-row items-center justify-between space-y-0"><CardTitle>Sites du client</CardTitle><Button size="sm" disabled={client.status !== "actif"} title={client.status !== "actif" ? "Réactivez le client pour ajouter un site." : undefined} onClick={() => setShowSiteForm((v) => !v)}><Plus className="mr-1 h-4 w-4" />Ajouter un site</Button></CardHeader><CardContent className="space-y-3">
         {showSiteForm && <form className="grid gap-3 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); if (!site.name.trim() || !site.address.trim() || !site.city.trim()) { toast.error("Le nom, l'adresse et la ville du site sont obligatoires."); return; } createSite.mutate(); }}>
           <div className="space-y-1"><Label>Nom du site *</Label><Input required value={site.name} onChange={(e) => setSite({ ...site, name: e.target.value })} /></div>
           <div className="space-y-1"><Label>Adresse *</Label><Input required value={site.address} onChange={(e) => setSite({ ...site, address: e.target.value })} /></div>
