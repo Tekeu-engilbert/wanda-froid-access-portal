@@ -17,7 +17,7 @@
 - Le nom du contact client et ses observations sont des champs textuels, pas une signature électronique.
 
 ## Limites actuelles
-- Les photos ne sont pas téléversées : aucun bucket Storage n’est configuré dans le projet de test.
+- Les photos et documents peuvent être téléversés dans le bucket privé `intervention-attachments` ; formats autorisés : JPG, PNG, WebP et PDF, 8 Mo maximum par fichier.
 - Pas de signature tactile/électronique.
 - Pas de mouvement de stock automatique : les pièces utilisées restent déclaratives.
 - Pas de portail client pour consulter ou signer le rapport.
@@ -42,3 +42,16 @@
 - Les champs non disponibles restent explicitement indiqués comme non renseignés/non précisés ; aucune coordonnée n'est inventée.
 - Les quantités de fluide saisies dans le rapport acceptent uniquement des valeurs numériques positives ou nulles dans le contrôle du navigateur (validation serveur/RLS conservée en complément).
 - Les pièces jointes photo et la signature électronique ne sont toujours pas activées. Elles nécessitent un stockage privé et des règles d'accès dédiées avant activation.
+
+
+## Pièces jointes privées — 7 décembre 2026
+
+- Bucket Storage privé `intervention-attachments`, sans URL publique.
+- Formats acceptés : JPEG, PNG, WebP et PDF ; limite Storage de 8 Mo par fichier.
+- Chemin de stockage : `{report_id}/{uuid}.{extension}`, sans nom de client ni donnée personnelle dans le chemin.
+- Lecture réservée aux profils actifs autorisés à lire le rapport : admin, secrétariat, employé et technicien affecté.
+- Ajout et suppression réservés au technicien affecté, auteur du rapport, tant que le rapport reste en brouillon.
+- Aucune politique UPDATE ni accès anon ; pas d'écrasement de fichier. L'ouverture passe par une URL signée de courte durée.
+- Après soumission, le rapport et ses pièces jointes deviennent non modifiables par le technicien.
+- Les pièces jointes sont accessibles depuis la fiche d'intervention ; elles ne sont pas incorporées automatiquement au PDF/bon imprimé.
+- Le stockage est appliqué sur le projet de test `teko-test`. Les tests E2E nécessitent toujours des comptes réels actifs et une intervention affectée.
