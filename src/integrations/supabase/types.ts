@@ -698,7 +698,7 @@ export type Database = {
           intervention_id?: string | null
           issue_date?: string
           payment_terms?: string | null
-          reference: string
+          reference?: string
           sent_at?: string | null
           status?: string
           subject: string
