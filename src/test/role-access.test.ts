@@ -41,6 +41,8 @@ describe("role-based application access", () => {
     expect(isRealWorkflowEnabled("/app/interventions")).toBe(true);
     expect(isRealWorkflowEnabled("/app/interventions/123")).toBe(true);
     expect(isRealWorkflowEnabled("/app/planning")).toBe(true);
+    expect(isRealWorkflowEnabled("/app/documents/devis")).toBe(true);
+    expect(isRealWorkflowEnabled("/app/documents/devis/123")).toBe(true);
     expect(isRealWorkflowEnabled("/app/documents/facture")).toBe(false);
     expect(isRealWorkflowEnabled("/app/tableau-de-bord")).toBe(false);
   });
