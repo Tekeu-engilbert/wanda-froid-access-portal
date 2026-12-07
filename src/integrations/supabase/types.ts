@@ -335,7 +335,7 @@ export type Database = {
           follow_up: string | null
           id: string
           intervention_id: string
-          measurements: Json
+          measurements: NonNullable<Json>
           parts_used: string
           recommendations: string | null
           reference: string
@@ -350,6 +350,7 @@ export type Database = {
           visit_date: string
           work_done: string
         }
+        ComputedFields: never
         Insert: {
           arrival_time?: string | null
           client_comment?: string | null
@@ -361,10 +362,10 @@ export type Database = {
           follow_up?: string | null
           id?: string
           intervention_id: string
-          measurements?: Json
+          measurements?: NonNullable<Json>
           parts_used?: string
           recommendations?: string | null
-          reference?: string
+          reference: string
           refrigerant_added_kg?: number
           refrigerant_recovered_kg?: number
           reviewed_at?: string | null
@@ -387,7 +388,7 @@ export type Database = {
           follow_up?: string | null
           id?: string
           intervention_id?: string
-          measurements?: Json
+          measurements?: NonNullable<Json>
           parts_used?: string
           recommendations?: string | null
           reference?: string
@@ -598,6 +599,148 @@ export type Database = {
           urgency?: string
         }
         Relationships: []
+      }
+      quote_items: {
+        Row: {
+          created_at: string
+          description: string
+          discount_percent: number
+          id: string
+          item_type: string
+          line_tax_amount: number | null
+          line_total_ht: number | null
+          line_total_ttc: number | null
+          position: number
+          quantity: number
+          quote_id: string
+          tax_rate: number | null
+          unit: string
+          unit_price: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description: string
+          discount_percent?: number
+          id?: string
+          item_type?: string
+          line_tax_amount?: never
+          line_total_ht?: never
+          line_total_ttc?: never
+          position?: number
+          quantity?: number
+          quote_id: string
+          tax_rate?: number | null
+          unit?: string
+          unit_price?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          discount_percent?: number
+          id?: string
+          item_type?: string
+          line_tax_amount?: never
+          line_total_ht?: never
+          line_total_ttc?: never
+          position?: number
+          quantity?: number
+          quote_id?: string
+          tax_rate?: number | null
+          unit?: string
+          unit_price?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quote_items_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quotes: {
+        Row: {
+          client_id: string
+          created_at: string
+          created_by: string
+          currency: string
+          decided_at: string | null
+          delivery_terms: string | null
+          description: string | null
+          id: string
+          internal_notes: string | null
+          intervention_id: string | null
+          issue_date: string
+          payment_terms: string | null
+          reference: string
+          sent_at: string | null
+          status: string
+          subject: string
+          updated_at: string
+          valid_until: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          created_at?: string
+          created_by?: string
+          currency?: string
+          decided_at?: string | null
+          delivery_terms?: string | null
+          description?: string | null
+          id?: string
+          internal_notes?: string | null
+          intervention_id?: string | null
+          issue_date?: string
+          payment_terms?: string | null
+          reference: string
+          sent_at?: string | null
+          status?: string
+          subject: string
+          updated_at?: string
+          valid_until?: string | null
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          created_by?: string
+          currency?: string
+          decided_at?: string | null
+          delivery_terms?: string | null
+          description?: string | null
+          id?: string
+          internal_notes?: string | null
+          intervention_id?: string | null
+          issue_date?: string
+          payment_terms?: string | null
+          reference?: string
+          sent_at?: string | null
+          status?: string
+          subject?: string
+          updated_at?: string
+          valid_until?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotes_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotes_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: false
+            referencedRelation: "interventions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
