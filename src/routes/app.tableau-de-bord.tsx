@@ -19,15 +19,6 @@ type DashboardCounts = {
   quotes: number;
 };
 
-const emptyCounts: DashboardCounts = {
-  clients: 0,
-  equipments: 0,
-  interventions: 0,
-  plannedInterventions: 0,
-  contracts: 0,
-  quotes: 0,
-};
-
 function Dashboard() {
   const [counts, setCounts] = useState<DashboardCounts | null>(null);
   const [loading, setLoading] = useState(true);
