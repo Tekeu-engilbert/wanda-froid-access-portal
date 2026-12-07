@@ -341,3 +341,7 @@ Après l'audit, une première tranche de corrections a été commencée directem
 - Les workflows GitHub Actions des changements de connexion, routes, tests, migrations et documentation ont terminé avec succès sur les commits correspondants.
 
 **Limite persistante :** ces contrôles n'ont pas été éprouvés avec des comptes Auth réels. Le projet de test contient encore zéro utilisateur, zéro profil et zéro rôle. Le guide `docs/security-bootstrap.md` décrit la création manuelle du premier administrateur de test.
+
+
+### Avertissement ajouté dans l'espace privé
+Les comptes Supabase réels voient maintenant un bandeau indiquant que les modules clients, interventions, devis, factures et planning ne sont pas encore persistés dans une base métier partagée. Cela évite de confondre une connexion réelle avec un ERP déjà prêt. Le mode démo conserve son avertissement distinct.
