@@ -1,0 +1,25 @@
+# Phase 4 — Projets de factures
+
+## Périmètre livré
+- Table `invoices` et `invoice_items`, RLS activée et accès réservé aux comptes actifs admin/secrétaire.
+- Création transactionnelle via `create_invoice_draft_from_quote`, uniquement depuis un devis accepté comportant au moins une ligne.
+- Une seule facture projet par devis source (contrainte unique).
+- Copie atomique des lignes, quantités, unités, prix, remises et devise ; total HT calculé en base.
+- Référence `PROJET-AAAA-NNNNNN` explicitement interne, pas une numérotation fiscale.
+- Interface connectée : liste, échéance facultative, sélection du devis accepté, consultation, impression.
+- Le mode démo conserve un aperçu fictif séparé.
+
+## Garde-fous
+- Statut limité à `brouillon` par contrainte SQL.
+- Aucun bouton d'émission, d'envoi, de paiement ou de lettrage.
+- Aucun taux de TVA, taxe, pénalité ou délai légal présumé.
+- Aucune donnée bancaire ou identité légale fictive ajoutée au document.
+- Privilèges SQL limités : pas de mise à jour des factures et pas de modification des lignes après création via l'interface.
+- RLS activée sur les deux tables ; aucune permission anon.
+
+## Vérifications / limites
+- Vérification SQL des privilèges : lecture facture autorisée à authenticated, mise à jour facture refusée, exécution RPC autorisée.
+- Le flux réel nécessite des comptes Supabase admin/secrétaire actifs et des devis acceptés ; aucun compte de test n'était provisionné lors de l'intégration.
+- Les tests navigateur de bout en bout et la validation fiscale restent à faire.
+- Avant l'émission définitive, confirmer la raison sociale, forme juridique, adresse, identifiants d'entreprise, pays/juridiction, régime fiscal, mentions obligatoires, règles de numérotation et politique de paiement.
+- Le SQL est exécuté sur le projet de test `teko-test`. La migration versionnée dans le dépôt doit être réconciliée avec l'historique existant avant tout déploiement CLI automatique.
