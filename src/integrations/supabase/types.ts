@@ -413,6 +413,14 @@ export type Database = {
           },
         ]
       }
+      technician_working_hours: {
+        Row: { id: string; technician_id: string; weekday: number; is_working_day: boolean; starts_at: string | null; ends_at: string | null; break_starts_at: string | null; break_ends_at: string | null; created_at: string; updated_at: string }
+        Insert: { id?: string; technician_id: string; weekday: number; is_working_day?: boolean; starts_at?: string | null; ends_at?: string | null; break_starts_at?: string | null; break_ends_at?: string | null; created_at?: string; updated_at?: string }
+        Update: { id?: string; technician_id?: string; weekday?: number; is_working_day?: boolean; starts_at?: string | null; ends_at?: string | null; break_starts_at?: string | null; break_ends_at?: string | null; created_at?: string; updated_at?: string }
+        Relationships: [
+          { foreignKeyName: "technician_working_hours_technician_id_fkey"; columns: ["technician_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }
+        ]
+      }
       technician_absences: {
         Row: { id: string; technician_id: string; absence_type: string; starts_at: string; ends_at: string; note: string | null; created_by: string; created_at: string }
         Insert: { id?: string; technician_id: string; absence_type: string; starts_at: string; ends_at: string; note?: string | null; created_by?: string; created_at?: string }
