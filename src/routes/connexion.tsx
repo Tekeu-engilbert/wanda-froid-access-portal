@@ -37,7 +37,7 @@ function LoginPage() {
     setError("");
     setLoading(true);
     try {
-      if (email.trim().toLowerCase() === DEMO_EMAIL) {
+      if (import.meta.env.DEV && email.trim().toLowerCase() === DEMO_EMAIL) {
         if (!(await isDemoCredentials(email, password))) {
           setError("Mot de passe de démonstration incorrect. Utilisez les identifiants affichés ci-dessous.");
           return;
@@ -89,6 +89,7 @@ function LoginPage() {
   return (
     <AuthCard title="Se connecter">
       <form onSubmit={onSubmit} className="space-y-4">
+        {import.meta.env.DEV && (
         <div className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950">
           <p className="font-semibold">Accès de démonstration</p>
           <p className="mt-1">E-mail : <strong>{DEMO_EMAIL}</strong></p>
@@ -98,6 +99,7 @@ function LoginPage() {
             Remplir les identifiants de démonstration
           </Button>
         </div>
+        )}
         <div className="space-y-1.5">
           <Label htmlFor="email">Adresse e-mail</Label>
           <Input id="email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
