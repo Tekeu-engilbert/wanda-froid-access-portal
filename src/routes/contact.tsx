@@ -1,3 +1,3 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ContactPage, PublicLayout } from "@/components/public-site";
-export const Route = createFileRoute("/contact")({ head: () => ({meta:[{title:"Contact | WANDA FROID"},{name:"description",content:"Contactez WANDA FROID pour un projet, une demande de devis ou un dépannage."}]}), component: () => <PublicLayout><ContactPage /></PublicLayout> });
+export const Route = createFileRoute("/contact")({ head: () => ({meta:[{title:"Contact, devis et dépannage | WANDA FROID"},{name:"description",content:"Contactez WANDA FROID pour une demande de devis, une installation, un contrat de maintenance ou un dépannage en froid et climatisation."},{property:"og:title",content:"Contact, devis et dépannage | WANDA FROID"},{property:"og:description",content:"Décrivez votre projet ou votre panne à WANDA FROID."}]}), component: () => <PublicLayout><ContactPage /></PublicLayout> });
