@@ -28,6 +28,7 @@ Périmètre audité : interfaces réelles Clients, Sites, Équipements et Fluide
 | Liste équipements — Enregistrer | Créer l'équipement, rafraîchir la liste | Fonctionnel |
 | Liste équipements — Annuler | Fermer le formulaire | Fonctionnel |
 | Liste équipements — Recherche | Filtrer par code, désignation, marque, modèle ou série | Fonctionnel |
+| Liste équipements — Filtre d’état | Afficher tous les états, en service, à contrôler, hors service ou retirés | Fonctionnel |
 | Liste équipements — Réessayer | Relancer la requête en erreur | Fonctionnel |
 | Fiche équipement — Retour | Revenir à la liste | Fonctionnel |
 | Fiche équipement — Imprimer la fiche | Ouvrir la boîte d’impression du navigateur avec une fiche technique mise en page et l’historique des fluides | Fonctionnel ; QR code non inclus |
