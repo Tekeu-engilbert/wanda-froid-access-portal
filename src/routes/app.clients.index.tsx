@@ -1,6 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Plus, Search, ChevronRight } from "lucide-react";
 import { useState } from "react";
+import { useRole } from "@/lib/role-context";
+import { RealClientsList } from "@/components/real-clients-list";
 import { useDemoCollection } from "@/lib/demo-store";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -23,6 +25,11 @@ export const Route = createFileRoute("/app/clients/")({
 });
 
 function ClientsList() {
+  const { isDemo } = useRole();
+  return isDemo ? <DemoClientsList /> : <RealClientsList />;
+}
+
+function DemoClientsList() {
   const { q = "", type = "tous" } = Route.useSearch();
   const [clientList, setClientList] = useDemoCollection<Client>("wanda-froid:clients", seedClients);
   const [showForm, setShowForm] = useState(false);
