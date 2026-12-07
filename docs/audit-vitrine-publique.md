@@ -330,3 +330,40 @@ Cette passe est une inspection statique du code. Elle ne confirme pas le contras
 Fichiers modifiés :
 - `src/components/public-site.tsx`
 - `src/components/public-contact-page.tsx`
+
+
+## 19. Audit commercial — cohérence des promesses et conversion — 7 décembre 2026
+
+### Constats sur le contenu
+- Les deux publics sont bien distingués : professionnels (restauration, boulangeries, hôtellerie, commerces alimentaires, entreprises) et particuliers (climatisation et froid domestique).
+- Les prestations affichées couvrent le froid commercial, la climatisation, les chambres froides, l'entretien, le dépannage et le conseil. Le site rappelle que la prise en charge dépend du matériel, des compétences, des moyens et de la zone d'intervention.
+- Les textes ne donnent pas de prix, de délais garantis, de zone d'intervention précise ni de certifications non documentées.
+- Une formulation « intervenant qualifié » affirmait toutefois un niveau de qualification qui n'a pas été documenté dans les informations disponibles.
+- La formule « votre confort assuré » pouvait être comprise comme une promesse de résultat.
+- Le pied de page et les visuels génériques pouvaient laisser croire que les photographies représentaient des chantiers de l'entreprise.
+- Le formulaire utilisait le préfixe téléphonique « +237 », alors que les informations d'entreprise renseignent une société immatriculée en France. Le pays réel des clients et la zone d'intervention n'étant pas confirmés, imposer cet indicatif était injustifié.
+- Le parcours Contact reste incomplet du point de vue commercial : le formulaire est volontairement désactivé et les coordonnées publiques officielles ne sont pas renseignées. Les appels à l'action aboutissent donc à une page de préparation, pas à une demande effectivement transmise.
+
+### Correctifs enregistrés
+- [x] Remplacement de « Le froid maîtrisé, votre confort assuré » par une formulation descriptive qui ne garantit pas un résultat.
+- [x] Remplacement de « Des installations fiables pour votre activité » par une formulation centrée sur les domaines de service, sans promesse de fiabilité absolue.
+- [x] Suppression de l'affirmation non documentée « intervenant qualifié » dans la description du diagnostic.
+- [x] Remplacement de « Notre équipe » par « WANDA FROID » afin de ne pas affirmer un effectif non confirmé.
+- [x] Remplacement des CTA « Contacter WANDA FROID » par « Préparer ma demande » dans les appels à l'action concernés.
+- [x] Remplacement du placeholder téléphonique « +237 » par « Indicatif pays + numéro », sans présumer du pays d'intervention.
+- [x] Ajout dans le pied de page d'une mention générale précisant que les photographies sont illustratives et ne constituent pas des références de chantiers WANDA FROID.
+
+### Blocages commerciaux avant ouverture au public
+- [ ] Définir et confirmer la zone géographique réelle d'intervention, les villes/pays desservis et les éventuelles limites de déplacement.
+- [ ] Confirmer que chaque famille de prestations affichée correspond à une capacité réellement disponible (notamment chambres froides, froid domestique, ventilation et circuits frigorifiques).
+- [ ] Renseigner au moins un canal de contact officiel et testé (téléphone et/ou e-mail), avec indicatif cohérent avec la clientèle ciblée.
+- [ ] Finaliser la réception sécurisée du formulaire, la confidentialité et les durées de conservation avant activation.
+- [ ] Remplacer les visuels génériques par des photos autorisées de l'entreprise si disponibles ; conserver la mention illustrative tant que les images ne sont pas des références authentifiées.
+- [ ] Faire valider les textes métier par le responsable technique, en particulier les limites des opérations proposées et les qualifications nécessaires.
+
+### Décision
+Le discours commercial est plus prudent et cohérent, mais la vitrine ne constitue pas encore un canal de conversion opérationnel : sans coordonnées publiées et avec un formulaire désactivé, un visiteur ne peut pas transmettre sa demande. Ne pas annoncer le site comme prêt à recevoir des prospects avant résolution de ce blocage.
+
+Fichiers modifiés :
+- `src/components/public-site.tsx`
+- `src/components/public-contact-page.tsx`
