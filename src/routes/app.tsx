@@ -16,7 +16,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { roleLabels } from "@/lib/menus";
 import { RoleContext } from "@/lib/role-context";
-import { appPageFromPath, canAccessAppPage, defaultRoleFor, landingPathFor } from "@/lib/role-access";
+import { appPageFromPath, canAccessAppPage, defaultRoleFor, isRealWorkflowEnabled, landingPathFor } from "@/lib/role-access";
 import type { Role } from "@/lib/menus";
 
 export const Route = createFileRoute("/app")({
@@ -96,7 +96,7 @@ function AppLayout() {
   const routeAllowed = isDemo || canAccessAppPage(appPageFromPath(pathname), roles);
   // En compte réel, seule la boîte de réception des demandes publiques est
   // actuellement reliée à Supabase. Les autres écrans métier restent des maquettes.
-  const realFeatureUnavailable = !isDemo && pathname !== "/app/demandes";
+  const realFeatureUnavailable = !isDemo && !isRealWorkflowEnabled(pathname);
 
   useEffect(() => {
     if (role === "client" && !clientPath) void navigate({ to: "/app/$page", params: { page: "mon-tableau-de-bord" } });
