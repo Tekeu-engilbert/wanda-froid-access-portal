@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Plus } from "lucide-react";
+import { ArrowLeft, Plus, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
@@ -13,12 +13,28 @@ import { Label } from "@/components/ui/label";
 export function RealEquipmentDetail({ id }: { id: string }) {
   const qc = useQueryClient();
   const [showFluidForm, setShowFluidForm] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [editForm, setEditForm] = useState({ category: "", designation: "", brand: "", model: "", serial_number: "", capacity_kw: "", installation_date: "", status: "en_service", notes: "" });
   const [fluid, setFluid] = useState({ refrigerant_code: "", charge_kg: "", gwp: "", installed_at: "" });
   const equipmentQuery = useQuery({ queryKey: ["business", "equipments", id], queryFn: async () => { const { data, error } = await supabase.from("equipments").select("*").eq("id", id).maybeSingle(); if (error) throw error; if (!data) throw new Error("Équipement introuvable ou accès refusé."); return data; } });
   const fluidsQuery = useQuery({ queryKey: ["business", "equipment-fluids", id], enabled: !!equipmentQuery.data, queryFn: async () => { const { data, error } = await supabase.from("equipment_fluids").select("*").eq("equipment_id", id).order("created_at", { ascending: false }); if (error) throw error; return data; } });
   const equipment = equipmentQuery.data;
   const clientQuery = useQuery({ queryKey: ["business", "clients", equipment?.client_id], enabled: !!equipment?.client_id, queryFn: async () => { const { data, error } = await supabase.from("clients").select("id,display_name").eq("id", equipment!.client_id).maybeSingle(); if (error) throw error; return data; } });
   const siteQuery = useQuery({ queryKey: ["business", "sites", equipment?.site_id], enabled: !!equipment?.site_id, queryFn: async () => { const { data, error } = await supabase.from("client_sites").select("id,name,city").eq("id", equipment!.site_id!).maybeSingle(); if (error) throw error; return data; } });
+  const updateEquipment = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from("equipments").update({
+        category: editForm.category.trim(), designation: editForm.designation.trim(), brand: editForm.brand.trim() || null,
+        model: editForm.model.trim() || null, serial_number: editForm.serial_number.trim() || null,
+        capacity_kw: editForm.capacity_kw === "" ? null : Number(editForm.capacity_kw),
+        installation_date: editForm.installation_date || null, status: editForm.status as "en_service" | "a_controler" | "hors_service" | "retire",
+        notes: editForm.notes.trim() || null,
+      }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["business", "equipments", id] }); await qc.invalidateQueries({ queryKey: ["business", "equipments"] }); await qc.invalidateQueries({ queryKey: ["business", "equipments", "client", equipment?.client_id] }); setEditing(false); toast.success("Équipement mis à jour."); },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Impossible de modifier l'équipement."),
+  });
   const addFluid = useMutation({
     mutationFn: async () => { const { error } = await supabase.from("equipment_fluids").insert({ equipment_id: id, refrigerant_code: fluid.refrigerant_code.trim().toUpperCase(), charge_kg: Number(fluid.charge_kg), gwp: Number(fluid.gwp), installed_at: fluid.installed_at || null }); if (error) throw error; },
     onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["business", "equipment-fluids", id] }); setFluid({ refrigerant_code: "", charge_kg: "", gwp: "", installed_at: "" }); setShowFluidForm(false); toast.success("Charge de fluide enregistrée. L'équivalent CO₂ est calculé par la base."); },
@@ -30,7 +46,19 @@ export function RealEquipmentDetail({ id }: { id: string }) {
 
   return <div className="space-y-5">
     <Link to="/app/equipements" className="inline-flex items-center gap-1 text-sm text-primary hover:underline"><ArrowLeft className="h-4 w-4" />Retour aux équipements</Link>
-    <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold text-navy sm:text-3xl">{equipment.designation}</h1><Badge variant="secondary">{equipment.asset_code}</Badge><Badge variant={equipment.status === "en_service" ? "default" : "outline"}>{equipment.status.replaceAll("_", " ")}</Badge></div>
+    <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold text-navy sm:text-3xl">{equipment.designation}</h1><Badge variant="secondary">{equipment.asset_code}</Badge><Badge variant={equipment.status === "en_service" ? "default" : "outline"}>{equipment.status.replaceAll("_", " ")}</Badge><Button size="sm" variant="outline" className="ml-auto" onClick={() => { setEditForm({ category: equipment.category, designation: equipment.designation, brand: equipment.brand ?? "", model: equipment.model ?? "", serial_number: equipment.serial_number ?? "", capacity_kw: equipment.capacity_kw === null ? "" : String(equipment.capacity_kw), installation_date: equipment.installation_date ?? "", status: equipment.status, notes: equipment.notes ?? "" }); setEditing(true); }}><Pencil className="mr-1 h-4 w-4" />Modifier</Button></div>
+    {editing && <Card><CardHeader><CardTitle>Modifier l'équipement</CardTitle></CardHeader><CardContent><form className="grid gap-3 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); if (editForm.category.trim().length < 2 || editForm.designation.trim().length < 2 || (editForm.capacity_kw !== "" && (!Number.isFinite(Number(editForm.capacity_kw)) || Number(editForm.capacity_kw) < 0))) { toast.error("Vérifiez la catégorie, la désignation et la puissance."); return; } updateEquipment.mutate(); }}>
+      <div className="space-y-1"><Label>Catégorie *</Label><Input required value={editForm.category} onChange={(e) => setEditForm({ ...editForm, category: e.target.value })} /></div>
+      <div className="space-y-1"><Label>Désignation *</Label><Input required value={editForm.designation} onChange={(e) => setEditForm({ ...editForm, designation: e.target.value })} /></div>
+      <div className="space-y-1"><Label>Marque</Label><Input value={editForm.brand} onChange={(e) => setEditForm({ ...editForm, brand: e.target.value })} /></div>
+      <div className="space-y-1"><Label>Modèle</Label><Input value={editForm.model} onChange={(e) => setEditForm({ ...editForm, model: e.target.value })} /></div>
+      <div className="space-y-1"><Label>N° de série</Label><Input value={editForm.serial_number} onChange={(e) => setEditForm({ ...editForm, serial_number: e.target.value })} /></div>
+      <div className="space-y-1"><Label>Puissance (kW)</Label><Input type="number" min="0" step="0.01" value={editForm.capacity_kw} onChange={(e) => setEditForm({ ...editForm, capacity_kw: e.target.value })} /></div>
+      <div className="space-y-1"><Label>Date de mise en service</Label><Input type="date" value={editForm.installation_date} onChange={(e) => setEditForm({ ...editForm, installation_date: e.target.value })} /></div>
+      <div className="space-y-1"><Label>État</Label><select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={editForm.status} onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}><option value="en_service">En service</option><option value="a_controler">À contrôler</option><option value="hors_service">Hors service</option><option value="retire">Retiré</option></select></div>
+      <div className="space-y-1 sm:col-span-2"><Label>Notes</Label><Input value={editForm.notes} onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })} /></div>
+      <div className="flex gap-2 sm:col-span-2"><Button type="submit" disabled={updateEquipment.isPending}>{updateEquipment.isPending ? "Enregistrement…" : "Enregistrer"}</Button><Button type="button" variant="outline" disabled={updateEquipment.isPending} onClick={() => setEditing(false)}>Annuler</Button></div>
+    </form></CardContent></Card>}
     <div className="space-y-1 text-sm text-muted-foreground">
       <p><Link to="/app/clients/$id" params={{ id: equipment.client_id }} className="text-primary underline">{clientQuery.data?.display_name || "Fiche client"}</Link>{siteQuery.data ? ` · ${siteQuery.data.name}, ${siteQuery.data.city}` : equipment.site_id ? " · Site" : ""}</p>
       {clientQuery.isError && <div className="flex items-center gap-2 text-destructive"><span>Impossible de charger le nom du client.</span><Button size="sm" variant="outline" onClick={() => void clientQuery.refetch()}>Réessayer</Button></div>}
