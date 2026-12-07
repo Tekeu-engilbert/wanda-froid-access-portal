@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useRole } from "@/lib/role-context";
+import { RealInterventionDetail } from "@/components/real-intervention-detail";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Camera, Printer, Save, CheckCircle2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -30,6 +32,11 @@ function TextField({ label, value, onChange, placeholder = "", rows = 3 }: { lab
 
 function InterventionPage() {
   const { id } = Route.useLoaderData();
+  const { isDemo } = useRole();
+  return isDemo ? <DemoInterventionPage id={id} /> : <RealInterventionDetail id={id} />;
+}
+
+function DemoInterventionPage({ id }: { id: string }) {
   const [records, setRecords] = useDemoCollection<Intervention>("wanda-froid:interventions", seedInterventions);
   const [reports, setReports, reportsReady] = useDemoCollection<InterventionReport>("wanda-froid:intervention-reports", []);
   const [report, setReport] = useState<InterventionReport | null>(null);
