@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, MapPin, Plus } from "lucide-react";
+import { ArrowLeft, MapPin, Plus, Pencil, Archive, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +13,8 @@ import { Label } from "@/components/ui/label";
 export function RealClientDetail({ id }: { id: string }) {
   const qc = useQueryClient();
   const [showSiteForm, setShowSiteForm] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [editForm, setEditForm] = useState({ display_name: "", client_type: "professionnel", contact_name: "", phone: "", email: "", billing_address: "", billing_postal_code: "", billing_city: "" });
   const [site, setSite] = useState({ name: "", address: "", postal_code: "", city: "", contact_name: "", contact_phone: "" });
   const clientQuery = useQuery({
     queryKey: ["business", "clients", id],
@@ -28,6 +30,24 @@ export function RealClientDetail({ id }: { id: string }) {
     queryFn: async () => { const { data, error } = await supabase.from("equipments").select("*").eq("client_id", id).order("designation"); if (error) throw error; return data; },
     enabled: !!clientQuery.data,
   });
+  const updateClient = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from("clients").update({
+        display_name: editForm.display_name.trim(), client_type: editForm.client_type as "professionnel" | "particulier",
+        contact_name: editForm.contact_name.trim() || null, phone: editForm.phone.trim(), email: editForm.email.trim() || null,
+        billing_address: editForm.billing_address.trim() || null, billing_postal_code: editForm.billing_postal_code.trim() || null,
+        billing_city: editForm.billing_city.trim() || null,
+      }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["business", "clients", id] }); await qc.invalidateQueries({ queryKey: ["business", "clients"] }); setEditing(false); toast.success("Fiche client mise à jour."); },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Impossible de modifier le client."),
+  });
+  const toggleClientStatus = useMutation({
+    mutationFn: async () => { const { error } = await supabase.from("clients").update({ status: clientQuery.data?.status === "actif" ? "archive" : "actif" }).eq("id", id); if (error) throw error; },
+    onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["business", "clients", id] }); await qc.invalidateQueries({ queryKey: ["business", "clients"] }); toast.success("Statut du client mis à jour."); },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Impossible de modifier le statut."),
+  });
   const createSite = useMutation({
     mutationFn: async () => { const { data, error } = await supabase.from("client_sites").insert({ client_id: id, ...site }).select("*").single(); if (error) throw error; return data; },
     onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["business", "sites", id] }); setSite({ name: "", address: "", postal_code: "", city: "", contact_name: "", contact_phone: "" }); setShowSiteForm(false); toast.success("Site enregistré dans la fiche du client."); },
@@ -37,11 +57,23 @@ export function RealClientDetail({ id }: { id: string }) {
   if (clientQuery.isPending) return <p className="p-6 text-muted-foreground">Chargement de la fiche client…</p>;
   if (clientQuery.isError || !clientQuery.data) return <Card><CardContent className="space-y-3 p-8"><p className="font-semibold">Fiche client inaccessible</p><p className="text-sm text-muted-foreground">{clientQuery.error instanceof Error ? clientQuery.error.message : "Vérifiez vos droits ou réessayez."}</p><Button variant="outline" onClick={() => void clientQuery.refetch()}>Réessayer</Button></CardContent></Card>;
   const client = clientQuery.data;
+  const beginEdit = () => { setEditForm({ display_name: client.display_name, client_type: client.client_type, contact_name: client.contact_name ?? "", phone: client.phone, email: client.email ?? "", billing_address: client.billing_address ?? "", billing_postal_code: client.billing_postal_code ?? "", billing_city: client.billing_city ?? "" }); setEditing(true); };
 
   return <div className="space-y-5">
     <Link to="/app/clients" className="inline-flex items-center gap-1 text-sm text-primary hover:underline"><ArrowLeft className="h-4 w-4" /> Retour aux clients</Link>
     <Card><CardContent className="space-y-4 p-5">
-      <div className="flex flex-wrap items-center gap-2"><h1 className="mr-2 text-2xl font-bold text-navy sm:text-3xl">{client.display_name}</h1><Badge variant="secondary">{client.client_type === "professionnel" ? "Professionnel" : "Particulier"}</Badge><Badge variant={client.status === "actif" ? "default" : "outline"}>{client.status === "actif" ? "Actif" : "Archivé"}</Badge></div>
+      <div className="flex flex-wrap items-center gap-2"><h1 className="mr-2 text-2xl font-bold text-navy sm:text-3xl">{client.display_name}</h1><Badge variant="secondary">{client.client_type === "professionnel" ? "Professionnel" : "Particulier"}</Badge><Badge variant={client.status === "actif" ? "default" : "outline"}>{client.status === "actif" ? "Actif" : "Archivé"}</Badge><div className="ml-auto flex gap-2"><Button size="sm" variant="outline" onClick={beginEdit}><Pencil className="mr-1 h-4 w-4" />Modifier</Button><Button size="sm" variant="outline" disabled={toggleClientStatus.isPending} onClick={() => { const next = client.status === "actif" ? "archiver" : "réactiver"; if (window.confirm(`Confirmer : ${next} ce client ?`)) toggleClientStatus.mutate(); }}>{client.status === "actif" ? <Archive className="mr-1 h-4 w-4" /> : <RotateCcw className="mr-1 h-4 w-4" />}{client.status === "actif" ? "Archiver" : "Réactiver"}</Button></div></div>
+      {editing && <form className="grid gap-3 border-t pt-4 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); if (editForm.display_name.trim().length < 2 || editForm.phone.trim().length < 3) { toast.error("Le nom et le téléphone doivent être renseignés."); return; } updateClient.mutate(); }}>
+        <div className="space-y-1"><Label>Nom affiché *</Label><Input required maxLength={180} value={editForm.display_name} onChange={(e) => setEditForm({ ...editForm, display_name: e.target.value })} /></div>
+        <div className="space-y-1"><Label>Type</Label><select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={editForm.client_type} onChange={(e) => setEditForm({ ...editForm, client_type: e.target.value })}><option value="professionnel">Professionnel</option><option value="particulier">Particulier</option></select></div>
+        <div className="space-y-1"><Label>Contact</Label><Input value={editForm.contact_name} onChange={(e) => setEditForm({ ...editForm, contact_name: e.target.value })} /></div>
+        <div className="space-y-1"><Label>Téléphone *</Label><Input required value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} /></div>
+        <div className="space-y-1"><Label>E-mail</Label><Input type="email" value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} /></div>
+        <div className="space-y-1"><Label>Adresse de facturation</Label><Input value={editForm.billing_address} onChange={(e) => setEditForm({ ...editForm, billing_address: e.target.value })} /></div>
+        <div className="space-y-1"><Label>Code postal</Label><Input value={editForm.billing_postal_code} onChange={(e) => setEditForm({ ...editForm, billing_postal_code: e.target.value })} /></div>
+        <div className="space-y-1"><Label>Ville</Label><Input value={editForm.billing_city} onChange={(e) => setEditForm({ ...editForm, billing_city: e.target.value })} /></div>
+        <div className="flex gap-2 sm:col-span-2"><Button type="submit" disabled={updateClient.isPending}>{updateClient.isPending ? "Enregistrement…" : "Enregistrer les modifications"}</Button><Button type="button" variant="outline" disabled={updateClient.isPending} onClick={() => setEditing(false)}>Annuler</Button></div>
+      </form>}
       <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
         <p><span className="text-muted-foreground">Contact :</span> {client.contact_name || "Non renseigné"}</p>
         <p><span className="text-muted-foreground">Téléphone :</span> <a href={`tel:${client.phone}`} className="underline">{client.phone}</a></p>
