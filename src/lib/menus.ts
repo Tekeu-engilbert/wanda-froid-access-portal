@@ -52,7 +52,7 @@ export const pages: Record<string, PageDef> = {
 };
 
 export const menus: Record<Role, string[]> = {
-  admin: ["tableau-de-bord", "clients", "equipements", "planning", "interventions", "contrats", "devis", "factures", "rentabilite", "utilisateurs", "parametres"],
+  admin: ["tableau-de-bord", "clients", "equipements", "planning", "interventions", "contrats", "devis", "factures", "demandes", "rentabilite", "utilisateurs", "parametres"],
   technicien: ["ma-journee", "interventions", "equipements", "mon-profil"],
   secretaire: ["tableau-de-bord", "clients", "equipements", "planning", "demandes", "devis", "factures", "envois"],
   employe: ["clients", "equipements", "planning"],
