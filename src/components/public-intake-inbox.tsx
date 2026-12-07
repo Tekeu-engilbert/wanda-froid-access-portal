@@ -64,19 +64,21 @@ export function PublicIntakeInbox() {
   const loadRequests = useCallback(async () => {
     setLoading(true);
     setLoadError(false);
-    const { data, error } = await supabase
-      .from("public_intake_requests")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(100);
+    try {
+      const { data, error } = await supabase
+        .from("public_intake_requests")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(100);
 
-    if (error) {
+      if (error) throw error;
+      setRequests((data ?? []) as IntakeRequest[]);
+    } catch {
       setRequests([]);
       setLoadError(true);
-    } else {
-      setRequests((data ?? []) as IntakeRequest[]);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -102,20 +104,25 @@ export function PublicIntakeInbox() {
 
   async function updateStatus(id: string, status: IntakeStatus) {
     setUpdatingId(id);
-    const { data, error } = await supabase
-      .from("public_intake_requests")
-      .update({ status })
-      .eq("id", id)
-      .select("id")
-      .maybeSingle();
+    try {
+      const { data, error } = await supabase
+        .from("public_intake_requests")
+        .update({ status })
+        .eq("id", id)
+        .select("id")
+        .maybeSingle();
 
-    if (error || !data) {
-      toast.error("Modification refusée. Vérifiez vos droits ou réessayez.");
-    } else {
+      if (error || !data) {
+        toast.error("Modification refusée. Vérifiez vos droits ou réessayez.");
+        return;
+      }
       setRequests((current) => current.map((request) => request.id === id ? { ...request, status } : request));
       toast.success("Statut de la demande mis à jour.");
+    } catch {
+      toast.error("Impossible de joindre le serveur. Le statut n'a pas été modifié.");
+    } finally {
+      setUpdatingId(null);
     }
-    setUpdatingId(null);
   }
 
   return (
