@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      profiles: {
+        Row: { id: string; prenom: string | null; nom: string | null; telephone: string | null; actif: boolean; created_at: string }
+        Insert: { id: string; prenom?: string | null; nom?: string | null; telephone?: string | null; actif?: boolean; created_at?: string }
+        Update: { prenom?: string | null; nom?: string | null; telephone?: string | null; actif?: boolean }
+        Relationships: []
+      }
+      user_roles: {
+        Row: { user_id: string; role: Database["public"]["Enums"]["app_role"]; created_at: string }
+        Insert: { user_id: string; role: Database["public"]["Enums"]["app_role"]; created_at?: string }
+        Update: { role?: Database["public"]["Enums"]["app_role"] }
+        Relationships: []
+      }
+      audit_log: {
+        Row: { id: number; actor_id: string | null; action: string; table_name: string; record_id: string | null; details: Json; created_at: string }
+        Insert: { id?: never; actor_id?: string | null; action: string; table_name: string; record_id?: string | null; details?: Json; created_at?: string }
+        Update: { actor_id?: string | null; action?: string; table_name?: string; record_id?: string | null; details?: Json; created_at?: string }
+        Relationships: []
+      }
       public_intake_requests: {
         Row: {
           id: string
@@ -57,10 +75,12 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: { Args: { _user_id: string; _role: Database["public"]["Enums"]["app_role"] }; Returns: boolean }
+      is_profile_active: { Args: { _user_id?: string }; Returns: boolean }
+      consume_public_intake_rate_limit: { Args: { _ip_hash: string }; Returns: boolean }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "technicien" | "secretaire" | "employe" | "client"
     }
     CompositeTypes: {
       [_ in never]: never
