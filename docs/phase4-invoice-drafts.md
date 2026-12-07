@@ -21,5 +21,6 @@
 - Vérification SQL des privilèges : lecture facture autorisée à authenticated, mise à jour facture refusée, exécution RPC autorisée.
 - Le flux réel nécessite des comptes Supabase admin/secrétaire actifs et des devis acceptés ; aucun compte de test n'était provisionné lors de l'intégration.
 - Les tests navigateur de bout en bout et la validation fiscale restent à faire.
-- Avant l'émission définitive, confirmer la raison sociale, forme juridique, adresse, identifiants d'entreprise, pays/juridiction, régime fiscal, mentions obligatoires, règles de numérotation et politique de paiement.
+- Identité fournie par le dirigeant : WANDA FROID, France, NAF 43.22B, SIREN 130953920, SIRET 13095392000019, TVA FR35130953920. Ces identifiants sont enregistrés comme données déclarées, non vérifiées par consultation du registre.
+- Avant l'émission définitive, compléter l'adresse du siège, la forme juridique, le capital social si applicable, le régime et les taux de TVA selon les opérations, les conditions d'escompte, les pénalités de retard et les modalités de paiement.
 - Le SQL est exécuté sur le projet de test `teko-test`. La migration versionnée dans le dépôt doit être réconciliée avec l'historique existant avant tout déploiement CLI automatique.
