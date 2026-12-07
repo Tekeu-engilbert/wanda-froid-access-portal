@@ -307,3 +307,26 @@ Fichier modifié : `src/components/public-site.tsx`. Les pages restent signalée
 Le contrôle statique des destinations internes n'a pas révélé de route manquante parmi les liens analysés. Le pied de page a été renforcé pour la navigation clavier et le logo est maintenant cliquable. La recette visuelle et fonctionnelle sur navigateur reste à effectuer ; aucune validation de déploiement ou de production n'est revendiquée.
 
 Fichier modifié : `src/components/public-site.tsx`.
+
+
+## 18. Contrôle complémentaire accessibilité des liens et commandes — 7 décembre 2026
+
+### Défauts corrigés dans le code
+- [x] Ajout d'un focus clavier visible sur le logo de l'en-tête, avec un libellé accessible « WANDA FROID — accueil ».
+- [x] Ajout d'un focus clavier visible sur les liens Mentions légales et Confidentialité du pied de page.
+- [x] Ajout d'un focus clavier visible sur le lien d'accès à l'espace client depuis la page Contact.
+- [x] Ajout d'un focus clavier visible sur le bouton d'envoi du formulaire, sans modifier son état de désactivation ni ses conditions d'activation.
+
+### Contrôles statiques des médias
+- [x] Les images de fond des héros sont marquées décoratives (`alt=""`) : le titre et le texte du héros portent le contenu.
+- [x] Les images de cartes métier disposent d'un texte alternatif descriptif dans les données de la galerie.
+- [x] Les images de la galerie sont accompagnées d'une mention explicite indiquant qu'il s'agit d'illustrations métier et non de réalisations confirmées.
+- [ ] Vérifier sur préproduction le chargement effectif des images distantes, leurs droits d'utilisation, leur pertinence visuelle et leur comportement en réseau lent.
+- [ ] Prévoir des images locales optimisées et une solution de remplacement si une source distante devient indisponible.
+
+### Limites de validation
+Cette passe est une inspection statique du code. Elle ne confirme pas le contraste calculé, l'ordre de tabulation sur navigateur, le chargement réel des images, les performances, ni le rendu tactile. Le formulaire reste désactivé tant que les conditions techniques et juridiques ne sont pas validées.
+
+Fichiers modifiés :
+- `src/components/public-site.tsx`
+- `src/components/public-contact-page.tsx`
