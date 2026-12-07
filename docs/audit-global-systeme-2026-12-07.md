@@ -297,3 +297,36 @@ Le projet dispose d'une base visuelle et fonctionnelle utile pour poursuivre le 
 La règle à appliquer à chaque prochaine livraison : une fonctionnalité ne sera déclarée « terminée » que si elle est persistée côté serveur, autorisée côté serveur, testée avec au moins deux rôles et deux clients distincts, vérifiée sur son parcours complet, et documentée. Une interface seule ou un message de succès local ne vaut pas validation métier.
 
 Aucune donnée fictive ne doit être présentée comme une opération réelle, aucun document de démonstration ne doit être émis, et aucune activation publique ne doit être annoncée avant un test réel de bout en bout.
+
+
+## 12. Suite de l'audit — première tranche de remédiation sécurité
+
+Après l'audit, une première tranche de corrections a été commencée directement sur `main` et sur le projet Supabase de test `teko-test`.
+
+### Changements livrés dans le dépôt
+- Ajout de `src/lib/role-access.ts` pour centraliser la correspondance entre les routes privées et les rôles autorisés.
+- Le parent de l'espace privé vérifie désormais l'identité Supabase, l'existence d'un profil actif et les rôles réellement attribués dans `user_roles`.
+- Les routes sont contrôlées à chaque navigation dans l'interface, y compris lorsque la route parent reste montée.
+- Le sélecteur « Voir en tant que » est conservé en mode démonstration ; un compte réel ne peut choisir que parmi ses rôles attribués.
+- La page de connexion vérifie le profil actif et les rôles avant de laisser entrer le compte ; elle explique le refus lorsqu'un compte n'a pas de rôle.
+- Ajout de tests unitaires couvrant la résolution des routes, les permissions, les rôles multiples et les pages d'accueil.
+- Ajout de `docs/security-bootstrap.md` expliquant comment créer le premier administrateur dans le projet de test sans exposer de mot de passe.
+- Ajout des migrations de durcissement, de déplacement des fonctions privilégiées dans le schéma `private`, de nettoyage des anciennes fonctions publiques et d'isolation de la table de limitation de débit.
+
+### Changements appliqués au projet Supabase de test
+- Les fonctions de triggers sont désormais dans `private`, sans exécution directe pour les rôles API.
+- Les fonctions internes `private.has_role` et `private.is_profile_active` sont appelables par `authenticated` uniquement et contrôlent le profil actif ; les wrappers publics sont `SECURITY INVOKER`.
+- Les politiques RLS des profils, rôles, journal d'audit et demandes publiques utilisent les helpers privés.
+- La table `public_intake_rate_limits` a été déplacée dans `private.public_intake_rate_limits`.
+- Les politiques UPDATE des profils ont été regroupées.
+- Le contrôle de sécurité Supabase ne signale plus d'alerte de sécurité de niveau warning ou critical. Il reste des informations de performance (index encore non utilisés dans une base sans activité) et un contrôle informatif sur la table privée de limitation sans politique RLS — attendu, car aucun rôle API n'a de droit sur cette table.
+
+### Vérifications et limites
+- La CI GitHub a réussi pour les corrections de routage et les tests de rôles sur la révision `c5dca35f0e35993dee6f4a96da0ce5e2c0b96758`, et pour la suite de tests ajoutée sur `08349031870e538eaf7f6d31cf96066d401005ef`.
+- Le contrôle Supabase confirme les permissions SQL et les politiques attendues après migration.
+- Les derniers commits ajoutent ensuite le déplacement de la table de limitation, la vérification des rôles à la connexion et le guide de création du premier administrateur ; leur CI est en cours au moment de cette note.
+- Le projet de test contient toujours zéro utilisateur Auth, zéro profil et zéro rôle. Il n'a donc pas été possible de valider une connexion réelle ni les parcours de plusieurs rôles.
+- Le sélecteur de rôle est un filtre d'affichage parmi les rôles attribués ; les données métier ne sont pas encore raccordées à une base ERP, et les futures tables devront avoir leurs propres politiques RLS.
+- L'historique distant des migrations n'enregistre pas le socle initial `20261206100000_security_foundation.sql`, alors que ses objets sont présents. Ce décalage doit être réconcilié avant un déploiement sur un environnement neuf ; ne pas réappliquer aveuglément ce socle sur la base de test existante.
+
+**État de cette tranche :** socle d'accès renforcé dans le code et la base de test ; pas encore validé sur de vrais comptes, et pas encore prêt pour la production.
