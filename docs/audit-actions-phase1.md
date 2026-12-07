@@ -34,6 +34,7 @@ Périmètre audité : interfaces réelles Clients, Sites, Équipements et Fluide
 | Fiche équipement — Réessayer client/site | Relancer les recherches de libellés ; feedback ajouté | Corrigé |
 | Fiche équipement — Ajouter une charge | Ouvrir/fermer le formulaire | Fonctionnel |
 | Fiche équipement — Enregistrer la charge | Insérer la charge ; CO₂e calculé en base ; rafraîchir l'historique | Fonctionnel |
+| Fiche équipement — Corriger une charge | Modifier fluide, masse, PRG et date ; recalcul CO₂e en base ; actualiser l'historique | Fonctionnel |
 | Fiche équipement — Annuler la charge | Fermer le formulaire ; désactivé pendant l'enregistrement | Fonctionnel |
 | Fluides — Réessayer | Relancer la requête en erreur | Fonctionnel |
 
@@ -41,7 +42,7 @@ Périmètre audité : interfaces réelles Clients, Sites, Équipements et Fluide
 
 - Modification et archivage/réactivation des fiches client et site : livrés dans les interfaces réelles ; à compléter par des tests E2E avec des comptes réels.
 - Modification de la fiche équipement : livrée ; l’état « retiré » sert à sortir un équipement du service sans suppression physique.
-- Modification ou correction d'une charge de fluide : non livrée.
+- Correction d'une charge de fluide : livrée ; aucune suppression physique n'est proposée. Les corrections doivent rester réservées aux rôles autorisés par les politiques RLS.
 - QR code imprimable et téléchargement : non livré ; aucun bouton d'action ne doit prétendre générer un QR code réel.
 - Parcours complet de connexion et contrôle des droits : non validé de bout en bout, car les comptes Auth de test et leurs associations client ne sont pas encore créés.
 - Les données de démonstration restent locales à la maquette et ne doivent pas être confondues avec les données Supabase réelles.
