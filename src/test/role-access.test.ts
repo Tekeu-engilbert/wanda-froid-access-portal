@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appPageFromPath, canAccessAppPage, defaultRoleFor, landingPathFor } from "@/lib/role-access";
+import { appPageFromPath, canAccessAppPage, defaultRoleFor, isRealWorkflowEnabled, landingPathFor } from "@/lib/role-access";
 
 describe("role-based application access", () => {
   it("maps nested operational routes to their canonical permission", () => {
@@ -21,6 +21,14 @@ describe("role-based application access", () => {
     expect(canAccessAppPage("factures", ["technicien", "secretaire"])).toBe(true);
     expect(canAccessAppPage("rentabilite", ["technicien", "secretaire"])).toBe(false);
     expect(defaultRoleFor(["technicien", "secretaire"])).toBe("secretaire");
+  });
+
+  it("exposes only the genuinely connected workflow to real accounts", () => {
+    expect(isRealWorkflowEnabled("/app/demandes")).toBe(true);
+    expect(isRealWorkflowEnabled("/app/demandes/")).toBe(true);
+    expect(isRealWorkflowEnabled("/app/clients")).toBe(false);
+    expect(isRealWorkflowEnabled("/app/documents/facture")).toBe(false);
+    expect(isRealWorkflowEnabled("/app/tableau-de-bord")).toBe(false);
   });
 
   it("sends each role to its own first permitted workspace", () => {
