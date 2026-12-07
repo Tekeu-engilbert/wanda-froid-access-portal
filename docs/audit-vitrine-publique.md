@@ -140,3 +140,22 @@ Le correctif est enregistré dans `src/components/public-site.tsx`. La validatio
 - [ ] Vérifier le contraste réel et l'apparence des deux variantes sur navigateur, ordinateur et mobile.
 
 Fichier modifié : `src/components/public-site.tsx`.
+## 10. Page Services — audit et amélioration
+
+Constats sur le code existant :
+- Les six domaines de services sont présentés avec une description, mais les cartes de synthèse ne proposaient pas de passage direct vers la demande de contact.
+- Les prestations détaillées, les questions fréquentes, les parcours professionnels/particuliers et les limites de disponibilité sont déjà présents.
+- Les textes évitent de promettre des délais, tarifs ou zones non confirmés ; conserver cette prudence.
+- Les visuels de la page sont des illustrations génériques et ne doivent pas être présentés comme des chantiers WANDA FROID.
+
+Correctif enregistré :
+- [x] Ajout d'un lien « Demander une étude » sur chacune des six cartes de service, dirigé vers la page Contact.
+- [x] Style de focus clavier visible sur ces liens.
+
+À tester :
+- [ ] Vérifier les six liens sur ordinateur et mobile.
+- [ ] Vérifier la bonne réception du formulaire Contact avant activation publique.
+- [ ] Remplacer progressivement les illustrations génériques par des photos autorisées de réalisations réelles, sans les attribuer à WANDA FROID avant confirmation.
+- [ ] Faire valider les intitulés et le périmètre technique réel des prestations par l'entreprise.
+
+Fichier modifié : `src/components/public-site.tsx`.
