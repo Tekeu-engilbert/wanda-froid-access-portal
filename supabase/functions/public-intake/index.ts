@@ -68,6 +68,30 @@ Deno.serve(async (request) => {
     return response(503, { error: "Le formulaire n'est pas encore disponible." }, origin);
   }
 
+  const forwardedFor = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const clientIp = request.headers.get("cf-connecting-ip") ?? forwardedFor ?? request.headers.get("x-real-ip");
+  if (!clientIp) {
+    return response(503, { error: "Le service est momentanément indisponible." }, origin);
+  }
+  const ipHash = await sha256(`${rateLimitSalt}:${clientIp}`);
+
+  const supabase = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  const { data: allowed, error: rateLimitError } = await supabase.rpc(
+    "consume_public_intake_rate_limit",
+    { _ip_hash: ipHash },
+  );
+
+  if (rateLimitError) {
+    console.error("Public intake rate limit check failed:", rateLimitError.message);
+    return response(503, { error: "Le service est momentanément indisponible." }, origin);
+  }
+  if (allowed !== true) {
+    return response(429, { error: "Trop de demandes. Réessayez ultérieurement." }, origin);
+  }
+
   let body: Record<string, unknown>;
   try {
     const rawBody = await request.text();
@@ -112,30 +136,6 @@ Deno.serve(async (request) => {
 
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return response(400, { error: "Adresse e-mail invalide." }, origin);
-  }
-
-  const forwardedFor = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const clientIp = request.headers.get("cf-connecting-ip") ?? forwardedFor ?? request.headers.get("x-real-ip");
-  if (!clientIp) {
-    return response(503, { error: "Le service est momentanément indisponible." }, origin);
-  }
-  const ipHash = await sha256(`${rateLimitSalt}:${clientIp}`);
-
-  const supabase = createClient(supabaseUrl, serviceRoleKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-
-  const { data: allowed, error: rateLimitError } = await supabase.rpc(
-    "consume_public_intake_rate_limit",
-    { _ip_hash: ipHash },
-  );
-
-  if (rateLimitError) {
-    console.error("Public intake rate limit check failed:", rateLimitError.message);
-    return response(503, { error: "Le service est momentanément indisponible." }, origin);
-  }
-  if (allowed !== true) {
-    return response(429, { error: "Trop de demandes. Réessayez ultérieurement." }, origin);
   }
 
   const { error: insertError } = await supabase.from("public_intake_requests").insert({
