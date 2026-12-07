@@ -330,3 +330,14 @@ Après l'audit, une première tranche de corrections a été commencée directem
 - L'historique distant des migrations n'enregistre pas le socle initial `20261206100000_security_foundation.sql`, alors que ses objets sont présents. Ce décalage doit être réconcilié avant un déploiement sur un environnement neuf ; ne pas réappliquer aveuglément ce socle sur la base de test existante.
 
 **État de cette tranche :** socle d'accès renforcé dans le code et la base de test ; pas encore validé sur de vrais comptes, et pas encore prêt pour la production.
+
+
+### Compléments livrés après cette première note
+- La connexion vérifie désormais immédiatement le profil actif et la présence d'au moins un rôle ; un compte sans rôle reçoit un message explicite et sa session est fermée.
+- Un contrôle réactif masque les routes privées non autorisées à chaque navigation, même lorsque le parent React reste monté.
+- Une migration protège le dernier administrateur actif : suppression de son rôle, désactivation de son profil ou suppression du compte sont bloquées lorsqu'elles laisseraient l'organisation sans administrateur actif. Le contrôle utilise un verrou transactionnel pour sérialiser ces changements.
+- La table de limitation de débit a été déplacée dans le schéma `private`, et les politiques UPDATE des profils ont été fusionnées.
+- Les contrôles Supabase ne signalent plus d'alerte de sécurité de niveau warning ou critical. Les informations restantes sont des index non encore utilisés dans une base sans activité et l'absence volontaire de politique sur la table privée de limitation.
+- Les workflows GitHub Actions des changements de connexion, routes, tests, migrations et documentation ont terminé avec succès sur les commits correspondants.
+
+**Limite persistante :** ces contrôles n'ont pas été éprouvés avec des comptes Auth réels. Le projet de test contient encore zéro utilisateur, zéro profil et zéro rôle. Le guide `docs/security-bootstrap.md` décrit la création manuelle du premier administrateur de test.
