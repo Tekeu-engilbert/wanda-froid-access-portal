@@ -1,4 +1,6 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useRole } from "@/lib/role-context";
+import { RealContractDetail } from "@/components/real-contracts-page";
 import { ArrowLeft } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -22,7 +24,7 @@ const stateClass: Record<VisitState, string> = {
   "en-retard": "border-destructive bg-destructive text-destructive-foreground",
 };
 
-function ContractPage() {
+function ContractPage() {\n  const { id } = Route.useLoaderData();\n  const { isDemo } = useRole();\n  return isDemo ? <DemoContractPage /> : <RealContractDetail contractId={id} />;\n}\n\nfunction DemoContractPage() {
   const { id } = Route.useLoaderData();
   const [items] = useDemoCollection<Contract>("wanda-froid:contracts", contracts);
   const [equipmentItems] = useDemoCollection<Equipment>("wanda-froid:equipments", seedEquipments);
