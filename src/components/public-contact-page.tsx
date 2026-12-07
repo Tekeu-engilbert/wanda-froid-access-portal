@@ -104,7 +104,7 @@ export function PublicContactPage() {
             <div className="flex gap-4 rounded-2xl bg-[#F2F7FA] p-5"><Clock3 className="shrink-0 text-[#159FCB]" size={24}/><div><h3 className="font-bold text-[#0B1F36]">Panne urgente</h3><p className="mt-1 text-sm leading-6 text-slate-600">Signalez si la panne bloque votre activité ou votre confort.</p></div></div>
           </div>
           <img src="https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=1000&q=85" alt="Technicien préparant une intervention technique" loading="lazy" decoding="async" className="mt-8 h-56 w-full rounded-2xl object-cover"/>
-          <Link to="/connexion" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[#078DB8]">Déjà client ? Accéder à votre espace <ArrowRight size={16}/></Link>
+          <Link to="/connexion" className="mt-6 inline-flex items-center gap-2 rounded-sm text-sm font-bold text-[#078DB8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB] focus-visible:ring-offset-2">Déjà client ? Accéder à votre espace <ArrowRight size={16}/></Link>
         </aside>
 
         <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/50 sm:p-9">
@@ -225,7 +225,7 @@ export function PublicContactPage() {
                 <label>Ne pas remplir ce champ<input tabIndex={-1} autoComplete="off" value={values.website} onChange={(e) => set("website", e.target.value)}/></label>
               </div>
 
-              <button type="submit" disabled={!enabled || !values.consent || sending} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#159FCB] px-6 py-4 text-sm font-bold text-white shadow-lg shadow-cyan-950/15 transition hover:bg-[#087FA8] disabled:cursor-not-allowed disabled:opacity-50">
+              <button type="submit" disabled={!enabled || !values.consent || sending} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#159FCB] px-6 py-4 text-sm font-bold text-white shadow-lg shadow-cyan-950/15 transition hover:bg-[#087FA8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B1F36] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
                 {sending ? "Envoi en cours…" : enabled ? "Envoyer ma demande" : "Envoi bientôt disponible"} <Send size={16}/>
               </button>
             </fieldset>
