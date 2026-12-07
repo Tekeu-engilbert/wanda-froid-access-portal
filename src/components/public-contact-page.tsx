@@ -69,7 +69,7 @@ export function PublicContactPage() {
     setValues(initialValues);
   }
 
-  const locked = !enabled || sending;
+  const locked = sending;
   return (
     <section className="bg-white px-5 py-16 sm:px-8">
       <div className="mx-auto grid max-w-7xl items-start gap-10 lg:grid-cols-[.8fr_1.2fr]">
@@ -154,7 +154,7 @@ export function PublicContactPage() {
                 <label>Ne pas remplir ce champ<input tabIndex={-1} autoComplete="off" value={values.website} onChange={(e) => set("website", e.target.value)}/></label>
               </div>
 
-              <button type="submit" disabled={!values.consent || sending} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#159FCB] px-6 py-4 text-sm font-bold text-white shadow-lg shadow-cyan-950/15 transition hover:bg-[#087FA8] disabled:cursor-not-allowed disabled:opacity-50">
+              <button type="submit" disabled={!enabled || !values.consent || sending} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#159FCB] px-6 py-4 text-sm font-bold text-white shadow-lg shadow-cyan-950/15 transition hover:bg-[#087FA8] disabled:cursor-not-allowed disabled:opacity-50">
                 {sending ? "Envoi en cours…" : enabled ? "Envoyer ma demande" : "Envoi bientôt disponible"} <Send size={16}/>
               </button>
             </fieldset>
