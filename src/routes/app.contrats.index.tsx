@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { useRole } from "@/lib/role-context";
+import { RealContractsList } from "@/components/real-contracts-page";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -22,7 +24,7 @@ export const Route = createFileRoute("/app/contrats/")({
 
 
 
-function ContractsList() {
+function ContractsList() {\n  const { isDemo } = useRole();\n  return isDemo ? <DemoContractsList /> : <RealContractsList />;\n}\n\nfunction DemoContractsList() {
   const [items,setItems]=useDemoCollection<Contract>("wanda-froid:contracts", contracts);
   const [clientItems] = useDemoCollection<Client>("wanda-froid:clients", seedClients);
   const [equipmentItems] = useDemoCollection<import("@/lib/mock-equipments").Equipment>("wanda-froid:equipments", equipments);
