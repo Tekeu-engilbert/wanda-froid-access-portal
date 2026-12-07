@@ -24,7 +24,13 @@ const stateClass: Record<VisitState, string> = {
   "en-retard": "border-destructive bg-destructive text-destructive-foreground",
 };
 
-function ContractPage() {\n  const { id } = Route.useLoaderData();\n  const { isDemo } = useRole();\n  return isDemo ? <DemoContractPage /> : <RealContractDetail contractId={id} />;\n}\n\nfunction DemoContractPage() {
+function ContractPage() {
+  const { id } = Route.useLoaderData();
+  const { isDemo } = useRole();
+  return isDemo ? <DemoContractPage /> : <RealContractDetail contractId={id} />;
+}
+
+function DemoContractPage() {
   const { id } = Route.useLoaderData();
   const [items] = useDemoCollection<Contract>("wanda-froid:contracts", contracts);
   const [equipmentItems] = useDemoCollection<Equipment>("wanda-froid:equipments", seedEquipments);
