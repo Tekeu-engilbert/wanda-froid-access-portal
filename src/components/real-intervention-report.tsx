@@ -144,7 +144,7 @@ export function RealInterventionReport({ intervention }: { intervention: Interve
   const readOnly = !canEditDraft;
   const input = (label: string, key: keyof typeof form, type = "text") => (
     <label className="block space-y-1 text-sm"><span className="font-medium">{label}</span>
-      <input className={fieldClass} type={type} value={form[key] as string} readOnly={readOnly} onChange={(e) => updateField(key, e.target.value as never)} />
+      <input className={fieldClass} type={type} min={type === "number" ? "0" : undefined} step={type === "number" ? "0.001" : undefined} inputMode={type === "number" ? "decimal" : undefined} value={form[key] as string} readOnly={readOnly} onChange={(e) => updateField(key, e.target.value as never)} />
     </label>
   );
   return <Card>
@@ -154,6 +154,8 @@ export function RealInterventionReport({ intervention }: { intervention: Interve
           <div><h1 className="text-xl font-bold text-navy">{company.name}</h1><p className="text-xs text-muted-foreground">SIREN : {company.siren} · SIRET : {company.siret}</p><p className="text-xs text-muted-foreground">TVA : {company.vatNumber} · NAF : {company.activityCode}</p></div>
           <div className="text-right"><h2 className="font-bold">BON D’INTERVENTION</h2><p className="text-sm">{intervention.reference}</p><p className="text-xs text-muted-foreground">Édité le {new Date().toLocaleDateString("fr-FR")}</p></div>
         </div>
+        <p className="mt-3 text-sm font-semibold">{intervention.title}</p>
+        <p className="text-xs text-muted-foreground">Créneau prévu : {new Date(intervention.planned_start).toLocaleString("fr-FR")} – {new Date(intervention.planned_end).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</p>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
         <div className="flex items-center gap-2"><FileText className="h-5 w-5 text-primary" /><h2 className="font-semibold text-navy">Rapport terrain / bon d’intervention</h2></div>
