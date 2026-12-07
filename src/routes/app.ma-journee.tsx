@@ -92,7 +92,7 @@ function MyDay() {
   const clients = new Map((clientsQuery.data ?? []).map((item) => [item.id, item.display_name]));
   const sites = new Map((sitesQuery.data ?? []).map((item) => [item.id, item]));
   const rows = interventionsQuery.data ?? [];
-  const isLoading = userQuery.isPending || interventionsQuery.isPending || clientsQuery.isPending || sitesQuery.isPending || absencesQuery.isPending;
+  const isLoading = userQuery.isPending || interventionsQuery.isPending || (clientIds.length > 0 && clientsQuery.isPending) || (siteIds.length > 0 && sitesQuery.isPending) || absencesQuery.isPending;
   const isError = userQuery.isError || interventionsQuery.isError || clientsQuery.isError || sitesQuery.isError || absencesQuery.isError;
 
   return (
