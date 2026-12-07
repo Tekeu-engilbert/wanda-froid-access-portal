@@ -44,6 +44,20 @@ Ne jamais préfixer ces secrets par `VITE_` et ne jamais les placer dans le dép
 - Le CORS n'est pas une authentification : les protections serveur et les privilèges SQL restent indispensables.
 - La fonction n'est pas déployée par ce commit et la migration n'est pas appliquée à la base distante. La page Contact reste donc volontairement non connectée.
 
+## État du déploiement de test — 7 décembre 2026
+
+Le projet Supabase associé à `supabase/config.toml` est actuellement `teko-test` (`gfvsdjtnbupckfuxrozy`), et non un environnement de production confirmé.
+
+- Les deux migrations `public_intake` et `public_intake_staff_access` ont été appliquées sur ce projet de test.
+- La fonction Edge `public-intake` est déployée et active en version 2, avec `verify_jwt = false` ; elle effectue ses propres contrôles côté serveur.
+- Contrôles SQL vérifiés : RLS activé sur les deux tables ; aucun privilège direct de lecture/écriture pour `anon` ; aucun accès direct à la table de limitation ; les comptes authentifiés ne peuvent modifier que la colonne `status`, sous réserve de la politique RLS admin/secrétaire.
+- Le secret `PUBLIC_SITE_ORIGINS` et le sel `PUBLIC_INTAKE_RATE_LIMIT_SALT` ne sont pas configurés/vérifiables depuis les outils disponibles. La présence du secret serveur `SUPABASE_SERVICE_ROLE_KEY` n'a pas pu être vérifiée par un gestionnaire de secrets dans cette session.
+- Le frontend n'a pas été redéployé avec `VITE_PUBLIC_INTAKE_ENABLED=true`. Le formulaire demeure donc désactivé.
+- Aucun test de bout en bout avec une origine publique réelle et une insertion réelle n'a encore été effectué.
+- Aucun projet Supabase de production ni aucun déploiement frontend de production n'a été modifié.
+
+Avant l'ouverture publique, configurer les trois secrets côté Supabase, renseigner les origines exactes du domaine réel, définir et valider la durée de conservation et la procédure de suppression/anonymisation, tester l'envoi et la réception dans l'inbox, puis activer la variable de build frontend et redéployer le site.
+
 ## Parcours ERP à réaliser ensuite
 
 Le secrétariat devra disposer d'une vue protégée pour qualifier les demandes, contacter le prospect puis convertir manuellement une demande en client, devis ou intervention. Les politiques RLS de cette future interface devront limiter l'accès aux rôles autorisés et être testées sur des comptes distincts.
