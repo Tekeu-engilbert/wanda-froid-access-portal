@@ -18,7 +18,7 @@ Périmètre audité : interfaces réelles Clients, Sites, Équipements et Fluide
 | Fiche client — Retour | Revenir à la liste | Fonctionnel |
 | Fiche client — Modifier / Enregistrer | Modifier les coordonnées et informations de facturation, puis rafraîchir la fiche et la liste | Fonctionnel |
 | Fiche client — Archiver / Réactiver | Confirmation, mise à jour du statut, rafraîchissement des vues | Fonctionnel |
-| Fiche client — Ajouter un site | Ouvrir/fermer le formulaire | Fonctionnel |
+| Fiche client — Ajouter un site | Ouvrir/fermer le formulaire ; action désactivée si le client est archivé | Fonctionnel |
 | Fiche client — Enregistrer le site | Créer le site lié au client, rafraîchir la liste | Fonctionnel |
 | Site — Modifier / Enregistrer | Modifier coordonnées, contact, consignes d’accès et site de facturation ; écriture limitée au site du client | Fonctionnel |
 | Site — Archiver / Réactiver | Confirmation, mise à jour du statut, rafraîchissement des sites | Fonctionnel |
