@@ -122,3 +122,14 @@ Cet audit est une revue du code et de la capture, pas une recette navigateur en 
 - Formulaire public : désactivé volontairement.
 
 **Décision :** poursuivre les améliorations de navigation et de présentation, mais ne pas annoncer la vitrine comme prête à recevoir le public tant que les blocages P0 et la recette finale ne sont pas levés.
+## 9. Correctifs engagés après l'audit
+
+Date de mise à jour : 7 décembre 2026
+
+- [x] Ajout d'un état actif sur les liens desktop et mobile, avec l'attribut accessible `aria-current="page"`.
+- [x] Ajout d'un indicateur de focus clavier visible sur les liens desktop.
+- [x] Déplacement du passage au menu desktop de `lg` (1024 px) à `xl` (1280 px), afin d'éviter de comprimer huit liens, le logo et le bouton d'action sur les largeurs intermédiaires. Le menu compact reste disponible en dessous de ce seuil.
+- [ ] Vérifier visuellement les largeurs 1024, 1100, 1280 et 1440 px dans un navigateur réel.
+- [ ] Vérifier le focus clavier et le menu mobile sur appareils réels.
+
+Le correctif est enregistré dans `src/components/public-site.tsx`. La validation par les contrôles CI du commit doit être suivie séparément ; elle ne remplace pas les tests visuels sur navigateur.
