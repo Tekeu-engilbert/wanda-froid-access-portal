@@ -5,7 +5,7 @@ import { ArrowLeft, MapPin, Plus, Pencil, Archive, RotateCcw } from "lucide-reac
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useRole } from "@/lib/role-context";
-import { canManageBusinessRecords } from "@/lib/role-access";
+import { canManageCustomerRecords } from "@/lib/role-access";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 
 export function RealClientDetail({ id }: { id: string }) {
   const { roles } = useRole();
-  const canManage = canManageBusinessRecords(roles);
+  const canManage = canManageCustomerRecords(roles);
   const qc = useQueryClient();
   const [showSiteForm, setShowSiteForm] = useState(false);
   const [editing, setEditing] = useState(false);
