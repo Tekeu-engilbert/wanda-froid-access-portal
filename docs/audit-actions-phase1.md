@@ -13,6 +13,7 @@ Périmètre audité : interfaces réelles Clients, Sites, Équipements et Fluide
 | Liste clients — Enregistrer | Valider les champs, créer le client dans Supabase, rafraîchir la liste | Fonctionnel |
 | Liste clients — Annuler | Fermer le formulaire sans envoyer de requête | Fonctionnel |
 | Liste clients — Recherche et filtre | Filtrer localement les résultats chargés | Fonctionnel |
+| Liste clients — Filtre de statut | Afficher les clients actifs, archivés ou tous les statuts | Fonctionnel |
 | Liste clients — Réessayer | Relancer la requête en erreur | Fonctionnel |
 | Fiche client — Retour | Revenir à la liste | Fonctionnel |
 | Fiche client — Modifier / Enregistrer | Modifier les coordonnées et informations de facturation, puis rafraîchir la fiche et la liste | Fonctionnel |
