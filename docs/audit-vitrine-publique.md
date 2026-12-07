@@ -159,3 +159,18 @@ Correctif enregistré :
 - [ ] Faire valider les intitulés et le périmètre technique réel des prestations par l'entreprise.
 
 Fichier modifié : `src/components/public-site.tsx`.
+## 11. Parcours Professionnels / Particuliers — amélioration
+
+Constat : les cartes de besoins propres à chaque public décrivaient les contextes (restaurants, boulangeries, hôtels, commerces, entreprises ; ou besoins résidentiels) mais ne proposaient pas de lien direct depuis chaque carte vers la prise de contact.
+
+Correctif :
+- [x] Ajout d'un lien « Parler de ce besoin » sur chacune des six cartes du parcours professionnel et des six cartes du parcours particulier.
+- [x] Liens dirigés vers Contact avec focus clavier visible.
+- [x] Conservation des formulations prudentes : les interventions, disponibilités et zones restent à confirmer après étude.
+
+À vérifier :
+- [ ] Tester les douze liens et le rendu responsive.
+- [ ] Faire confirmer par WANDA FROID le périmètre réel de chaque prestation et les catégories de clients effectivement desservies.
+- [ ] Tester le formulaire et son acheminement avant activation publique.
+
+Fichier modifié : `src/components/public-site.tsx`.
