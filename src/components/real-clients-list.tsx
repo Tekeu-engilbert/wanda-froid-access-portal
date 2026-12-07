@@ -17,6 +17,7 @@ export function RealClientsList() {
   const queryClient = useQueryClient();
   const [query, setQuery] = useState("");
   const [type, setType] = useState("tous");
+  const [status, setStatus] = useState("actif");
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ display_name: "", client_type: "professionnel" as ClientType, contact_name: "", phone: "", email: "", billing_address: "", billing_postal_code: "", billing_city: "" });
 
@@ -53,6 +54,7 @@ export function RealClientsList() {
 
   const rows = useMemo(() => (clientsQuery.data ?? []).filter((client) => {
     const matchesType = type === "tous" || client.client_type === type;
+    const matchesStatus = status === "tous" || client.status === status;
     const haystack = [client.display_name, client.legal_name, client.contact_name, client.phone, client.email, client.billing_city].filter(Boolean).join(" ").toLocaleLowerCase("fr-FR");
     return matchesType && (!query.trim() || haystack.includes(query.trim().toLocaleLowerCase("fr-FR")));
   }), [clientsQuery.data, query, type]);
@@ -78,7 +80,7 @@ export function RealClientsList() {
       </CardContent></Card>}
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1"><Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Rechercher par nom, contact, téléphone, ville…" aria-label="Rechercher un client" className="bg-card pl-8" /></div>
-        <Select value={type} onValueChange={setType}><SelectTrigger aria-label="Filtrer les clients par type" className="bg-card sm:w-52"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="tous">Tous les types</SelectItem><SelectItem value="professionnel">Professionnels</SelectItem><SelectItem value="particulier">Particuliers</SelectItem></SelectContent></Select>
+        <Select value={type} onValueChange={setType}><SelectTrigger aria-label="Filtrer les clients par type" className="bg-card sm:w-52"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="tous">Tous les types</SelectItem><SelectItem value="professionnel">Professionnels</SelectItem><SelectItem value="particulier">Particuliers</SelectItem></SelectContent></Select>\n        <Select value={status} onValueChange={setStatus}><SelectTrigger aria-label="Filtrer les clients par statut" className="bg-card sm:w-44"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="actif">Clients actifs</SelectItem><SelectItem value="archive">Clients archivés</SelectItem><SelectItem value="tous">Tous les statuts</SelectItem></SelectContent></Select>
       </div>
       {clientsQuery.isPending ? <Card><CardContent className="p-8 text-center text-muted-foreground">Chargement des clients…</CardContent></Card> :
        clientsQuery.isError ? <Card><CardContent className="space-y-3 p-8 text-center"><p className="font-semibold">Impossible de charger les clients.</p><p className="text-sm text-muted-foreground">{clientsQuery.error instanceof Error ? clientsQuery.error.message : "Vérifiez votre connexion et vos droits."}</p><Button variant="outline" onClick={() => void clientsQuery.refetch()}>Réessayer</Button></CardContent></Card> :
