@@ -86,7 +86,7 @@ begin
     end if;
   end if;
 
-  return coalesce(new, old);
+  if tg_op = 'DELETE' then return old; else return new; end if;
 end;
 $function$;
 
