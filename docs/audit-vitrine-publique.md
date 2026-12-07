@@ -212,3 +212,27 @@ Correctifs enregistrés :
 - [ ] Vérifier le parcours complet du formulaire Contact avant son activation publique ; celui-ci reste désactivé tant que les prérequis ne sont pas validés.
 
 Fichier modifié : `src/components/public-site.tsx`.
+
+## 14. Page À propos — présentation et crédibilité
+
+Constats :
+- La page expliquait la démarche de l'entreprise, mais sa présentation restait concentrée sur un texte introductif et trois principes.
+- Les parcours professionnels et particuliers n'étaient pas directement accessibles depuis cette page.
+- Les informations de crédibilité (références, certifications, garanties, équipe, ancienneté et zone de couverture) ne sont pas encore documentées ; elles ne doivent pas être inventées.
+
+Correctifs enregistrés :
+- [x] Refonte du bloc de présentation avec hiérarchie visuelle renforcée et appels à l'action vers Contact et Services.
+- [x] Ajout de deux cartes d'orientation vers les parcours Professionnels et Particuliers.
+- [x] Présentation de la prise en charge en quatre étapes : écoute, analyse du contexte, proposition, intervention et compte rendu.
+- [x] Ajout d'un bloc listant les informations utiles à préparer avant le premier échange, sans les rendre obligatoires.
+- [x] Ajout d'un accès direct au contact depuis le bloc de préparation.
+- [x] Conservation d'une note de transparence : aucune certification, référence, garantie, assurance, ancienneté, équipe ou zone géographique n'est annoncée sans justificatif.
+- [x] Mise en page responsive et styles de focus visibles sur les liens et boutons ajoutés.
+
+À vérifier :
+- [ ] Contrôler le rendu sur ordinateur et mobile, notamment le chevauchement visuel de l'encart superposé à la photo.
+- [ ] Faire valider la description de la méthode par l'entreprise.
+- [ ] Ajouter les éléments de preuve uniquement lorsque les documents et autorisations sont disponibles.
+- [ ] Tester les liens et le parcours Contact ; le formulaire public reste désactivé tant que ses prérequis ne sont pas validés.
+
+Fichier modifié : `src/components/public-site.tsx`.
