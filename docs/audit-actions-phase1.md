@@ -9,11 +9,11 @@ Périmètre audité : interfaces réelles Clients, Sites, Équipements et Fluide
 
 | Écran / action | Comportement attendu | État constaté |
 |---|---|---|
-| Liste clients — Nouveau client | Ouvrir/fermer le formulaire | Fonctionnel |
+| Liste clients — Nouveau client | Ouvrir/fermer le formulaire uniquement pour les rôles autorisés | Fonctionnel ; masqué pour les employés en lecture seule |
 | Liste clients — Enregistrer | Valider les champs, créer le client dans Supabase, rafraîchir la liste | Fonctionnel |
 | Liste clients — Annuler | Fermer le formulaire sans envoyer de requête | Fonctionnel |
 | Liste clients — Recherche et filtre | Filtrer localement les résultats chargés | Fonctionnel |
-| Liste clients — Filtre de statut | Afficher les clients actifs, archivés ou tous les statuts | Fonctionnel |
+| Liste clients — Filtre de statut | Afficher les clients actifs, archivés ou tous les statuts | Corrigé et couvert par tests unitaires |
 | Liste clients — Réessayer | Relancer la requête en erreur | Fonctionnel |
 | Fiche client — Retour | Revenir à la liste | Fonctionnel |
 | Fiche client — Modifier / Enregistrer | Modifier les coordonnées et informations de facturation, puis rafraîchir la fiche et la liste | Fonctionnel |
@@ -24,7 +24,7 @@ Périmètre audité : interfaces réelles Clients, Sites, Équipements et Fluide
 | Site — Archiver / Réactiver | Confirmation, mise à jour du statut, rafraîchissement des sites | Fonctionnel |
 | Fiche client — Annuler le site | Fermer le formulaire ; désactivé pendant l'enregistrement | Fonctionnel |
 | Fiche client — Réessayer sites/équipements | Relancer la requête concernée | Fonctionnel |
-| Liste équipements — Ajouter | Ouvrir/fermer le formulaire | Fonctionnel |
+| Liste équipements — Ajouter | Ouvrir/fermer le formulaire uniquement pour les rôles autorisés | Fonctionnel ; masqué pour les employés en lecture seule |
 | Liste équipements — Enregistrer | Créer l'équipement, rafraîchir la liste | Fonctionnel |
 | Liste équipements — Annuler | Fermer le formulaire | Fonctionnel |
 | Liste équipements — Recherche | Filtrer par code, désignation, marque, modèle ou série | Fonctionnel |
@@ -50,6 +50,13 @@ Périmètre audité : interfaces réelles Clients, Sites, Équipements et Fluide
 - Parcours complet de connexion et contrôle des droits : non validé de bout en bout, car les comptes Auth de test et leurs associations client ne sont pas encore créés.
 - Les données de démonstration restent locales à la maquette et ne doivent pas être confondues avec les données Supabase réelles.
 - Le PRG/GWP est une valeur saisie par un utilisateur autorisé ; elle doit être vérifiée avec le référentiel réglementaire applicable.
+
+## Autorisations d’interface
+
+- Les commandes d’écriture du référentiel sont affichées uniquement aux comptes possédant au moins un rôle `admin`, `secretaire` ou `technicien`, conformément aux politiques RLS.
+- Le rôle `employe` conserve la consultation des clients et équipements, sans commandes de création, modification, archivage ou correction de fluides.
+- Un compte multi-rôles obtient les commandes si l’un de ses rôles attribués autorise l’écriture ; le rôle d’affichage courant ne réduit pas les droits réels.
+- Les autorisations restent imposées par Supabase RLS : le masquage des boutons n’est qu’une cohérence d’interface.
 
 ## Contrôles techniques
 
