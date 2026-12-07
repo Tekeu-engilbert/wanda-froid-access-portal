@@ -40,7 +40,7 @@ Ne jamais préfixer ces secrets par `VITE_` et ne jamais les placer dans le dép
 - La clé service_role n'est utilisée que dans l'environnement serveur de la fonction.
 - Les demandes restent en statut « nouvelle ». Aucun e-mail, SMS ou ticket ERP n'est généré automatiquement.
 - La lecture interne et la mise à jour du seul statut sont réservées aux profils actifs portant le rôle `admin` ou `secretaire`. Aucun droit de création ou de suppression n'est accordé aux comptes internes par cette migration.
-- Définir et publier une durée de conservation des demandes avant ouverture du formulaire ; prévoir une procédure de suppression/anonymisation et un accès limité aux données personnelles. La table de limitation ne conserve qu'une empreinte IP salée, mais sa purge périodique doit également être organisée.
+- Définir et publier une durée de conservation des demandes avant ouverture du formulaire ; prévoir une procédure de suppression/anonymisation et un accès limité aux données personnelles. La table privée de limitation ne conserve qu'une empreinte IP salée, mais sa purge périodique doit également être organisée.
 - Le CORS n'est pas une authentification : les protections serveur et les privilèges SQL restent indispensables.
 - La fonction n'est pas déployée par ce commit et la migration n'est pas appliquée à la base distante. La page Contact reste donc volontairement non connectée.
 
@@ -57,6 +57,14 @@ Le projet Supabase associé à `supabase/config.toml` est actuellement `teko-tes
 - Aucun projet Supabase de production ni aucun déploiement frontend de production n'a été modifié.
 
 Avant l'ouverture publique, configurer les trois secrets côté Supabase, renseigner les origines exactes du domaine réel, définir et valider la durée de conservation et la procédure de suppression/anonymisation, tester l'envoi et la réception dans l'inbox, puis activer la variable de build frontend et redéployer le site.
+
+## Durcissement supplémentaire du socle d'accès
+
+Les migrations suivantes complètent la première version :
+- Les fonctions réservées aux triggers sont déplacées dans le schéma `private` et leurs droits d'exécution directs sont retirés.
+- Les helpers de rôle et de profil actif exécutés par les politiques RLS résident dans `private`. Les wrappers exposés dans `public` sont en `SECURITY INVOKER`.
+- La table de limitation de débit est déplacée dans `private`.
+- Les deux politiques UPDATE du profil sont regroupées en une seule politique.
 
 ## Parcours ERP à réaliser ensuite
 
