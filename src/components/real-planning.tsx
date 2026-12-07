@@ -70,7 +70,7 @@ function TechnicianWorkingHoursPanel({ technicians }: { technicians: Technician[
   const [dirty, setDirty] = useState(false);
   const hoursQuery = useQuery({
     queryKey: ["business", "technician-working-hours", technicianId],
-    enabled: Boolean(technicianId) && canManage,
+    enabled: Boolean(technicianId),
     queryFn: async () => {
       const { data, error } = await supabase.from("technician_working_hours").select("*")
         .eq("technician_id", technicianId).order("weekday");
@@ -123,7 +123,7 @@ function TechnicianWorkingHoursPanel({ technicians }: { technicians: Technician[
     },
     onError: (error: Error) => toast.error(error.message || "Impossible d'enregistrer les horaires."),
   });
-  if (!canManage) return null;\n  const updateRow = (weekday: number, patch: Partial<(typeof rows)[number]>) => {
+  const updateRow = (weekday: number, patch: Partial<(typeof rows)[number]>) => {
     setDirty(true);
     setRows((current) => current.map((row) => row.weekday === weekday ? { ...row, ...patch } : row));
   };
