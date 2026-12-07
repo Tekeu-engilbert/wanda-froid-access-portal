@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { RefreshCw, ShieldCheck, UserRound, UserX } from "lucide-react";
+import { Pencil, RefreshCw, Search, ShieldCheck, UserRound, UserX, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -18,6 +18,11 @@ type Profile = {
   telephone: string | null;
   actif: boolean;
   created_at: string;
+  email: string;
+  email_confirmed_at: string | null;
+  invited_at: string | null;
+  last_sign_in_at: string | null;
+  roles: Role[];
 };
 
 type UserRole = { user_id: string; role: Role };
@@ -40,6 +45,11 @@ export function AdminUsersPage() {
   const [loading, setLoading] = useState(true);
   const [busyKey, setBusyKey] = useState("");
   const [filter, setFilter] = useState("tous");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [editingProfileId, setEditingProfileId] = useState("");
+  const [editPrenom, setEditPrenom] = useState("");
+  const [editNom, setEditNom] = useState("");
+  const [editTelephone, setEditTelephone] = useState("");
   const [inviteEmail, setInviteEmail] = useState("");
   const [invitePrenom, setInvitePrenom] = useState("");
   const [inviteNom, setInviteNom] = useState("");
@@ -48,19 +58,19 @@ export function AdminUsersPage() {
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
-    const [{ data: authData, error: authError }, profileResult, roleResult] = await Promise.all([
+    const [{ data: authData, error: authError }, { data, error }] = await Promise.all([
       supabase.auth.getUser(),
-      supabase.from("profiles").select("id,prenom,nom,telephone,actif,created_at").order("created_at", { ascending: false }),
-      supabase.from("user_roles").select("user_id,role"),
+      supabase.functions.invoke("admin-user-management", { body: { action: "list-users" } }),
     ]);
-    if (authError || profileResult.error || roleResult.error) {
+    if (authError || error || data?.error) {
       setLoading(false);
-      toast.error("Impossible de charger les utilisateurs. Vérifiez vos droits administrateur et l'exposition Data API.");
+      toast.error(data?.error || "Impossible de charger les comptes. Vérifiez vos droits administrateur.");
       return;
     }
+    const users = (data?.users ?? []) as Profile[];
     setCurrentUserId(authData.user?.id ?? "");
-    setProfiles((profileResult.data ?? []) as Profile[]);
-    setUserRoles((roleResult.data ?? []) as UserRole[]);
+    setProfiles(users);
+    setUserRoles(users.flatMap((user) => user.roles.map((role) => ({ user_id: user.id, role }))));
     setLoading(false);
   }, []);
 
@@ -74,9 +84,12 @@ export function AdminUsersPage() {
 
   const activeAdminCount = profiles.filter((profile) => profile.actif && (rolesByUser.get(profile.id) ?? []).includes("admin")).length;
   const visibleProfiles = profiles.filter((profile) => {
-    if (filter === "actifs") return profile.actif;
-    if (filter === "inactifs") return !profile.actif;
-    return true;
+    if (filter === "actifs" && !profile.actif) return false;
+    if (filter === "inactifs" && profile.actif) return false;
+    const query = searchTerm.trim().toLocaleLowerCase();
+    if (!query) return true;
+    const haystack = [displayName(profile), profile.email, profile.telephone ?? "", ...(rolesByUser.get(profile.id) ?? [])].join(" ").toLocaleLowerCase();
+    return haystack.includes(query);
   });
 
   async function inviteUser() {
@@ -108,6 +121,33 @@ export function AdminUsersPage() {
       await loadUsers();
     } catch {
       toast.error("Le service d'invitation est momentanément indisponible.");
+    } finally {
+      setBusyKey("");
+    }
+  }
+
+  function startEditing(profile: Profile) {
+    setEditingProfileId(profile.id);
+    setEditPrenom(profile.prenom ?? "");
+    setEditNom(profile.nom ?? "");
+    setEditTelephone(profile.telephone ?? "");
+  }
+
+  async function saveProfile(profile: Profile) {
+    setBusyKey(`edit:${profile.id}`);
+    try {
+      const { data, error } = await supabase.functions.invoke("admin-user-management", {
+        body: { action: "update-profile", user_id: profile.id, prenom: editPrenom, nom: editNom, telephone: editTelephone },
+      });
+      if (error || data?.error) {
+        toast.error(data?.error || "Impossible d'enregistrer le profil.");
+        return;
+      }
+      toast.success(data?.message || "Profil mis à jour.");
+      setEditingProfileId("");
+      await loadUsers();
+    } catch {
+      toast.error("Le service de gestion des profils est indisponible.");
     } finally {
       setBusyKey("");
     }
@@ -225,8 +265,13 @@ export function AdminUsersPage() {
         <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">Administrateurs actifs</p><p className="mt-1 text-2xl font-bold text-navy">{loading ? "…" : activeAdminCount}</p></CardContent></Card>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm font-medium text-navy">Comptes et permissions</p>
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+          <div className="relative min-w-0 sm:w-72">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input aria-label="Rechercher un collaborateur" className="pl-9" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Nom, e-mail, téléphone ou rôle…" />
+          </div>
         <Select value={filter} onValueChange={setFilter}>
           <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -235,6 +280,7 @@ export function AdminUsersPage() {
             <SelectItem value="inactifs">Comptes désactivés</SelectItem>
           </SelectContent>
         </Select>
+        </div>
       </div>
 
       {loading ? (
@@ -257,13 +303,23 @@ export function AdminUsersPage() {
                         {isSelf && <Badge variant="outline">Votre compte</Badge>}
                         <Badge variant={profile.actif ? "default" : "destructive"}>{profile.actif ? "Actif" : "Désactivé"}</Badge>
                       </div>
-                      <p className="mt-1 text-xs text-muted-foreground">{profile.telephone || "Téléphone non renseigné"} · ID {shortId(profile.id)}</p>
+                      <p className="mt-1 break-all text-sm text-muted-foreground">{profile.email || "Adresse e-mail non disponible"}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{profile.telephone || "Téléphone non renseigné"} · Créé le {new Date(profile.created_at).toLocaleDateString("fr-FR")}</p>
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        <Badge variant={profile.email_confirmed_at ? "default" : "outline"}>
+                          {profile.email_confirmed_at ? "E-mail confirmé" : profile.invited_at ? "Invitation envoyée" : "Activation en attente"}
+                        </Badge>
+                        {profile.last_sign_in_at && <span className="text-xs text-muted-foreground">Dernière connexion : {new Date(profile.last_sign_in_at).toLocaleDateString("fr-FR")}</span>}
+                      </div>
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {assigned.length ? assigned.map((role) => <Badge key={role} variant="secondary">{roleLabels[role]}</Badge>) : <Badge variant="destructive">Aucun rôle attribué</Badge>}
                       </div>
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+                    <Button size="sm" variant="outline" disabled={!!busyKey} onClick={() => editingProfileId === profile.id ? setEditingProfileId("") : startEditing(profile)}>
+                      {editingProfileId === profile.id ? <><X className="mr-1 h-4 w-4" /> Fermer</> : <><Pencil className="mr-1 h-4 w-4" /> Modifier</>}
+                    </Button>
                     <Select
                       value=""
                       onValueChange={(value) => {
@@ -286,6 +342,14 @@ export function AdminUsersPage() {
                       <Switch checked={profile.actif} disabled={!!busyKey || isSelf || (profile.actif && assigned.includes("admin") && activeAdminCount <= 1)} onCheckedChange={(checked) => void toggleActive(profile, checked)} aria-label={`Activer ou désactiver ${displayName(profile)}`} />
                     </div>
                   </div>
+                  {editingProfileId === profile.id && (
+                    <form className="grid gap-3 rounded-md border bg-muted/20 p-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={(event) => { event.preventDefault(); void saveProfile(profile); }}>
+                      <div className="space-y-1"><Label htmlFor={`edit-first-${profile.id}`}>Prénom</Label><Input id={`edit-first-${profile.id}`} required maxLength={80} value={editPrenom} onChange={(event) => setEditPrenom(event.target.value)} /></div>
+                      <div className="space-y-1"><Label htmlFor={`edit-last-${profile.id}`}>Nom</Label><Input id={`edit-last-${profile.id}`} required maxLength={100} value={editNom} onChange={(event) => setEditNom(event.target.value)} /></div>
+                      <div className="space-y-1"><Label htmlFor={`edit-phone-${profile.id}`}>Téléphone</Label><Input id={`edit-phone-${profile.id}`} type="tel" maxLength={40} value={editTelephone} onChange={(event) => setEditTelephone(event.target.value)} /></div>
+                      <div className="flex items-end"><Button type="submit" className="w-full" disabled={busyKey === `edit:${profile.id}`}>{busyKey === `edit:${profile.id}` ? "Enregistrement…" : "Enregistrer"}</Button></div>
+                    </form>
+                  )}
                 </CardContent>
               </Card>
             );
