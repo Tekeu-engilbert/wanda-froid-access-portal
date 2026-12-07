@@ -45,7 +45,10 @@ export function landingPathFor(role: Role): string {
   return staticPaths[first] ?? `/app/${first}`;
 }
 
-/** Seule la boîte des demandes publiques est actuellement branchée à un backend métier. */
+/** Flux réellement connectés au backend métier partagé. */
 export function isRealWorkflowEnabled(pathname: string): boolean {
-  return (pathname.replace(/\/+$/, "") || "/") === "/app/demandes";
+  const path = pathname.replace(/\/+$/, "") || "/";
+  return path === "/app/demandes"
+    || path === "/app/clients" || path.startsWith("/app/clients/")
+    || path === "/app/equipements" || path.startsWith("/app/equipements/");
 }
