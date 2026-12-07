@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, Clock, MapPin, RefreshCw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { businessDateTimeToUtc } from "@/lib/business-time";
+import { businessDateTimeToUtc, businessWeekday } from "@/lib/business-time";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -79,6 +79,16 @@ function MyDay() {
       return data as Site[];
     },
   });
+  const workingHoursQuery = useQuery({
+    queryKey: ["business", "technician-my-working-hours", userQuery.data?.id, date],
+    enabled: Boolean(userQuery.data?.id),
+    queryFn: async () => {
+      const { data, error } = await supabase.from("technician_working_hours").select("*")
+        .eq("technician_id", userQuery.data!.id).eq("weekday", businessWeekday(date)).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
   const absencesQuery = useQuery({
     queryKey: ["business", "technician-my-day-absence", userQuery.data?.id, date],
     enabled: Boolean(userQuery.data?.id),
@@ -92,8 +102,8 @@ function MyDay() {
   const clients = new Map((clientsQuery.data ?? []).map((item) => [item.id, item.display_name]));
   const sites = new Map((sitesQuery.data ?? []).map((item) => [item.id, item]));
   const rows = interventionsQuery.data ?? [];
-  const isLoading = userQuery.isPending || interventionsQuery.isPending || (clientIds.length > 0 && clientsQuery.isPending) || (siteIds.length > 0 && sitesQuery.isPending) || absencesQuery.isPending;
-  const isError = userQuery.isError || interventionsQuery.isError || clientsQuery.isError || sitesQuery.isError || absencesQuery.isError;
+  const isLoading = userQuery.isPending || interventionsQuery.isPending || (clientIds.length > 0 && clientsQuery.isPending) || (siteIds.length > 0 && sitesQuery.isPending) || absencesQuery.isPending || workingHoursQuery.isPending;
+  const isError = userQuery.isError || interventionsQuery.isError || clientsQuery.isError || sitesQuery.isError || absencesQuery.isError || workingHoursQuery.isError;
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
@@ -110,9 +120,16 @@ function MyDay() {
         : isError ? <Card><CardContent className="space-y-3 p-8 text-center">
           <p className="font-semibold">Impossible de charger votre planning personnel.</p>
           <p className="text-sm text-muted-foreground">Vérifiez votre connexion et vos droits d’accès.</p>
-          <Button variant="outline" onClick={() => { void userQuery.refetch(); void interventionsQuery.refetch(); void clientsQuery.refetch(); void sitesQuery.refetch(); void absencesQuery.refetch(); }}><RefreshCw className="mr-2 h-4 w-4" />Réessayer</Button>
+          <Button variant="outline" onClick={() => { void userQuery.refetch(); void interventionsQuery.refetch(); void clientsQuery.refetch(); void sitesQuery.refetch(); void absencesQuery.refetch(); void workingHoursQuery.refetch(); }}><RefreshCw className="mr-2 h-4 w-4" />Réessayer</Button>
         </CardContent></Card>
         : <>
+          <Card><CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
+            <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Horaires habituels aujourd’hui</p>
+              {workingHoursQuery.data?.is_working_day
+                ? <p className="font-semibold text-navy">{workingHoursQuery.data.starts_at?.slice(0, 5)} – {workingHoursQuery.data.ends_at?.slice(0, 5)}{workingHoursQuery.data.break_starts_at && workingHoursQuery.data.break_ends_at ? " · Pause " + workingHoursQuery.data.break_starts_at.slice(0, 5) + "–" + workingHoursQuery.data.break_ends_at.slice(0, 5) : ""}</p>
+                : <p className="text-sm text-muted-foreground">{workingHoursQuery.data ? "Jour non travaillé selon votre planning habituel." : "Aucun horaire habituel défini pour aujourd’hui."}</p>}
+            </div>
+          </CardContent></Card>
           {(absencesQuery.data ?? []).map((absence) => <Card key={absence.id} className="border-amber-300 bg-amber-50"><CardContent className="p-4 text-sm text-amber-950">
             <strong>Indisponibilité enregistrée</strong>
             <p>{timeLabel(absence.starts_at)} – {timeLabel(absence.ends_at)} · {absence.note || "Période d’absence"}</p>
