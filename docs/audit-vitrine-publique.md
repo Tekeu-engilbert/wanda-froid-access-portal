@@ -424,3 +424,21 @@ Commits de sécurité :
 
 ### Conclusion
 Le projet Supabase existant est vide côté données métier et contient déjà le socle de schéma et de sécurité WANDA FROID. La décision de réutilisation est enregistrée. Le projet est désormais le backend cible choisi, mais **l'application complète n'est pas encore prête à être annoncée comme en production** : les modules maquette, les comptes réels, les contrôles de sécurité restants, la facturation, la configuration d'exploitation et la recette E2E doivent encore être terminés. Aucun déploiement public ni émission de facture n'a été effectué.
+
+
+### Vérification opérationnelle complémentaire du backend — 7 décembre 2026
+
+Contrôles exécutés en lecture seule sur le projet Supabase actif :
+
+- Le projet est bien `ACTIVE_HEALTHY`, PostgreSQL 17.12, région `eu-north-1`.
+- Les 20 tables du schéma `public` et les deux tables du schéma `private` sont vides (estimations PostgreSQL : 0 ligne). Les 82 entrées de migration Storage ne sont pas des données métier.
+- Aucun utilisateur Auth et aucun objet Storage n'existent.
+- Le bucket `intervention-attachments` est privé, limité à 8 Mio, avec les types JPEG, PNG, WebP et PDF. Les règles Storage contrôlent l'accès par rapport d'intervention et technicien assigné.
+- Les tables publiques refusent le privilège SELECT au rôle `anon`. Le rôle `authenticated` dispose des privilèges SQL nécessaires, puis RLS restreint les lignes selon le profil et les rôles.
+- La fonction Edge `public-intake` est active en version 2 avec `verify_jwt=false`, ce qui correspond à son endpoint public. Le code contrôle l'origine, la méthode, la taille, les champs, le consentement et le débit, et exige les secrets serveur. La présence effective et la valeur des secrets, les origines autorisées et l'envoi de bout en bout restent à vérifier ; ne pas activer le formulaire tant que ces contrôles ne sont pas faits.
+- Le contrôle Supabase signale une seule anomalie de performance : deux politiques permissives `UPDATE` sur `public.intervention_reports` (`intervention_reports_review` et `intervention_reports_update_draft`). Elles correspondent à deux parcours métier distincts (validation par admin/secrétaire et mise à jour du brouillon par technicien assigné). Ne pas les supprimer sans fusion SQL conservant exactement les deux branches d'autorisation.
+- Deux tables internes du schéma `private` ont RLS activé sans politiques : `equipment_fluid_change_log` et `public_intake_rate_limits`. Leur accès doit être revu au niveau des privilèges et des fonctions qui les utilisent ; ne pas leur ajouter de politique client par défaut.
+
+Point de vigilance Supabase : depuis le 30 octobre 2026, les nouvelles tables publiques ne sont plus automatiquement exposées à la Data API. Les droits SQL ci-dessus ont été vérifiés, mais l'exposition effective du schéma doit aussi être contrôlée dans les paramètres Data API avant la recette client.
+
+Aucune suppression de table, de migration, de compte, de bucket ou de fichier n'a été exécutée. Le nettoyage demandé n'est pas nécessaire : les données métier contrôlées sont déjà absentes. Le socle existant doit être conservé.
