@@ -257,3 +257,26 @@ Correctifs enregistrés :
 - [ ] Contrôler le rendu du formulaire sur mobile et ordinateur avec un navigateur réel.
 
 Fichier modifié : `src/components/public-contact-page.tsx`. Le formulaire reste désactivé tant que les prérequis techniques et juridiques ne sont pas validés.
+
+
+## 16. Mentions légales et confidentialité — transparence des informations
+
+Correctifs enregistrés :
+- [x] Remplacement de la mention générique « identifiants à compléter » par les identifiants communiqués pour WANDA FROID : SIREN 130 953 920, SIRET 130 953 920 00019, code NAF 43.22B et TVA FR35 130 953 920.
+- [x] Maintien explicite des champs non connus : forme juridique / dénomination exacte, adresse du siège, directeur de publication, contact officiel et coordonnées légales de l'hébergeur.
+- [x] Ajout d'une note indiquant que les identifiants communiqués doivent être rapprochés d'un justificatif officiel avant publication définitive.
+- [x] Réécriture de la description des données du formulaire pour correspondre aux champs effectivement présents et à la façon dont les précisions conditionnelles sont regroupées dans le message.
+- [x] Ajout d'une information sur l'empreinte cryptographique d'adresse IP utilisée pour la limitation anti-abus, sans prétendre que sa durée de conservation est déjà définie.
+- [x] Identification des éléments à documenter sur Supabase et les autres prestataires : entités juridiques, sous-traitants, région, transferts éventuels et garanties.
+- [x] Clarification du rôle pressenti du responsable du traitement, de la finalité et du consentement prévu dans le formulaire, en laissant à confirmer la base juridique définitive.
+
+Bloquants avant publication / collecte réelle :
+- [ ] Vérifier les identifiants de l'entreprise avec un justificatif officiel et compléter forme juridique, dénomination et adresse.
+- [ ] Renseigner les coordonnées du directeur de publication et un contact public fonctionnel.
+- [ ] Confirmer l'hébergeur du site web, ses coordonnées légales et les informations de publication obligatoires.
+- [ ] Faire valider la base juridique, les destinataires, les prestataires/sous-traitants, les régions d'hébergement et les transferts éventuels.
+- [ ] Définir les durées de conservation distinctes pour les demandes et les données techniques anti-abus, ainsi que les procédures d'effacement.
+- [ ] Définir le canal de contact et le processus de traitement des demandes relatives aux données personnelles.
+- [ ] Faire relire les mentions par une personne compétente au regard des obligations applicables en France et, le cas échéant, dans les pays où l'entreprise traite des données.
+
+Fichier modifié : `src/components/public-site.tsx`. Les pages restent signalées comme à finaliser ; le formulaire public demeure désactivé. Aucun texte ne doit être interprété comme une validation juridique définitive.
