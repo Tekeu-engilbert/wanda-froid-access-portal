@@ -82,8 +82,8 @@ begin
  if v_quote.status <> 'accepte' then raise exception 'Seul un devis accepté peut être transformé en projet de facture.'; end if;
  if not exists(select 1 from public.quote_items where quote_id=_quote_id) then raise exception 'Le devis ne contient aucune ligne.'; end if;
  if exists(select 1 from public.invoices where source_quote_id=_quote_id) then raise exception 'Un projet de facture existe déjà pour ce devis.'; end if;
- insert into public.invoices(source_quote_id,client_id,subject,description,due_date,currency,created_by)
- values(v_quote.id,v_quote.client_id,v_quote.subject,v_quote.description,_due_date,v_quote.currency,auth.uid())
+ insert into public.invoices(source_quote_id,client_id,subject,description,due_date,currency)
+ values(v_quote.id,v_quote.client_id,v_quote.subject,v_quote.description,_due_date,v_quote.currency)
  returning id into v_invoice_id;
  insert into public.invoice_items(invoice_id,position,item_type,description,quantity,unit,unit_price,discount_percent)
  select v_invoice_id,position,item_type,description,quantity,unit,unit_price,discount_percent
