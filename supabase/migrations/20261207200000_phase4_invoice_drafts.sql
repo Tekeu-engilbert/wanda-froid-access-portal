@@ -32,19 +32,20 @@ create table if not exists public.invoice_items (
 );
 create index if not exists invoices_client_created_idx on public.invoices(client_id, created_at desc);
 create index if not exists invoice_items_invoice_position_idx on public.invoice_items(invoice_id, position);
+create index if not exists invoices_created_by_idx on public.invoices(created_by);
 alter table public.invoices enable row level security;
 alter table public.invoice_items enable row level security;
 create policy "invoices_staff_select" on public.invoices for select to authenticated using (
- (select public.is_profile_active(auth.uid())) and
- ((select public.has_role(auth.uid(),'admin'::public.app_role)) or (select public.has_role(auth.uid(),'secretaire'::public.app_role)))
+ (select public.is_profile_active((select auth.uid()))) and
+ ((select public.has_role((select auth.uid()),'admin'::public.app_role)) or (select public.has_role((select auth.uid()),'secretaire'::public.app_role)))
 );
 create policy "invoices_staff_insert" on public.invoices for insert to authenticated with check (
  (select public.is_profile_active(auth.uid())) and created_by = (select auth.uid()) and status='brouillon' and
  ((select public.has_role(auth.uid(),'admin'::public.app_role)) or (select public.has_role(auth.uid(),'secretaire'::public.app_role)))
 );
 create policy "invoices_staff_update_draft" on public.invoices for update to authenticated using (
- status='brouillon' and (select public.is_profile_active(auth.uid())) and
- ((select public.has_role(auth.uid(),'admin'::public.app_role)) or (select public.has_role(auth.uid(),'secretaire'::public.app_role)))
+ status='brouillon' and (select public.is_profile_active((select auth.uid()))) and
+ ((select public.has_role((select auth.uid()),'admin'::public.app_role)) or (select public.has_role((select auth.uid()),'secretaire'::public.app_role)))
 ) with check (status='brouillon');
 create policy "invoice_items_staff_select" on public.invoice_items for select to authenticated using (
  exists(select 1 from public.invoices i where i.id=invoice_id)
