@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Plus, Trash2, CalendarOff } from "lucide-react";
 import { Link } from "@tanstack/react-router";
@@ -53,6 +53,105 @@ const endOfMonthGrid = (date: Date) => {
 const timeLabel = (value: string) => new Date(value).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 const displayTech = (tech?: Technician) => tech ? [tech.prenom, tech.nom].filter(Boolean).join(" ") || "Technicien" : "Non affecté";
 
+
+
+type WorkingHour = Tables<"technician_working_hours">;
+const weekdayLabels = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
+
+function TechnicianWorkingHoursPanel({ technicians }: { technicians: Technician[] }) {
+  const queryClient = useQueryClient();
+  const { role } = useRole();
+  const canManage = role === "admin" || role === "secretaire";
+  const [technicianId, setTechnicianId] = useState(technicians[0]?.id ?? "");
+  const [rows, setRows] = useState(() => weekdayLabels.map((_, index) => ({
+    weekday: index + 1, is_working_day: false, starts_at: "08:00", ends_at: "17:00",
+    break_starts_at: "", break_ends_at: "",
+  })));
+  const [dirty, setDirty] = useState(false);
+  const hoursQuery = useQuery({
+    queryKey: ["business", "technician-working-hours", technicianId],
+    enabled: Boolean(technicianId),
+    queryFn: async () => {
+      const { data, error } = await supabase.from("technician_working_hours").select("*")
+        .eq("technician_id", technicianId).order("weekday");
+      if (error) throw error;
+      return data as WorkingHour[];
+    },
+  });
+  useEffect(() => {
+    if (!hoursQuery.data || dirty) return;
+    const byDay = new Map(hoursQuery.data.map((row) => [row.weekday, row]));
+    setRows(weekdayLabels.map((_, index) => {
+      const saved = byDay.get(index + 1);
+      return {
+        weekday: index + 1,
+        is_working_day: saved?.is_working_day ?? false,
+        starts_at: saved?.starts_at?.slice(0, 5) ?? "08:00",
+        ends_at: saved?.ends_at?.slice(0, 5) ?? "17:00",
+        break_starts_at: saved?.break_starts_at?.slice(0, 5) ?? "",
+        break_ends_at: saved?.break_ends_at?.slice(0, 5) ?? "",
+      };
+    }));
+  }, [hoursQuery.data, dirty]);
+  const saveHours = useMutation({
+    mutationFn: async () => {
+      const payload = rows.map((row) => ({
+        technician_id: technicianId,
+        weekday: row.weekday,
+        is_working_day: row.is_working_day,
+        starts_at: row.is_working_day ? row.starts_at : null,
+        ends_at: row.is_working_day ? row.ends_at : null,
+        break_starts_at: row.is_working_day && row.break_starts_at ? row.break_starts_at : null,
+        break_ends_at: row.is_working_day && row.break_ends_at ? row.break_ends_at : null,
+      }));
+      for (const row of payload) {
+        if (row.is_working_day && (!row.starts_at || !row.ends_at || row.starts_at >= row.ends_at)) {
+          throw new Error("Vérifiez les heures de début et de fin de chaque jour travaillé.");
+        }
+        if ((row.break_starts_at && !row.break_ends_at) || (!row.break_starts_at && row.break_ends_at)
+          || (row.break_starts_at && row.break_ends_at && (row.break_starts_at < row.starts_at! || row.break_ends_at <= row.break_starts_at || row.break_ends_at > row.ends_at!))) {
+          throw new Error("Vérifiez les horaires de pause : elles doivent être comprises dans la journée de travail.");
+        }
+      }
+      const { error: deleteError } = await supabase.from("technician_working_hours").delete().eq("technician_id", technicianId);
+      if (deleteError) throw deleteError;
+      const { error } = await supabase.from("technician_working_hours").insert(payload);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      toast.success("Horaires habituels enregistrés.");
+      setDirty(false);
+      await queryClient.invalidateQueries({ queryKey: ["business", "technician-working-hours", technicianId] });
+    },
+    onError: (error: Error) => toast.error(error.message || "Impossible d'enregistrer les horaires."),
+  });
+  const updateRow = (weekday: number, patch: Partial<(typeof rows)[number]>) => {
+    setDirty(true);
+    setRows((current) => current.map((row) => row.weekday === weekday ? { ...row, ...patch } : row));
+  };
+  return <Card><CardContent className="space-y-4 p-4 sm:p-5">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div><h2 className="font-semibold text-navy">Horaires habituels des techniciens</h2><p className="text-sm text-muted-foreground">Définissez les jours travaillés, les heures et les pauses de chaque technicien.</p></div>
+      <select aria-label="Technicien pour les horaires" className="rounded-md border bg-background px-3 py-2 text-sm" value={technicianId} onChange={(event) => { setTechnicianId(event.target.value); setDirty(false); }}><option value="">Sélectionner un technicien</option>{technicians.map((tech) => <option key={tech.id} value={tech.id}>{displayTech(tech)}</option>)}</select>
+    </div>
+    {!technicianId ? <p className="rounded-md bg-muted/40 p-4 text-center text-sm text-muted-foreground">Sélectionnez un technicien pour consulter ou définir ses horaires.</p>
+      : hoursQuery.isPending ? <p className="py-4 text-center text-sm text-muted-foreground">Chargement des horaires…</p>
+      : hoursQuery.isError ? <p className="text-sm text-destructive">Impossible de charger les horaires. <Button variant="outline" size="sm" onClick={() => void hoursQuery.refetch()}>Réessayer</Button></p>
+      : <div className="space-y-3">
+        <div className="hidden grid-cols-[1.1fr_0.8fr_1fr_1fr_1fr_1fr] gap-2 px-2 text-xs font-semibold text-muted-foreground sm:grid"><span>Jour</span><span>Travaillé</span><span>Début</span><span>Fin</span><span>Début pause</span><span>Fin pause</span></div>
+        {rows.map((row) => <div key={row.weekday} className="grid gap-2 rounded-md border p-3 sm:grid-cols-[1.1fr_0.8fr_1fr_1fr_1fr_1fr] sm:items-center sm:border-0 sm:p-2">
+          <strong className="text-sm">{weekdayLabels[row.weekday - 1]}</strong>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={row.is_working_day} disabled={!canManage} onChange={(event) => updateRow(row.weekday, { is_working_day: event.target.checked })} />Travaillé</label>
+          {([
+            ["Début", "starts_at"], ["Fin", "ends_at"], ["Début pause", "break_starts_at"], ["Fin pause", "break_ends_at"],
+          ] as const).map(([label, field]) => <label key={field} className="flex items-center justify-between gap-2 text-xs text-muted-foreground sm:block"><span className="sm:hidden">{label}</span><input aria-label={weekdayLabels[row.weekday - 1] + " " + label} type="time" disabled={!canManage || !row.is_working_day} className="w-full rounded-md border bg-background px-2 py-1.5 text-sm text-foreground disabled:opacity-50" value={row[field]} onChange={(event) => updateRow(row.weekday, { [field]: event.target.value })} /></label>)}
+        </div>)}
+        {canManage ? <div className="flex justify-end"><Button disabled={saveHours.isPending || !dirty} onClick={() => saveHours.mutate()}>{saveHours.isPending ? "Enregistrement…" : "Enregistrer les horaires"}</Button></div>
+          : <p className="text-xs text-muted-foreground">Consultation seule : seuls les administrateurs et secrétaires peuvent modifier ces horaires.</p>}
+        {hoursQuery.data?.length === 0 && <p className="text-xs text-muted-foreground">Aucun horaire n'est encore enregistré pour ce technicien. Les jours non renseignés ne sont pas considérés comme des disponibilités confirmées.</p>}
+      </div>}
+  </CardContent></Card>;
+}
 
 function TechnicianAbsencesPanel({ technicians }: { technicians: Technician[] }) {
   const queryClient = useQueryClient();
@@ -260,6 +359,6 @@ export function RealPlanning() {
       : view === "mois" ? <Card className="overflow-hidden p-0"><div className="grid grid-cols-7">{["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"].map((d) => <div key={d} className="border-b p-2 text-center text-xs font-semibold text-muted-foreground">{d}</div>)}{days.map((date) => <div key={toDateKey(date)} className={`min-h-24 border-b border-r p-1.5 ${date.getMonth() !== anchor.getMonth() ? "bg-muted/40" : ""}`}><button className="mb-1 text-xs font-semibold hover:text-primary" onClick={() => { setAnchor(date); setView("jour"); }}>{date.getDate()}</button><div className="space-y-1">{absencesForDay(date).slice(0,2).map((absence) => <div key={absence.id} className="truncate rounded bg-amber-100 px-1 py-0.5 text-[10px] text-amber-900">Abs. · {displayTech(directoryQuery.data?.technicians.get(absence.technician_id))}</div>)}{dayList(date).slice(0,3).map((item) => <Link key={item.id} to="/app/interventions/$id" params={{id:item.id}} className="block truncate rounded bg-primary/10 px-1 py-0.5 text-[10px] text-primary">{timeLabel(item.planned_start)} · {item.title}</Link>)}{absencesForDay(date).length > 2 && <p className="text-[10px] text-muted-foreground">+{absencesForDay(date).length - 2} absences</p>}{dayList(date).length > 3 && <p className="text-[10px] text-muted-foreground">+{dayList(date).length - 3} autres</p>}</div></div>)}</div></Card>
       : <div className={view === "jour" ? "grid gap-3" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7"}>{days.map((date) => <Card key={toDateKey(date)} className="min-h-36"><CardContent className="space-y-2 p-3"><div className="flex items-center justify-between"><p className="text-sm font-semibold capitalize">{date.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })}</p><span className="text-xs text-muted-foreground">{dayList(date).length}</span></div>{absencesForDay(date).map((absence) => <div key={absence.id} className="rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-950"><strong>{displayTech(directoryQuery.data?.technicians.get(absence.technician_id))} · {absenceLabels[absence.absence_type] ?? "Indisponibilité"}</strong><p>{timeLabel(absence.starts_at)}–{timeLabel(absence.ends_at)}</p></div>)}{dayList(date).map(renderItem)}{dayList(date).length === 0 && absencesForDay(date).length === 0 && <p className="py-4 text-center text-xs text-muted-foreground">Aucune intervention ni absence</p>}</CardContent></Card>)}</div>}
     <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">{Object.entries(statusLabels).map(([key, label]) => <span key={key} className="flex items-center gap-1"><span className={`h-2.5 w-2.5 rounded-sm ${statusStyles[key]?.split(" ")[0].replace("border-", "bg-") ?? "bg-slate-400"}`} />{label}</span>)}</div>
-    <TechnicianAbsencesPanel technicians={directoryQuery.data ? [...directoryQuery.data.technicians.values()] : []} />
+    <TechnicianWorkingHoursPanel technicians={directoryQuery.data ? [...directoryQuery.data.technicians.values()] : []} />\n    <TechnicianAbsencesPanel technicians={directoryQuery.data ? [...directoryQuery.data.technicians.values()] : []} />
   </div>;
 }
