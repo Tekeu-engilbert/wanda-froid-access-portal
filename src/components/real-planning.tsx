@@ -70,8 +70,8 @@ export function RealPlanning() {
     queryKey: ["business", "planning", toDateKey(range.start), toDateKey(range.end)],
     queryFn: async () => {
       const { data, error } = await supabase.from("interventions").select("*")
-        .gte("planned_start", range.start.toISOString())
         .lt("planned_start", range.end.toISOString())
+        .gt("planned_end", range.start.toISOString())
         .order("planned_start");
       if (error) throw error;
       return data as Intervention[];
