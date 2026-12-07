@@ -26,7 +26,10 @@ describe("role-based application access", () => {
   it("exposes only the genuinely connected workflow to real accounts", () => {
     expect(isRealWorkflowEnabled("/app/demandes")).toBe(true);
     expect(isRealWorkflowEnabled("/app/demandes/")).toBe(true);
-    expect(isRealWorkflowEnabled("/app/clients")).toBe(false);
+    expect(isRealWorkflowEnabled("/app/clients")).toBe(true);
+    expect(isRealWorkflowEnabled("/app/clients/123")).toBe(true);
+    expect(isRealWorkflowEnabled("/app/equipements")).toBe(true);
+    expect(isRealWorkflowEnabled("/app/equipements/123")).toBe(true);
     expect(isRealWorkflowEnabled("/app/documents/facture")).toBe(false);
     expect(isRealWorkflowEnabled("/app/tableau-de-bord")).toBe(false);
   });
