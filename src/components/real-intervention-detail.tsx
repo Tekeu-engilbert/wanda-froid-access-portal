@@ -137,6 +137,25 @@ export function RealInterventionDetail({ id }: { id: string }) {
     return null;
   }, [interventionQuery.data, assignedHoursQuery.data, assignedHoursQuery.isPending, assignedHoursQuery.isError]);
 
+  const editScheduleWarning = useMemo(() => {
+    const current = interventionQuery.data;
+    if (!editing || !current?.assigned_technician_id || !editForm.plannedDate || !editForm.startTime || !editForm.endTime) return null;
+    if (assignedHoursQuery.isPending) return "Vérification des horaires habituels du technicien…";
+    if (assignedHoursQuery.isError) return "Les horaires habituels n'ont pas pu être vérifiés. Contrôlez manuellement la disponibilité.";
+    const schedule = assignedHoursQuery.data?.find((row) => row.weekday === businessWeekday(editForm.plannedDate));
+    if (!schedule) return "Aucun horaire habituel n'est défini pour ce technicien à cette date.";
+    if (!schedule.is_working_day) return "Le technicien n'est normalement pas prévu en travail ce jour.";
+    if (editForm.startTime < (schedule.starts_at ?? "") || editForm.endTime > (schedule.ends_at ?? "")) {
+      return `Le créneau dépasse les horaires habituels du technicien (${schedule.starts_at?.slice(0, 5)}–${schedule.ends_at?.slice(0, 5)}).`;
+    }
+    if (schedule.break_starts_at && schedule.break_ends_at
+      && editForm.startTime < schedule.break_ends_at.slice(0, 5)
+      && editForm.endTime > schedule.break_starts_at.slice(0, 5)) {
+      return "Le créneau chevauche la pause habituelle du technicien.";
+    }
+    return null;
+  }, [editing, interventionQuery.data, editForm.plannedDate, editForm.startTime, editForm.endTime, assignedHoursQuery.data, assignedHoursQuery.isPending, assignedHoursQuery.isError]);
+
   const techniciansQuery = useQuery({
     queryKey: ["business", "active-technicians"],
     queryFn: async () => {
@@ -253,12 +272,14 @@ export function RealInterventionDetail({ id }: { id: string }) {
       {canEdit && !editing && <div className="flex justify-end print:hidden"><Button variant="outline" onClick={beginEdit}>Modifier l'intervention</Button></div>}
       {editing && <form className="grid gap-3 rounded-lg border p-4 sm:grid-cols-2 print:hidden" onSubmit={(event) => { event.preventDefault(); saveDetails.mutate(); }}>
         <h3 className="font-semibold sm:col-span-2">Modifier les informations et le créneau</h3>
+        <p className="text-xs text-muted-foreground sm:col-span-2">Les horaires sont saisis en heure de France métropolitaine (Europe/Paris).</p>
         <label className="space-y-1 text-sm sm:col-span-2"><span className="font-medium">Objet *</span><input required maxLength={180} className="w-full rounded-md border bg-background px-3 py-2" value={editForm.title} onChange={(e) => setEditForm((v) => ({ ...v, title: e.target.value }))} /></label>
         <label className="space-y-1 text-sm"><span className="font-medium">Urgence</span><select className="w-full rounded-md border bg-background px-3 py-2" value={editForm.urgency} onChange={(e) => setEditForm((v) => ({ ...v, urgency: e.target.value }))}><option value="normale">Normale</option><option value="urgente">Urgente</option><option value="critique">Critique</option></select></label>
         <label className="space-y-1 text-sm"><span className="font-medium">Date prévue</span><input type="date" required className="w-full rounded-md border bg-background px-3 py-2" value={editForm.plannedDate} onChange={(e) => setEditForm((v) => ({ ...v, plannedDate: e.target.value }))} /></label>
         <label className="space-y-1 text-sm"><span className="font-medium">Début</span><input type="time" required className="w-full rounded-md border bg-background px-3 py-2" value={editForm.startTime} onChange={(e) => setEditForm((v) => ({ ...v, startTime: e.target.value }))} /></label>
         <label className="space-y-1 text-sm"><span className="font-medium">Fin</span><input type="time" required className="w-full rounded-md border bg-background px-3 py-2" value={editForm.endTime} onChange={(e) => setEditForm((v) => ({ ...v, endTime: e.target.value }))} /></label>
         <label className="space-y-1 text-sm sm:col-span-2"><span className="font-medium">Description</span><textarea rows={3} maxLength={2000} className="w-full rounded-md border bg-background px-3 py-2" value={editForm.description} onChange={(e) => setEditForm((v) => ({ ...v, description: e.target.value }))} /></label>
+        {editScheduleWarning && <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 sm:col-span-2">{editScheduleWarning} Cet avertissement n’empêche pas l’enregistrement ; les conflits réels et les absences restent bloqués par la base de données.</p>}
         <label className="space-y-1 text-sm sm:col-span-2"><span className="font-medium">Notes internes</span><textarea rows={3} maxLength={2000} className="w-full rounded-md border bg-background px-3 py-2" value={editForm.internalNotes} onChange={(e) => setEditForm((v) => ({ ...v, internalNotes: e.target.value }))} /></label>
         <div className="flex flex-wrap gap-2 sm:col-span-2"><Button type="submit" disabled={saveDetails.isPending}>{saveDetails.isPending ? "Enregistrement…" : "Enregistrer les modifications"}</Button><Button type="button" variant="outline" disabled={saveDetails.isPending} onClick={() => setEditing(false)}>Annuler</Button></div>
       </form>}
