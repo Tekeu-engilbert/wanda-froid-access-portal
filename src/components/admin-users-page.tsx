@@ -34,10 +34,6 @@ function displayName(profile: Profile) {
   return name || "Utilisateur sans nom renseigné";
 }
 
-function shortId(id: string) {
-  return `${id.slice(0, 8)}…${id.slice(-4)}`;
-}
-
 export function AdminUsersPage() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [userRoles, setUserRoles] = useState<UserRole[]>([]);
