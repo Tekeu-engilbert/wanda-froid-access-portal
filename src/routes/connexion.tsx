@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { AuthCard } from "@/components/auth/auth-card";
 import { authErrorMessage } from "@/lib/auth-messages";
 import { DEMO_EMAIL, isDemoCredentials, startDemoSession } from "@/lib/demo-auth";
+import { defaultRoleFor, landingPathFor } from "@/lib/role-access";
+import type { Role } from "@/lib/menus";
 
 export const Route = createFileRoute("/connexion")({
   head: () => ({
@@ -45,12 +47,38 @@ function LoginPage() {
         return;
       }
 
-      const { error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      const { data: signInData, error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (err) {
         setError(authErrorMessage(err.message));
         return;
       }
-      await navigate({ to: "/app/$page", params: { page: "tableau-de-bord" }, replace: true });
+
+      const user = signInData.user;
+      const { data: active, error: profileError } = await supabase.rpc("is_profile_active", {
+        _user_id: user.id,
+      });
+      if (profileError || active !== true) {
+        await supabase.auth.signOut();
+        setError(profileError
+          ? "Impossible de vérifier les autorisations de ce compte. Réessayez dans quelques instants."
+          : "Ce compte n'est pas encore activé. Contactez l'administrateur WANDA FROID.");
+        return;
+      }
+
+      const { data: roleRows, error: rolesError } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", user.id);
+      if (rolesError || !roleRows?.length) {
+        await supabase.auth.signOut();
+        setError(rolesError
+          ? "Impossible de charger les rôles de ce compte. Réessayez ultérieurement."
+          : "Aucun rôle n'est attribué à ce compte. Contactez l'administrateur WANDA FROID.");
+        return;
+      }
+
+      const assignedRoles = [...new Set(roleRows.map((row) => row.role))] as Role[];
+      await navigate({ to: landingPathFor(defaultRoleFor(assignedRoles)) as never, replace: true });
     } catch {
       setError("Connexion impossible pour le moment. Vérifiez votre connexion Internet puis réessayez.");
     } finally {
