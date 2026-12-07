@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { filterClientRows } from "@/lib/client-filters";
 import { useRole } from "@/lib/role-context";
-import { canManageBusinessRecords } from "@/lib/role-access";
+import { canManageCustomerRecords } from "@/lib/role-access";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,7 +18,7 @@ const queryKey = ["business", "clients"] as const;
 
 export function RealClientsList() {
   const { roles } = useRole();
-  const canManage = canManageBusinessRecords(roles);
+  const canManage = canManageCustomerRecords(roles);
   const queryClient = useQueryClient();
   const [query, setQuery] = useState("");
   const [type, setType] = useState("tous");
