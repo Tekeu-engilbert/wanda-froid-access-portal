@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appPageFromPath, canAccessAppPage, canManageBusinessRecords, defaultRoleFor, isRealWorkflowEnabled, landingPathFor } from "@/lib/role-access";
+import { appPageFromPath, canAccessAppPage, canManageBusinessRecords, canManageCustomerRecords, defaultRoleFor, isRealWorkflowEnabled, landingPathFor } from "@/lib/role-access";
 
 describe("role-based application access", () => {
   it("maps nested operational routes to their canonical permission", () => {
@@ -16,6 +16,14 @@ describe("role-based application access", () => {
     expect(canManageBusinessRecords(["technicien"])).toBe(true);
     expect(canManageBusinessRecords(["employe", "secretaire"])).toBe(true);
     expect(canManageBusinessRecords([])).toBe(false);
+  });
+
+  it("restricts customer and equipment master-data management to admin and secretary", () => {
+    expect(canManageCustomerRecords(["admin"])).toBe(true);
+    expect(canManageCustomerRecords(["secretaire"])).toBe(true);
+    expect(canManageCustomerRecords(["technicien"])).toBe(false);
+    expect(canManageCustomerRecords(["employe"])).toBe(false);
+    expect(canManageCustomerRecords(["client"])).toBe(false);
   });
 
   it("allows only pages assigned to at least one real role", () => {
