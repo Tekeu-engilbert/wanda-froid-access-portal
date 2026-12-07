@@ -34,3 +34,8 @@
 - RLS activée sur les deux tables.
 - Triggers bloquent la modification du contenu après envoi et le déplacement des lignes.
 - CI GitHub à vérifier sur le dernier commit.
+
+
+## Liaison avec les rapports d’intervention — 7 décembre 2026
+- Un devis associé à une intervention affiche désormais le rapport terrain validé de cette intervention : référence, date de visite, diagnostic, travaux, pièces utilisées, recommandations et suivi.
+- Le rapport est présenté comme contexte opérationnel ; il ne crée pas automatiquement de lignes tarifaires ni de prix. Le chiffrage reste une action explicite de l’administration/secrétariat.
