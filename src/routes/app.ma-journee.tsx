@@ -32,7 +32,7 @@ export const Route = createFileRoute("/app/ma-journee")({
 function MyDay() {
   const date = todayInParis();
   const start = businessDateTimeToUtc(date, "00:00").toISOString();
-  const endDate = new Date(businessDateTimeToUtc(date, "12:00"));
+  const endDate = businessDateTimeToUtc(date, "12:00");
   endDate.setUTCDate(endDate.getUTCDate() + 1);
   const end = businessDateTimeToUtc(new Intl.DateTimeFormat("en-CA", {
     timeZone: BUSINESS_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit",
