@@ -24,3 +24,9 @@
 - Identité fournie par le dirigeant : WANDA FROID, France, NAF 43.22B, SIREN 130953920, SIRET 13095392000019, TVA FR35130953920. Ces identifiants sont enregistrés comme données déclarées, non vérifiées par consultation du registre.
 - Avant l'émission définitive, compléter l'adresse du siège, la forme juridique, le capital social si applicable, le régime et les taux de TVA selon les opérations, les conditions d'escompte, les pénalités de retard et les modalités de paiement.
 - Le SQL est exécuté sur le projet de test `teko-test`. La migration versionnée dans le dépôt doit être réconciliée avec l'historique existant avant tout déploiement CLI automatique.
+
+
+## Traçabilité du rapport d’intervention — 7 décembre 2026
+- Lorsqu’un projet de facture provient d’un devis lié à une intervention, la fiche de facture recherche le rapport validé associé à cette intervention.
+- Le rappel du rapport (diagnostic, travaux, pièces, recommandations) est affiché comme contexte de traçabilité ; il ne modifie pas les lignes, montants, TVA ou totaux copiés depuis le devis.
+- Sans intervention associée ou sans rapport validé, aucun contenu de rapport n’est ajouté.
