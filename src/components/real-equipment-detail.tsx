@@ -20,7 +20,7 @@ export function RealEquipmentDetail({ id }: { id: string }) {
   const [editingFluidId, setEditingFluidId] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [editForm, setEditForm] = useState({ category: "", designation: "", brand: "", model: "", serial_number: "", capacity_kw: "", installation_date: "", status: "en_service", notes: "" });
-  const [fluid, setFluid] = useState({ refrigerant_code: "", charge_kg: "", gwp: "", installed_at: "" });
+  const [fluid, setFluid] = useState({ refrigerant_code: "", charge_kg: "", gwp: "", installed_at: "", change_reason: "" });
   const equipmentQuery = useQuery({ queryKey: ["business", "equipments", id], queryFn: async () => { const { data, error } = await supabase.from("equipments").select("*").eq("id", id).maybeSingle(); if (error) throw error; if (!data) throw new Error("Équipement introuvable ou accès refusé."); return data; } });
   const fluidsQuery = useQuery({ queryKey: ["business", "equipment-fluids", id], enabled: !!equipmentQuery.data, queryFn: async () => { const { data, error } = await supabase.from("equipment_fluids").select("*").eq("equipment_id", id).order("created_at", { ascending: false }); if (error) throw error; return data; } });
   const equipment = equipmentQuery.data;
@@ -44,21 +44,21 @@ export function RealEquipmentDetail({ id }: { id: string }) {
     mutationFn: async (fluidId: string) => {
       const { error } = await supabase.from("equipment_fluids").update({
         refrigerant_code: fluid.refrigerant_code.trim().toUpperCase(), charge_kg: Number(fluid.charge_kg),
-        gwp: Number(fluid.gwp), installed_at: fluid.installed_at || null,
+        gwp: Number(fluid.gwp), installed_at: fluid.installed_at || null, change_reason: fluid.change_reason.trim(),
       }).eq("id", fluidId).eq("equipment_id", id);
       if (error) throw error;
     },
-    onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["business", "equipment-fluids", id] }); setEditingFluidId(null); setFluid({ refrigerant_code: "", charge_kg: "", gwp: "", installed_at: "" }); toast.success("Charge de fluide corrigée."); },
+    onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["business", "equipment-fluids", id] }); setEditingFluidId(null); setFluid({ refrigerant_code: "", charge_kg: "", gwp: "", installed_at: "", change_reason: "" }); toast.success("Correction enregistrée avec son motif et sa traçabilité."); },
     onError: (error) => toast.error(error instanceof Error ? error.message : "Impossible de corriger la charge."),
   });
   const beginFluidEdit = (item: NonNullable<typeof fluidsQuery.data>[number]) => {
-    setFluid({ refrigerant_code: item.refrigerant_code, charge_kg: String(item.charge_kg), gwp: String(item.gwp), installed_at: item.installed_at ?? "" });
+    setFluid({ refrigerant_code: item.refrigerant_code, charge_kg: String(item.charge_kg), gwp: String(item.gwp), installed_at: item.installed_at ?? "", change_reason: "" });
     setEditingFluidId(item.id);
     setShowFluidForm(false);
   };
   const addFluid = useMutation({
     mutationFn: async () => { const { error } = await supabase.from("equipment_fluids").insert({ equipment_id: id, refrigerant_code: fluid.refrigerant_code.trim().toUpperCase(), charge_kg: Number(fluid.charge_kg), gwp: Number(fluid.gwp), installed_at: fluid.installed_at || null }); if (error) throw error; },
-    onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["business", "equipment-fluids", id] }); setFluid({ refrigerant_code: "", charge_kg: "", gwp: "", installed_at: "" }); setShowFluidForm(false); toast.success("Charge de fluide enregistrée. L'équivalent CO₂ est calculé par la base."); },
+    onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["business", "equipment-fluids", id] }); setFluid({ refrigerant_code: "", charge_kg: "", gwp: "", installed_at: "", change_reason: "" }); setShowFluidForm(false); toast.success("Charge de fluide enregistrée. L'équivalent CO₂ est calculé par la base."); },
     onError: (error) => toast.error(error instanceof Error ? error.message : "Impossible d'enregistrer le fluide."),
   });
 
@@ -95,11 +95,11 @@ export function RealEquipmentDetail({ id }: { id: string }) {
       <div><p className="text-sm text-muted-foreground">Catégorie</p><p className="font-medium">{equipment.category}</p></div><div><p className="text-sm text-muted-foreground">Marque</p><p className="font-medium">{equipment.brand || "—"}</p></div><div><p className="text-sm text-muted-foreground">Modèle</p><p className="font-medium">{equipment.model || "—"}</p></div><div><p className="text-sm text-muted-foreground">N° de série</p><p className="font-medium">{equipment.serial_number || "—"}</p></div><div><p className="text-sm text-muted-foreground">Puissance</p><p className="font-medium">{equipment.capacity_kw === null ? "—" : `${equipment.capacity_kw} kW`}</p></div><div><p className="text-sm text-muted-foreground">Mise en service</p><p className="font-medium">{equipment.installation_date || "—"}</p></div>
     </CardContent></Card>
     <Card className="print:hidden"><CardHeader className="flex flex-row items-center justify-between space-y-0"><CardTitle>Fluides frigorigènes</CardTitle>{canManage && <Button size="sm" onClick={() => setShowFluidForm((v) => !v)}><Plus className="mr-1 h-4 w-4" />Ajouter une charge</Button>}</CardHeader><CardContent className="space-y-3">
-      {canManage && (showFluidForm || editingFluidId) && <form className="grid gap-3 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); const charge = Number(fluid.charge_kg), gwp = Number(fluid.gwp); if (!fluid.refrigerant_code.trim() || !Number.isFinite(charge) || charge < 0 || !Number.isFinite(gwp) || gwp < 0) { toast.error("Renseignez le fluide, une charge et un PRG valides."); return; } if (editingFluidId) updateFluid.mutate(editingFluidId); else addFluid.mutate(); }}>
+      {canManage && (showFluidForm || editingFluidId) && <form className="grid gap-3 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); const charge = Number(fluid.charge_kg), gwp = Number(fluid.gwp); if (!fluid.refrigerant_code.trim() || !Number.isFinite(charge) || charge < 0 || !Number.isFinite(gwp) || gwp < 0) { toast.error("Renseignez le fluide, une charge et un PRG valides."); return; } if (editingFluidId && fluid.change_reason.trim().length < 5) { toast.error("Indiquez un motif de correction (5 caractères minimum)."); return; } if (editingFluidId) updateFluid.mutate(editingFluidId); else addFluid.mutate(); }}>
         <div className="space-y-1"><Label>Fluide frigorigène *</Label><Input required value={fluid.refrigerant_code} onChange={(e) => setFluid({ ...fluid, refrigerant_code: e.target.value })} placeholder="Ex. R-32" /></div>
         <div className="space-y-1"><Label>Charge (kg) *</Label><Input required type="number" min="0" step="0.001" value={fluid.charge_kg} onChange={(e) => setFluid({ ...fluid, charge_kg: e.target.value })} /></div>
         <div className="space-y-1"><Label>PRG / GWP *</Label><Input required type="number" min="0" step="0.01" value={fluid.gwp} onChange={(e) => setFluid({ ...fluid, gwp: e.target.value })} /></div>
-        <div className="space-y-1"><Label>Date de mise en charge</Label><Input type="date" value={fluid.installed_at} onChange={(e) => setFluid({ ...fluid, installed_at: e.target.value })} /></div>
+        <div className="space-y-1"><Label>Date de mise en charge</Label><Input type="date" value={fluid.installed_at} onChange={(e) => setFluid({ ...fluid, installed_at: e.target.value })} /></div>{editingFluidId && <div className="space-y-1 sm:col-span-2"><Label>Motif obligatoire de la correction *</Label><Input required minLength={5} maxLength={500} value={fluid.change_reason} onChange={(e) => setFluid({ ...fluid, change_reason: e.target.value })} placeholder="Ex. erreur de saisie constatée sur la fiche technique" /></div>}
         <div className="flex gap-2 sm:col-span-2"><Button type="submit" disabled={addFluid.isPending || updateFluid.isPending}>{addFluid.isPending || updateFluid.isPending ? "Enregistrement…" : editingFluidId ? "Enregistrer la correction" : "Enregistrer la charge"}</Button><Button type="button" variant="outline" onClick={() => { setShowFluidForm(false); setEditingFluidId(null); }} disabled={addFluid.isPending || updateFluid.isPending}>Annuler</Button></div>
         <p className="text-xs text-muted-foreground sm:col-span-2">Le PRG doit être vérifié selon le fluide et le référentiel réglementaire applicable. La base calcule les tonnes équivalent CO₂ à partir des valeurs saisies.</p>
       </form>}
