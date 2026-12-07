@@ -14,10 +14,34 @@ export type Database = {
   }
   public: {
     Tables: {
+      clients: {
+        Row: { id: string; client_type: string; display_name: string; legal_name: string | null; contact_name: string | null; email: string | null; phone: string; billing_address: string | null; billing_postal_code: string | null; billing_city: string | null; notes: string | null; status: string; created_by: string | null; created_at: string; updated_at: string }
+        Insert: { id?: string; client_type: string; display_name: string; legal_name?: string | null; contact_name?: string | null; email?: string | null; phone: string; billing_address?: string | null; billing_postal_code?: string | null; billing_city?: string | null; notes?: string | null; status?: string; created_by?: string | null; created_at?: string; updated_at?: string }
+        Update: { client_type?: string; display_name?: string; legal_name?: string | null; contact_name?: string | null; email?: string | null; phone?: string; billing_address?: string | null; billing_postal_code?: string | null; billing_city?: string | null; notes?: string | null; status?: string; updated_at?: string }
+        Relationships: []
+      }
+      client_sites: {
+        Row: { id: string; client_id: string; name: string; address: string; postal_code: string | null; city: string; contact_name: string | null; contact_phone: string | null; access_instructions: string | null; is_billing_site: boolean; status: string; created_at: string; updated_at: string }
+        Insert: { id?: string; client_id: string; name: string; address: string; postal_code?: string | null; city: string; contact_name?: string | null; contact_phone?: string | null; access_instructions?: string | null; is_billing_site?: boolean; status?: string; created_at?: string; updated_at?: string }
+        Update: { name?: string; address?: string; postal_code?: string | null; city?: string; contact_name?: string | null; contact_phone?: string | null; access_instructions?: string | null; is_billing_site?: boolean; status?: string; updated_at?: string }
+        Relationships: []
+      }
+      equipments: {
+        Row: { id: string; client_id: string; site_id: string | null; asset_code: string; category: string; designation: string; brand: string | null; model: string | null; serial_number: string | null; capacity_kw: number | null; installation_date: string | null; status: string; notes: string | null; created_at: string; updated_at: string }
+        Insert: { id?: string; client_id: string; site_id?: string | null; asset_code?: string; category: string; designation: string; brand?: string | null; model?: string | null; serial_number?: string | null; capacity_kw?: number | null; installation_date?: string | null; status?: string; notes?: string | null; created_at?: string; updated_at?: string }
+        Update: { site_id?: string | null; category?: string; designation?: string; brand?: string | null; model?: string | null; serial_number?: string | null; capacity_kw?: number | null; installation_date?: string | null; status?: string; notes?: string | null; updated_at?: string }
+        Relationships: []
+      }
+      equipment_fluids: {
+        Row: { id: string; equipment_id: string; refrigerant_code: string; charge_kg: number; gwp: number; co2e_tonnes: number; installed_at: string | null; recovered_kg: number; notes: string | null; created_at: string; updated_at: string }
+        Insert: { id?: string; equipment_id: string; refrigerant_code: string; charge_kg: number; gwp: number; installed_at?: string | null; recovered_kg?: number; notes?: string | null; created_at?: string; updated_at?: string }
+        Update: { refrigerant_code?: string; charge_kg?: number; gwp?: number; installed_at?: string | null; recovered_kg?: number; notes?: string | null; updated_at?: string }
+        Relationships: []
+      }
       profiles: {
-        Row: { id: string; prenom: string | null; nom: string | null; telephone: string | null; actif: boolean; created_at: string }
-        Insert: { id: string; prenom?: string | null; nom?: string | null; telephone?: string | null; actif?: boolean; created_at?: string }
-        Update: { prenom?: string | null; nom?: string | null; telephone?: string | null; actif?: boolean }
+        Row: { id: string; prenom: string | null; nom: string | null; telephone: string | null; actif: boolean; client_id: string | null; created_at: string }
+        Insert: { id: string; prenom?: string | null; nom?: string | null; telephone?: string | null; actif?: boolean; client_id?: string | null; created_at?: string }
+        Update: { prenom?: string | null; nom?: string | null; telephone?: string | null; actif?: boolean; client_id?: string | null }
         Relationships: []
       }
       user_roles: {
