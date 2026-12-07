@@ -55,5 +55,6 @@ export function isRealWorkflowEnabled(pathname: string): boolean {
   const path = pathname.replace(/\/+$/, "") || "/";
   return path === "/app/demandes"
     || path === "/app/clients" || path.startsWith("/app/clients/")
-    || path === "/app/equipements" || path.startsWith("/app/equipements/");
+    || path === "/app/equipements" || path.startsWith("/app/equipements/")
+    || path === "/app/planning";
 }
