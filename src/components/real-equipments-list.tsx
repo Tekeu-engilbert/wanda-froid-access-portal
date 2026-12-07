@@ -5,7 +5,7 @@ import { ChevronRight, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useRole } from "@/lib/role-context";
-import { canManageBusinessRecords } from "@/lib/role-access";
+import { canManageCustomerRecords } from "@/lib/role-access";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 export function RealEquipmentsList() {
   const { roles } = useRole();
-  const canManage = canManageBusinessRecords(roles);
+  const canManage = canManageCustomerRecords(roles);
   const qc = useQueryClient();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("tous");
