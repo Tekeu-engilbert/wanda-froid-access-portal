@@ -134,7 +134,7 @@ function TechnicianWorkingHoursPanel({ technicians }: { technicians: Technician[
   };
   return <Card><CardContent className="space-y-4 p-4 sm:p-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="font-semibold text-navy">Horaires habituels des techniciens</h2><p className="text-sm text-muted-foreground">Définissez les jours travaillés, les heures et les pauses de chaque technicien.</p></div>
+      <div><h2 className="font-semibold text-navy">Horaires habituels des techniciens</h2><p className="text-sm text-muted-foreground">Définissez les jours travaillés, les heures et les pauses de chaque technicien (heure de Paris).</p></div>
       <select aria-label="Technicien pour les horaires" className="rounded-md border bg-background px-3 py-2 text-sm" value={technicianId} onChange={(event) => { setTechnicianId(event.target.value); setDirty(false); }}><option value="">Sélectionner un technicien</option>{technicians.map((tech) => <option key={tech.id} value={tech.id}>{displayTech(tech)}</option>)}</select>
     </div>
     {!technicianId ? <p className="rounded-md bg-muted/40 p-4 text-center text-sm text-muted-foreground">Sélectionnez un technicien pour consulter ou définir ses horaires.</p>
@@ -216,8 +216,8 @@ function TechnicianAbsencesPanel({ technicians }: { technicians: Technician[] })
     {showForm && canManage && <form className="grid gap-3 rounded-lg border bg-muted/20 p-3 sm:grid-cols-2 lg:grid-cols-3" onSubmit={(event) => { event.preventDefault(); createAbsence.mutate(); }}>
       <label className="space-y-1 text-sm"><span className="font-medium">Technicien</span><select required className="w-full rounded-md border bg-background px-3 py-2" value={form.technicianId} onChange={(event) => setForm({ ...form, technicianId: event.target.value })}><option value="">Sélectionner</option>{technicians.map((tech) => <option key={tech.id} value={tech.id}>{displayTech(tech)}</option>)}</select></label>
       <label className="space-y-1 text-sm"><span className="font-medium">Motif</span><select className="w-full rounded-md border bg-background px-3 py-2" value={form.type} onChange={(event) => setForm({ ...form, type: event.target.value })}>{Object.entries(absenceLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-      <label className="space-y-1 text-sm"><span className="font-medium">Début</span><input required type="datetime-local" className="w-full rounded-md border bg-background px-3 py-2" value={form.start} onChange={(event) => setForm({ ...form, start: event.target.value })} /></label>
-      <label className="space-y-1 text-sm"><span className="font-medium">Fin</span><input required type="datetime-local" className="w-full rounded-md border bg-background px-3 py-2" value={form.end} onChange={(event) => setForm({ ...form, end: event.target.value })} /></label>
+      <label className="space-y-1 text-sm"><span className="font-medium">Début (heure de Paris)</span><input required type="datetime-local" className="w-full rounded-md border bg-background px-3 py-2" value={form.start} onChange={(event) => setForm({ ...form, start: event.target.value })} /></label>
+      <label className="space-y-1 text-sm"><span className="font-medium">Fin (heure de Paris)</span><input required type="datetime-local" className="w-full rounded-md border bg-background px-3 py-2" value={form.end} onChange={(event) => setForm({ ...form, end: event.target.value })} /></label>
       <label className="space-y-1 text-sm sm:col-span-2"><span className="font-medium">Note (facultatif)</span><input maxLength={500} className="w-full rounded-md border bg-background px-3 py-2" value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} placeholder="Précision interne" /></label>
       <div className="flex items-end gap-2"><Button type="submit" disabled={createAbsence.isPending}>{createAbsence.isPending ? "Enregistrement…" : "Enregistrer"}</Button><Button type="button" variant="outline" onClick={() => setShowForm(false)}>Annuler</Button></div>
     </form>}
@@ -306,7 +306,7 @@ export function RealPlanning() {
   const move = (direction: number) => {
     if (view === "jour") setAnchor((d) => addDays(d, direction));
     else if (view === "semaine") setAnchor((d) => addDays(d, direction * 7));
-    else setAnchor((d) => new Date(d.getFullYear(), d.getMonth() + direction, 1));
+    else setAnchor((d) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + direction, 1, 12)));
   };
 
   const heading = view === "jour"
