@@ -1,0 +1,50 @@
+import { useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, Plus } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+export function RealEquipmentDetail({ id }: { id: string }) {
+  const qc = useQueryClient();
+  const [showFluidForm, setShowFluidForm] = useState(false);
+  const [fluid, setFluid] = useState({ refrigerant_code: "", charge_kg: "", gwp: "", installed_at: "" });
+  const equipmentQuery = useQuery({ queryKey: ["business", "equipments", id], queryFn: async () => { const { data, error } = await supabase.from("equipments").select("*").eq("id", id).maybeSingle(); if (error) throw error; if (!data) throw new Error("Équipement introuvable ou accès refusé."); return data; } });
+  const fluidsQuery = useQuery({ queryKey: ["business", "equipment-fluids", id], enabled: !!equipmentQuery.data, queryFn: async () => { const { data, error } = await supabase.from("equipment_fluids").select("*").eq("equipment_id", id).order("created_at", { ascending: false }); if (error) throw error; return data; } });
+  const equipment = equipmentQuery.data;
+  const clientQuery = useQuery({ queryKey: ["business", "clients", equipment?.client_id], enabled: !!equipment?.client_id, queryFn: async () => { const { data, error } = await supabase.from("clients").select("id,display_name").eq("id", equipment!.client_id).maybeSingle(); if (error) throw error; return data; } });
+  const siteQuery = useQuery({ queryKey: ["business", "sites", equipment?.site_id], enabled: !!equipment?.site_id, queryFn: async () => { const { data, error } = await supabase.from("client_sites").select("id,name,city").eq("id", equipment!.site_id!).maybeSingle(); if (error) throw error; return data; } });
+  const addFluid = useMutation({
+    mutationFn: async () => { const { error } = await supabase.from("equipment_fluids").insert({ equipment_id: id, refrigerant_code: fluid.refrigerant_code.trim().toUpperCase(), charge_kg: Number(fluid.charge_kg), gwp: Number(fluid.gwp), installed_at: fluid.installed_at || null }); if (error) throw error; },
+    onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["business", "equipment-fluids", id] }); setFluid({ refrigerant_code: "", charge_kg: "", gwp: "", installed_at: "" }); setShowFluidForm(false); toast.success("Charge de fluide enregistrée. L'équivalent CO₂ est calculé par la base."); },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Impossible d'enregistrer le fluide."),
+  });
+
+  if (equipmentQuery.isPending) return <p className="p-6 text-muted-foreground">Chargement de l'équipement…</p>;
+  if (equipmentQuery.isError || !equipment) return <Card><CardContent className="space-y-3 p-8"><p className="font-semibold">Équipement inaccessible</p><p className="text-sm text-muted-foreground">{equipmentQuery.error instanceof Error ? equipmentQuery.error.message : "Vérifiez vos droits."}</p><Button variant="outline" onClick={() => void equipmentQuery.refetch()}>Réessayer</Button></CardContent></Card>;
+
+  return <div className="space-y-5">
+    <Link to="/app/equipements" className="inline-flex items-center gap-1 text-sm text-primary hover:underline"><ArrowLeft className="h-4 w-4" />Retour aux équipements</Link>
+    <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold text-navy sm:text-3xl">{equipment.designation}</h1><Badge variant="secondary">{equipment.asset_code}</Badge><Badge variant={equipment.status === "en_service" ? "default" : "outline"}>{equipment.status.replaceAll("_", " ")}</Badge></div>
+    <p className="text-sm text-muted-foreground"><Link to="/app/clients/$id" params={{ id: equipment.client_id }} className="text-primary underline">{clientQuery.data?.display_name || "Fiche client"}</Link>{siteQuery.data ? ` · ${siteQuery.data.name}, ${siteQuery.data.city}` : ""}</p>
+    <Card><CardHeader><CardTitle>Caractéristiques</CardTitle></CardHeader><CardContent className="grid gap-4 sm:grid-cols-3">
+      <div><p className="text-sm text-muted-foreground">Catégorie</p><p className="font-medium">{equipment.category}</p></div><div><p className="text-sm text-muted-foreground">Marque</p><p className="font-medium">{equipment.brand || "—"}</p></div><div><p className="text-sm text-muted-foreground">Modèle</p><p className="font-medium">{equipment.model || "—"}</p></div><div><p className="text-sm text-muted-foreground">N° de série</p><p className="font-medium">{equipment.serial_number || "—"}</p></div><div><p className="text-sm text-muted-foreground">Puissance</p><p className="font-medium">{equipment.capacity_kw === null ? "—" : `${equipment.capacity_kw} kW`}</p></div><div><p className="text-sm text-muted-foreground">Mise en service</p><p className="font-medium">{equipment.installation_date || "—"}</p></div>
+    </CardContent></Card>
+    <Card><CardHeader className="flex flex-row items-center justify-between space-y-0"><CardTitle>Fluides frigorigènes</CardTitle><Button size="sm" onClick={() => setShowFluidForm((v) => !v)}><Plus className="mr-1 h-4 w-4" />Ajouter une charge</Button></CardHeader><CardContent className="space-y-3">
+      {showFluidForm && <form className="grid gap-3 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); const charge = Number(fluid.charge_kg), gwp = Number(fluid.gwp); if (!fluid.refrigerant_code.trim() || !Number.isFinite(charge) || charge < 0 || !Number.isFinite(gwp) || gwp < 0) { toast.error("Renseignez le fluide, une charge et un PRG valides."); return; } addFluid.mutate(); }}>
+        <div className="space-y-1"><Label>Fluide frigorigène *</Label><Input required value={fluid.refrigerant_code} onChange={(e) => setFluid({ ...fluid, refrigerant_code: e.target.value })} placeholder="Ex. R-32" /></div>
+        <div className="space-y-1"><Label>Charge (kg) *</Label><Input required type="number" min="0" step="0.001" value={fluid.charge_kg} onChange={(e) => setFluid({ ...fluid, charge_kg: e.target.value })} /></div>
+        <div className="space-y-1"><Label>PRG / GWP *</Label><Input required type="number" min="0" step="0.01" value={fluid.gwp} onChange={(e) => setFluid({ ...fluid, gwp: e.target.value })} /></div>
+        <div className="space-y-1"><Label>Date de mise en charge</Label><Input type="date" value={fluid.installed_at} onChange={(e) => setFluid({ ...fluid, installed_at: e.target.value })} /></div>
+        <div className="flex gap-2 sm:col-span-2"><Button type="submit" disabled={addFluid.isPending}>{addFluid.isPending ? "Enregistrement…" : "Enregistrer la charge"}</Button><Button type="button" variant="outline" onClick={() => setShowFluidForm(false)}>Annuler</Button></div>
+        <p className="text-xs text-muted-foreground sm:col-span-2">Le PRG doit être vérifié selon le fluide et le référentiel réglementaire applicable. La base calcule les tonnes équivalent CO₂ à partir des valeurs saisies.</p>
+      </form>}
+      {fluidsQuery.isPending ? <p className="text-sm text-muted-foreground">Chargement des fluides…</p> : fluidsQuery.isError ? <Button variant="outline" onClick={() => void fluidsQuery.refetch()}>Réessayer</Button> : fluidsQuery.data?.length ? fluidsQuery.data.map((item) => <div key={item.id} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-4"><div><p className="text-xs text-muted-foreground">Fluide</p><p className="font-medium">{item.refrigerant_code}</p></div><div><p className="text-xs text-muted-foreground">Charge</p><p className="font-medium">{item.charge_kg} kg</p></div><div><p className="text-xs text-muted-foreground">PRG / GWP</p><p className="font-medium">{item.gwp}</p></div><div><p className="text-xs text-muted-foreground">Éq. CO₂</p><p className="font-medium">{Number(item.co2e_tonnes).toLocaleString("fr-FR")} t</p></div></div>) : <p className="text-sm text-muted-foreground">Aucune charge de fluide enregistrée.</p>}
+    </CardContent></Card>
+  </div>;
+}
