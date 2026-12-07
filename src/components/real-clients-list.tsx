@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronRight, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { filterClientRows } from "@/lib/client-filters";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -52,12 +53,10 @@ export function RealClientsList() {
     onError: (error) => toast.error(error instanceof Error ? error.message : "Impossible d'enregistrer le client."),
   });
 
-  const rows = useMemo(() => (clientsQuery.data ?? []).filter((client) => {
-    const matchesType = type === "tous" || client.client_type === type;
-    const matchesStatus = status === "tous" || client.status === status;
-    const haystack = [client.display_name, client.legal_name, client.contact_name, client.phone, client.email, client.billing_city].filter(Boolean).join(" ").toLocaleLowerCase("fr-FR");
-    return matchesType && matchesStatus && (!query.trim() || haystack.includes(query.trim().toLocaleLowerCase("fr-FR")));
-  }), [clientsQuery.data, query, status, type]);
+  const rows = useMemo(
+    () => filterClientRows(clientsQuery.data ?? [], { type, status, query }),
+    [clientsQuery.data, query, status, type],
+  );
 
   return (
     <div className="space-y-5">
