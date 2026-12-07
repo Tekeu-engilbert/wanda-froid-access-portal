@@ -97,3 +97,8 @@ on conflict (user_id, role) do nothing;
 - La création d'un utilisateur par l'administrateur depuis l'application n'est pas encore disponible.
 - Le projet Supabase de test n'est pas un environnement de production.
 - Ne pas créer de compte client réel ni ouvrir le portail client avant la mise en place des relations client ↔ compte et des politiques RLS métier.
+
+
+## Protection du dernier administrateur
+
+Une protection SQL empêche de supprimer, rétrograder ou désactiver le dernier administrateur actif. Pour conserver l'accès de gestion, attribuer un deuxième rôle admin à un compte responsable de secours avant de désactiver le compte principal.
