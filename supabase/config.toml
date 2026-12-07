@@ -3,3 +3,7 @@ project_id = "gfvsdjtnbupckfuxrozy"
 [functions.public-intake]
 # Endpoint public : validation, CORS, honeypot et limitation de débit dans le code.
 verify_jwt = false
+
+[functions.admin-user-management]
+# Authentification JWT requise ; le rôle admin actif est revérifié dans la fonction.
+verify_jwt = true
