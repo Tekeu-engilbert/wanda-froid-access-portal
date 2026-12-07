@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { roleLabels, type Role } from "@/lib/menus";
 
@@ -38,6 +40,11 @@ export function AdminUsersPage() {
   const [loading, setLoading] = useState(true);
   const [busyKey, setBusyKey] = useState("");
   const [filter, setFilter] = useState("tous");
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [invitePrenom, setInvitePrenom] = useState("");
+  const [inviteNom, setInviteNom] = useState("");
+  const [inviteTelephone, setInviteTelephone] = useState("");
+  const [inviteRole, setInviteRole] = useState<Role>("technicien");
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -71,6 +78,40 @@ export function AdminUsersPage() {
     if (filter === "inactifs") return !profile.actif;
     return true;
   });
+
+  async function inviteUser() {
+    if (!inviteEmail.trim() || !invitePrenom.trim() || !inviteNom.trim()) {
+      toast.error("Renseignez l'e-mail, le prénom et le nom du collaborateur.");
+      return;
+    }
+    setBusyKey("invite");
+    try {
+      const { data, error } = await supabase.functions.invoke("admin-user-management", {
+        body: {
+          email: inviteEmail.trim(),
+          prenom: invitePrenom.trim(),
+          nom: inviteNom.trim(),
+          telephone: inviteTelephone.trim(),
+          role: inviteRole,
+        },
+      });
+      if (error || data?.error) {
+        toast.error(data?.error || error?.message || "Impossible d'envoyer l'invitation.");
+        return;
+      }
+      toast.success(data?.message || "Invitation envoyée.");
+      setInviteEmail("");
+      setInvitePrenom("");
+      setInviteNom("");
+      setInviteTelephone("");
+      setInviteRole("technicien");
+      await loadUsers();
+    } catch {
+      toast.error("Le service d'invitation est momentanément indisponible.");
+    } finally {
+      setBusyKey("");
+    }
+  }
 
   async function toggleActive(profile: Profile, nextActive: boolean) {
     if (profile.id === currentUserId) {
@@ -130,6 +171,48 @@ export function AdminUsersPage() {
           <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} /> Actualiser
         </Button>
       </div>
+
+      <Card>
+        <CardContent className="space-y-4 p-4 sm:p-5">
+          <div>
+            <h2 className="text-lg font-semibold text-navy">Inviter un collaborateur</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Un lien d'activation sera envoyé par e-mail. Le collaborateur définira lui-même son mot de passe.</p>
+          </div>
+          <form
+            className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
+            onSubmit={(event) => { event.preventDefault(); void inviteUser(); }}
+          >
+            <div className="space-y-1.5">
+              <Label htmlFor="invite-email">Adresse e-mail *</Label>
+              <Input id="invite-email" type="email" autoComplete="email" required value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="collaborateur@exemple.com" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="invite-prenom">Prénom *</Label>
+              <Input id="invite-prenom" required maxLength={80} value={invitePrenom} onChange={(event) => setInvitePrenom(event.target.value)} placeholder="Prénom" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="invite-nom">Nom *</Label>
+              <Input id="invite-nom" required maxLength={100} value={inviteNom} onChange={(event) => setInviteNom(event.target.value)} placeholder="Nom" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="invite-telephone">Téléphone</Label>
+              <Input id="invite-telephone" type="tel" maxLength={40} value={inviteTelephone} onChange={(event) => setInviteTelephone(event.target.value)} placeholder="Téléphone (facultatif)" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="invite-role">Rôle à attribuer *</Label>
+              <Select value={inviteRole} onValueChange={(value) => setInviteRole(value as Role)}>
+                <SelectTrigger id="invite-role"><SelectValue /></SelectTrigger>
+                <SelectContent>{roleOptions.map((role) => <SelectItem key={role} value={role}>{roleLabels[role]}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <div className="flex items-end">
+              <Button type="submit" className="w-full" disabled={!!busyKey || loading}>
+                {busyKey === "invite" ? "Envoi en cours…" : "Envoyer l'invitation"}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
 
       <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
         <p className="font-semibold">Création des comptes</p>
