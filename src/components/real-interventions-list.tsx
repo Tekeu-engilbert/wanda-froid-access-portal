@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Tables, TablesInsert } from "@/integrations/supabase/types";
+import { businessDateTimeToUtc, businessWeekday } from "@/lib/business-time";
 
 type InterventionRow = Tables<"interventions">;
 type InterventionInsert = TablesInsert<"interventions">;
@@ -29,10 +30,7 @@ const typeLabels: Record<string, string> = {
   depannage: "Dépannage", diagnostic: "Diagnostic", maintenance_preventive: "Maintenance préventive",
   installation: "Installation", controle: "Contrôle", autre: "Autre",
 };
-const today = () => {
-  const d = new Date();
-  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
-};
+const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 const technicianName = (t: TechnicianOption) => [t.prenom, t.nom].filter(Boolean).join(" ") || "Technicien";
 
 export function RealInterventionsList() {
@@ -99,6 +97,35 @@ export function RealInterventionsList() {
     },
     enabled: showForm && canCreate && !isTechnicianOnly,
   });
+  const selectedTechnicianHoursQuery = useQuery({
+    queryKey: ["business", "technician-working-hours", form.assigned_technician_id],
+    enabled: showForm && Boolean(form.assigned_technician_id),
+    queryFn: async () => {
+      const { data, error } = await supabase.from("technician_working_hours").select("*")
+        .eq("technician_id", form.assigned_technician_id);
+      if (error) throw error;
+      return data;
+    },
+  });
+  const availabilityWarning = useMemo(() => {
+    if (!form.assigned_technician_id || !form.planned_date || !form.start_time || !form.end_time) return null;
+    if (selectedTechnicianHoursQuery.isPending) return "Vérification des horaires habituels du technicien…";
+    if (selectedTechnicianHoursQuery.isError) return "Les horaires habituels n'ont pas pu être vérifiés. Contrôlez manuellement la disponibilité.";
+    const weekday = businessWeekday(form.planned_date);
+    const schedule = selectedTechnicianHoursQuery.data?.find((row) => row.weekday === weekday);
+    if (!schedule) return "Aucun horaire habituel n'est défini pour ce jour. Vérifiez la disponibilité du technicien.";
+    if (!schedule.is_working_day) return "Attention : le technicien n'est normalement pas prévu en travail ce jour.";
+    if (form.start_time < (schedule.starts_at ?? "") || form.end_time > (schedule.ends_at ?? "")) {
+      return `Attention : créneau en dehors des horaires habituels (${schedule.starts_at?.slice(0, 5)}–${schedule.ends_at?.slice(0, 5)}).`;
+    }
+    if (schedule.break_starts_at && schedule.break_ends_at
+      && form.start_time < schedule.break_ends_at.slice(0, 5)
+      && form.end_time > schedule.break_starts_at.slice(0, 5)) {
+      return `Attention : le créneau chevauche la pause (${schedule.break_starts_at.slice(0, 5)}–${schedule.break_ends_at.slice(0, 5)}).`;
+    }
+    return null;
+  }, [form.assigned_technician_id, form.planned_date, form.start_time, form.end_time, selectedTechnicianHoursQuery.data, selectedTechnicianHoursQuery.isPending, selectedTechnicianHoursQuery.isError]);
+
   const interventionsQuery = useQuery({
     queryKey: ["business", "interventions"],
     queryFn: async () => {
@@ -143,8 +170,8 @@ export function RealInterventionsList() {
         intervention_type: form.intervention_type,
         urgency: form.urgency,
         status: "planifiee",
-        planned_start: new Date(`${form.planned_date}T${form.start_time}:00`).toISOString(),
-        planned_end: new Date(`${form.planned_date}T${form.end_time}:00`).toISOString(),
+        planned_start: businessDateTimeToUtc(form.planned_date, form.start_time).toISOString(),
+        planned_end: businessDateTimeToUtc(form.planned_date, form.end_time).toISOString(),
         assigned_technician_id: isTechnicianOnly ? user.id : form.assigned_technician_id || null,
         internal_notes: form.internal_notes.trim() || null,
       };
@@ -188,7 +215,7 @@ export function RealInterventionsList() {
         {!isTechnicianOnly && <div className="space-y-1"><Label>Technicien *</Label><Select value={form.assigned_technician_id} onValueChange={(v) => updateForm({ assigned_technician_id: v })}><SelectTrigger><SelectValue placeholder="Affecter un technicien" /></SelectTrigger><SelectContent>{(techniciansQuery.data ?? []).map((t) => <SelectItem key={t.id} value={t.id}>{technicianName(t)}</SelectItem>)}</SelectContent></Select>{techniciansQuery.isError && <p className="text-xs text-destructive">Impossible de charger les techniciens.</p>}</div>}
         <div className="space-y-1 sm:col-span-2"><Label>Description</Label><Input maxLength={2000} value={form.description} onChange={(e) => updateForm({ description: e.target.value })} placeholder="Précisions utiles pour l'intervention" /></div>
         <div className="space-y-1 sm:col-span-2"><Label>Notes internes</Label><Input maxLength={2000} value={form.internal_notes} onChange={(e) => updateForm({ internal_notes: e.target.value })} placeholder="Visible uniquement par le personnel habilité" /></div>
-        <div className="flex flex-wrap gap-2 sm:col-span-2"><Button type="submit" disabled={createIntervention.isPending || clientsQuery.isPending || sitesQuery.isPending || (!isTechnicianOnly && techniciansQuery.isPending)}>{createIntervention.isPending ? "Enregistrement…" : "Créer l'intervention"}</Button><Button type="button" variant="outline" disabled={createIntervention.isPending} onClick={() => setShowForm(false)}>Annuler</Button></div>
+        <div className="flex flex-wrap gap-2 sm:col-span-2"><Button type="submit" disabled={createIntervention.isPending || clientsQuery.isPending || sitesQuery.isPending || (!isTechnicianOnly && techniciansQuery.isPending) || selectedTechnicianHoursQuery.isPending}>{createIntervention.isPending ? "Enregistrement…" : "Créer l'intervention"}</Button><Button type="button" variant="outline" disabled={createIntervention.isPending} onClick={() => setShowForm(false)}>Annuler</Button></div>
       </form>
     </CardContent></Card>}
 
