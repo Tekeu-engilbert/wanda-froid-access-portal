@@ -14,6 +14,8 @@ import { interventions as seedInterventions, urgencyLabels, type Intervention, t
 import { clients as seedClients, type Client } from "@/lib/mock-data";
 import { equipments as seedEquipments, type Equipment } from "@/lib/mock-equipments";
 import { useDemoCollection } from "@/lib/demo-store";
+import { useRole } from "@/lib/role-context";
+import { RealPlanning } from "@/components/real-planning";
 
 export const Route = createFileRoute("/app/planning")({
   head: () => ({ meta: [{ title: "Planning — Wanda Froid" }] }),
@@ -43,6 +45,11 @@ function Month({ items }: { items: Job[] }) {
   </div></Card>;
 }
 function Planning() {
+  const { isDemo } = useRole();
+  return isDemo ? <DemoPlanning /> : <RealPlanning />;
+}
+
+function DemoPlanning() {
   const [view,setView]=useState("semaine");
   const [records,setRecords] = useDemoCollection<Intervention>("wanda-froid:interventions", seedInterventions);
   const [equipmentList] = useDemoCollection<Equipment>("wanda-froid:equipments", seedEquipments);
