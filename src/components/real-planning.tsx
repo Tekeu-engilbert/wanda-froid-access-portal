@@ -113,9 +113,7 @@ function TechnicianWorkingHoursPanel({ technicians }: { technicians: Technician[
           throw new Error("Vérifiez les horaires de pause : elles doivent être comprises dans la journée de travail.");
         }
       }
-      const { error: deleteError } = await supabase.from("technician_working_hours").delete().eq("technician_id", technicianId);
-      if (deleteError) throw deleteError;
-      const { error } = await supabase.from("technician_working_hours").insert(payload);
+      const { error } = await supabase.from("technician_working_hours").upsert(payload, { onConflict: "technician_id,weekday" });
       if (error) throw error;
     },
     onSuccess: async () => {
