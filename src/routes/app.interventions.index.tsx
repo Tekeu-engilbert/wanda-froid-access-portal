@@ -10,6 +10,8 @@ import { interventions as seedInterventions, urgencyLabels, type Intervention, t
 import { useDemoCollection } from "@/lib/demo-store";
 import { type InterventionReport } from "@/lib/mock-intervention-reports";
 import { statusDot, statusLabels, technicians, type Status } from "@/lib/mock-planning";
+import { useRole } from "@/lib/role-context";
+import { RealInterventionsList } from "@/components/real-interventions-list";
 
 export const Route = createFileRoute("/app/interventions/")({
   head: () => ({ meta: [{ title: "Interventions — Wanda Froid" }] }),
@@ -35,6 +37,11 @@ function Filter({ label, value, onChange, options }: { label: string; value: str
 }
 
 function InterventionsList() {
+  const { isDemo } = useRole();
+  return isDemo ? <DemoInterventionsList /> : <RealInterventionsList />;
+}
+
+function DemoInterventionsList() {
   const [status, setStatus] = useState("tous");
   const [tech, setTech] = useState("tous");
   const [urgency, setUrgency] = useState("tous");
