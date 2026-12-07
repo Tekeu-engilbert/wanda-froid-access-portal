@@ -35,12 +35,13 @@ export function AppSidebar() {
                   clients: "/app/clients",
                   equipements: "/app/equipements",
                   interventions: "/app/interventions",
+                  devis: "/app/documents/devis",
                   contrats: "/app/contrats",
                 };
                 const target = staticRoute[slug];
                 return (
                   <SidebarMenuItem key={slug}>
-                    <SidebarMenuButton asChild isActive={path === `/app/${slug}` || path === `/app/${slug}/`} tooltip={p.title}>
+                    <SidebarMenuButton asChild isActive={path === `/app/${slug}` || path === `/app/${slug}/` || (slug === "devis" && path.startsWith("/app/documents/devis"))} tooltip={p.title}>
                       {target ? (
                         <Link to={target as never} onClick={() => setOpenMobile(false)}>
                           <Icon />
