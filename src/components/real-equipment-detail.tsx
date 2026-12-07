@@ -5,7 +5,7 @@ import { ArrowLeft, Plus, Pencil, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useRole } from "@/lib/role-context";
-import { canManageBusinessRecords } from "@/lib/role-access";
+import { canManageCustomerRecords } from "@/lib/role-access";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 
 export function RealEquipmentDetail({ id }: { id: string }) {
   const { roles } = useRole();
-  const canManage = canManageBusinessRecords(roles);
+  const canManage = canManageCustomerRecords(roles);
   const qc = useQueryClient();
   const [showFluidForm, setShowFluidForm] = useState(false);
   const [editingFluidId, setEditingFluidId] = useState<string | null>(null);
