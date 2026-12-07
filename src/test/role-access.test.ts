@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import { appPageFromPath, canAccessAppPage, defaultRoleFor, landingPathFor } from "@/lib/role-access";
+
+describe("role-based application access", () => {
+  it("maps nested operational routes to their canonical permission", () => {
+    expect(appPageFromPath("/app/clients/123")).toBe("clients");
+    expect(appPageFromPath("/app/terrain/456/rapport")).toBe("interventions");
+    expect(appPageFromPath("/app/documents/facture")).toBe("factures");
+    expect(appPageFromPath("/app/demandes")).toBe("demandes");
+  });
+
+  it("allows only pages assigned to at least one real role", () => {
+    expect(canAccessAppPage("demandes", ["secretaire"])).toBe(true);
+    expect(canAccessAppPage("demandes", ["technicien"])).toBe(false);
+    expect(canAccessAppPage("factures", ["technicien"])).toBe(false);
+    expect(canAccessAppPage("mes-factures", ["client"])).toBe(true);
+    expect(canAccessAppPage("clients", ["client"])).toBe(false);
+  });
+
+  it("supports multiple assigned roles without inventing privileges", () => {
+    expect(canAccessAppPage("factures", ["technicien", "secretaire"])).toBe(true);
+    expect(canAccessAppPage("rentabilite", ["technicien", "secretaire"])).toBe(false);
+    expect(defaultRoleFor(["technicien", "secretaire"])).toBe("secretaire");
+  });
+
+  it("sends each role to its own first permitted workspace", () => {
+    expect(landingPathFor("technicien")).toBe("/app/ma-journee");
+    expect(landingPathFor("client")).toBe("/app/mon-tableau-de-bord");
+    expect(landingPathFor("admin")).toBe("/app/tableau-de-bord");
+  });
+});
