@@ -1,10 +1,11 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Clock3, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useRole } from "@/lib/role-context";
+import { canManageBusinessRecords } from "@/lib/role-access";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -47,6 +48,9 @@ function allowedTransitions(current: Intervention, roles: string[], userId?: str
 
 export function RealInterventionDetail({ id }: { id: string }) {
   const { roles } = useRole();
+  const canEdit = canManageBusinessRecords(roles) && (roles.includes("admin") || roles.includes("secretaire"));
+  const [editing, setEditing] = useState(false);
+  const [editForm, setEditForm] = useState({ title: "", description: "", urgency: "normale", plannedDate: "", startTime: "", endTime: "", internalNotes: "" });
   const qc = useQueryClient();
   const userQuery = useQuery({
     queryKey: ["auth", "current-user"],
@@ -115,6 +119,61 @@ export function RealInterventionDetail({ id }: { id: string }) {
     onError: (error) => toast.error(error instanceof Error ? error.message : "Transition impossible. Vérifiez vos droits."),
   });
 
+  const saveDetails = useMutation({
+    mutationFn: async () => {
+      if (!intervention) throw new Error("Intervention introuvable.");
+      const start = new Date(`${editForm.plannedDate}T${editForm.startTime}:00`);
+      const end = new Date(`${editForm.plannedDate}T${editForm.endTime}:00`);
+      if (!editForm.title.trim()) throw new Error("L'objet de l'intervention est obligatoire.");
+      if (!editForm.plannedDate || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
+        throw new Error("Vérifiez la date et les horaires : la fin doit être postérieure au début.");
+      }
+      const { error } = await supabase.from("interventions").update({
+        title: editForm.title.trim(),
+        description: editForm.description.trim() || null,
+        urgency: editForm.urgency,
+        planned_start: start.toISOString(),
+        planned_end: end.toISOString(),
+        internal_notes: editForm.internalNotes.trim() || null,
+      }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["business", "interventions"] }),
+        qc.invalidateQueries({ queryKey: ["business", "interventions", id] }),
+        qc.invalidateQueries({ queryKey: ["business", "interventions", id, "events"] }),
+      ]);
+      setEditing(false);
+      toast.success("Intervention mise à jour.");
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Modification impossible."),
+  });
+
+  const beginEdit = () => {
+    if (!intervention) return;
+    const start = new Date(intervention.planned_start);
+    const end = new Date(intervention.planned_end);
+    const localDate = (date: Date) => {
+      const shifted = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+      return shifted.toISOString().slice(0, 10);
+    };
+    const localTime = (date: Date) => {
+      const shifted = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+      return shifted.toISOString().slice(11, 16);
+    };
+    setEditForm({
+      title: intervention.title,
+      description: intervention.description ?? "",
+      urgency: intervention.urgency,
+      plannedDate: localDate(start),
+      startTime: localTime(start),
+      endTime: localTime(end),
+      internalNotes: intervention.internal_notes ?? "",
+    });
+    setEditing(true);
+  };
+
   const intervention = interventionQuery.data;
   const actions = useMemo(
     () => intervention ? allowedTransitions(intervention, roles, userQuery.data?.id) : [],
@@ -132,6 +191,18 @@ export function RealInterventionDetail({ id }: { id: string }) {
     </div>
     <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold text-navy sm:text-3xl">{intervention.reference}</h1><Badge variant="outline">{statusLabels[intervention.status] ?? intervention.status}</Badge><Badge variant={intervention.urgency === "critique" ? "destructive" : "secondary"}>{urgencyLabels[intervention.urgency] ?? intervention.urgency}</Badge></div>
     <Card><CardContent className="space-y-5 p-5">
+      {canEdit && !editing && <div className="flex justify-end print:hidden"><Button variant="outline" onClick={beginEdit}>Modifier l'intervention</Button></div>}
+      {editing && <form className="grid gap-3 rounded-lg border p-4 sm:grid-cols-2 print:hidden" onSubmit={(event) => { event.preventDefault(); saveDetails.mutate(); }}>
+        <h3 className="font-semibold sm:col-span-2">Modifier les informations et le créneau</h3>
+        <label className="space-y-1 text-sm sm:col-span-2"><span className="font-medium">Objet *</span><input required maxLength={180} className="w-full rounded-md border bg-background px-3 py-2" value={editForm.title} onChange={(e) => setEditForm((v) => ({ ...v, title: e.target.value }))} /></label>
+        <label className="space-y-1 text-sm"><span className="font-medium">Urgence</span><select className="w-full rounded-md border bg-background px-3 py-2" value={editForm.urgency} onChange={(e) => setEditForm((v) => ({ ...v, urgency: e.target.value }))}><option value="normale">Normale</option><option value="urgente">Urgente</option><option value="critique">Critique</option></select></label>
+        <label className="space-y-1 text-sm"><span className="font-medium">Date prévue</span><input type="date" required className="w-full rounded-md border bg-background px-3 py-2" value={editForm.plannedDate} onChange={(e) => setEditForm((v) => ({ ...v, plannedDate: e.target.value }))} /></label>
+        <label className="space-y-1 text-sm"><span className="font-medium">Début</span><input type="time" required className="w-full rounded-md border bg-background px-3 py-2" value={editForm.startTime} onChange={(e) => setEditForm((v) => ({ ...v, startTime: e.target.value }))} /></label>
+        <label className="space-y-1 text-sm"><span className="font-medium">Fin</span><input type="time" required className="w-full rounded-md border bg-background px-3 py-2" value={editForm.endTime} onChange={(e) => setEditForm((v) => ({ ...v, endTime: e.target.value }))} /></label>
+        <label className="space-y-1 text-sm sm:col-span-2"><span className="font-medium">Description</span><textarea rows={3} maxLength={2000} className="w-full rounded-md border bg-background px-3 py-2" value={editForm.description} onChange={(e) => setEditForm((v) => ({ ...v, description: e.target.value }))} /></label>
+        <label className="space-y-1 text-sm sm:col-span-2"><span className="font-medium">Notes internes</span><textarea rows={3} maxLength={2000} className="w-full rounded-md border bg-background px-3 py-2" value={editForm.internalNotes} onChange={(e) => setEditForm((v) => ({ ...v, internalNotes: e.target.value }))} /></label>
+        <div className="flex flex-wrap gap-2 sm:col-span-2"><Button type="submit" disabled={saveDetails.isPending}>{saveDetails.isPending ? "Enregistrement…" : "Enregistrer les modifications"}</Button><Button type="button" variant="outline" disabled={saveDetails.isPending} onClick={() => setEditing(false)}>Annuler</Button></div>
+      </form>}
       <div><p className="text-sm text-muted-foreground">Objet</p><h2 className="text-xl font-semibold text-navy">{intervention.title}</h2>{intervention.description && <p className="mt-2 whitespace-pre-wrap text-sm">{intervention.description}</p>}</div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div><p className="text-xs text-muted-foreground">Client</p><p className="font-medium">{labels?.client ?? "Chargement…"}</p></div>
