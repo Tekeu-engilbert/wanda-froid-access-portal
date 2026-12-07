@@ -44,3 +44,8 @@ export function landingPathFor(role: Role): string {
   };
   return staticPaths[first] ?? `/app/${first}`;
 }
+
+/** Seule la boîte des demandes publiques est actuellement branchée à un backend métier. */
+export function isRealWorkflowEnabled(pathname: string): boolean {
+  return (pathname.replace(/\/+$/, "") || "/") === "/app/demandes";
+}
