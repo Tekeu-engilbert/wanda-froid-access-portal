@@ -49,36 +49,41 @@ export function PublicContactPage() {
       return;
     }
     setSending(true);
-    const { error } = await supabase.functions.invoke("public-intake", {
-      body: {
-        clientType: values.clientType,
-        contactName: values.contactName.trim(),
-        email: values.email.trim(),
-        phone: values.phone.trim(),
-        company: values.clientType === "professionnel" ? values.company.trim() : "",
-        city: values.city.trim(),
-        equipment: values.equipment.trim(),
-        requestType: values.requestType,
-        urgency: values.urgency,
-        message: [
-          values.message.trim(),
-          values.installationAddress.trim() ? `Adresse du site : ${values.installationAddress.trim()}` : "",
-          values.equipmentBrand.trim() ? `Marque : ${values.equipmentBrand.trim()}` : "",
-          values.equipmentModel.trim() ? `Modèle / référence : ${values.equipmentModel.trim()}` : "",
-          values.symptoms.trim() ? `Symptômes / problème : ${values.symptoms.trim()}` : "",
-          values.preferredTiming.trim() ? `Disponibilité / délai souhaité : ${values.preferredTiming.trim()}` : "",
-        ].filter(Boolean).join("\n\n"),
-        consent: values.consent,
-        website: values.website,
-      },
-    });
-    setSending(false);
-    if (error) {
-      toast.error("Votre demande n'a pas pu être envoyée. Réessayez plus tard.");
-      return;
+    try {
+      const { error } = await supabase.functions.invoke("public-intake", {
+        body: {
+          clientType: values.clientType,
+          contactName: values.contactName.trim(),
+          email: values.email.trim(),
+          phone: values.phone.trim(),
+          company: values.clientType === "professionnel" ? values.company.trim() : "",
+          city: values.city.trim(),
+          equipment: values.equipment.trim(),
+          requestType: values.requestType,
+          urgency: values.urgency,
+          message: [
+            values.message.trim(),
+            values.installationAddress.trim() ? `Adresse du site : ${values.installationAddress.trim()}` : "",
+            values.equipmentBrand.trim() ? `Marque : ${values.equipmentBrand.trim()}` : "",
+            values.equipmentModel.trim() ? `Modèle / référence : ${values.equipmentModel.trim()}` : "",
+            values.symptoms.trim() ? `Symptômes / problème : ${values.symptoms.trim()}` : "",
+            values.preferredTiming.trim() ? `Disponibilité / délai souhaité : ${values.preferredTiming.trim()}` : "",
+          ].filter(Boolean).join("\n\n"),
+          consent: values.consent,
+          website: values.website,
+        },
+      });
+      if (error) {
+        toast.error("Votre demande n'a pas pu être envoyée. Réessayez plus tard.");
+        return;
+      }
+      toast.success("Votre demande a bien été transmise à WANDA FROID.");
+      setValues(initialValues);
+    } catch {
+      toast.error("Une erreur de connexion empêche l'envoi. Vérifiez votre connexion puis réessayez.");
+    } finally {
+      setSending(false);
     }
-    toast.success("Votre demande a bien été transmise à WANDA FROID.");
-    setValues(initialValues);
   }
 
   const locked = sending;
