@@ -214,9 +214,9 @@ export function AdminUsersPage() {
         </CardContent>
       </Card>
 
-      <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-        <p className="font-semibold">Création des comptes</p>
-        <p className="mt-1">Les nouveaux comptes doivent d'abord être invités depuis Supabase Auth. Cette page gère ensuite leurs rôles et leur accès. Aucun mot de passe n'est affiché ni manipulé ici.</p>
+      <div className="rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-950">
+        <p className="font-semibold">Sécurité des comptes</p>
+        <p className="mt-1">Les invitations et l'attribution initiale des rôles sont effectuées depuis cette page. Chaque collaborateur active son compte avec le lien reçu par e-mail et définit son propre mot de passe. Les changements de rôles et de statut sont contrôlés par Supabase ; le dernier administrateur actif ne peut pas être retiré ou désactivé.</p>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
