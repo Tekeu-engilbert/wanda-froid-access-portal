@@ -172,10 +172,18 @@ function TechnicianAbsencesPanel({ technicians }: { technicians: Technician[] })
   });
   const createAbsence = useMutation({
     mutationFn: async () => {
-      if (!form.technicianId || !form.start || !form.end || new Date(form.end) <= new Date(form.start)) throw new Error("Vérifiez le technicien et les dates.");
+      if (!form.technicianId || !form.start || !form.end) throw new Error("Vérifiez le technicien et les dates.");
+      const toUtc = (value: string) => {
+        const [date, time] = value.split("T");
+        if (!date || !time) throw new Error("Format de date invalide.");
+        return businessDateTimeToUtc(date, time);
+      };
+      const startsAt = toUtc(form.start);
+      const endsAt = toUtc(form.end);
+      if (endsAt <= startsAt) throw new Error("La fin doit être postérieure au début.");
       const { error } = await supabase.from("technician_absences").insert({
         technician_id: form.technicianId, absence_type: form.type,
-        starts_at: new Date(form.start).toISOString(), ends_at: new Date(form.end).toISOString(),
+        starts_at: startsAt.toISOString(), ends_at: endsAt.toISOString(),
         note: form.note.trim() || null,
       });
       if (error) throw error;
@@ -243,7 +251,7 @@ export function RealPlanning() {
   }, [anchor, view]);
 
   const interventionsQuery = useQuery({
-    queryKey: ["business", "planning", toDateKey(range.start), toDateKey(range.end)],
+    queryKey: ["business", "planning", formatBusinessDateTimeLocal(range.start).date, formatBusinessDateTimeLocal(range.end).date],
     queryFn: async () => {
       const { data, error } = await supabase.from("interventions").select("*")
         .lt("planned_start", range.end.toISOString())
@@ -254,7 +262,7 @@ export function RealPlanning() {
     },
   });
   const absencesQuery = useQuery({
-    queryKey: ["business", "technician-absences", toDateKey(range.start), toDateKey(range.end)],
+    queryKey: ["business", "technician-absences", formatBusinessDateTimeLocal(range.start).date, formatBusinessDateTimeLocal(range.end).date],
     queryFn: async () => {
       const { data, error } = await supabase.from("technician_absences").select("*")
         .lt("starts_at", range.end.toISOString())
@@ -361,7 +369,7 @@ export function RealPlanning() {
         })}
         {technicianFilter !== "tous" && !directoryQuery.data?.technicians.has(technicianFilter) && <Card><CardContent className="p-6 text-center text-sm text-muted-foreground">Ce technicien n'est plus actif ou n'est pas disponible.</CardContent></Card>}
       </div>
-      : view === "mois" ? <Card className="overflow-hidden p-0"><div className="grid grid-cols-7">{["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"].map((d) => <div key={d} className="border-b p-2 text-center text-xs font-semibold text-muted-foreground">{d}</div>)}{days.map((date) => <div key={toDateKey(date)} className={`min-h-24 border-b border-r p-1.5 ${date.getMonth() !== anchor.getMonth() ? "bg-muted/40" : ""}`}><button className="mb-1 text-xs font-semibold hover:text-primary" onClick={() => { setAnchor(date); setView("jour"); }}>{date.getDate()}</button><div className="space-y-1">{absencesForDay(date).slice(0,2).map((absence) => <div key={absence.id} className="truncate rounded bg-amber-100 px-1 py-0.5 text-[10px] text-amber-900">Abs. · {displayTech(directoryQuery.data?.technicians.get(absence.technician_id))}</div>)}{dayList(date).slice(0,3).map((item) => <Link key={item.id} to="/app/interventions/$id" params={{id:item.id}} className="block truncate rounded bg-primary/10 px-1 py-0.5 text-[10px] text-primary">{timeLabel(item.planned_start)} · {item.title}</Link>)}{absencesForDay(date).length > 2 && <p className="text-[10px] text-muted-foreground">+{absencesForDay(date).length - 2} absences</p>}{dayList(date).length > 3 && <p className="text-[10px] text-muted-foreground">+{dayList(date).length - 3} autres</p>}</div></div>)}</div></Card>
+      : view === "mois" ? <Card className="overflow-hidden p-0"><div className="grid grid-cols-7">{["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"].map((d) => <div key={d} className="border-b p-2 text-center text-xs font-semibold text-muted-foreground">{d}</div>)}{days.map((date) => <div key={toDateKey(date)} className={`min-h-24 border-b border-r p-1.5 ${date.getUTCMonth() !== anchor.getUTCMonth() ? "bg-muted/40" : ""}`}><button className="mb-1 text-xs font-semibold hover:text-primary" onClick={() => { setAnchor(date); setView("jour"); }}>{date.getUTCDate()}</button><div className="space-y-1">{absencesForDay(date).slice(0,2).map((absence) => <div key={absence.id} className="truncate rounded bg-amber-100 px-1 py-0.5 text-[10px] text-amber-900">Abs. · {displayTech(directoryQuery.data?.technicians.get(absence.technician_id))}</div>)}{dayList(date).slice(0,3).map((item) => <Link key={item.id} to="/app/interventions/$id" params={{id:item.id}} className="block truncate rounded bg-primary/10 px-1 py-0.5 text-[10px] text-primary">{timeLabel(item.planned_start)} · {item.title}</Link>)}{absencesForDay(date).length > 2 && <p className="text-[10px] text-muted-foreground">+{absencesForDay(date).length - 2} absences</p>}{dayList(date).length > 3 && <p className="text-[10px] text-muted-foreground">+{dayList(date).length - 3} autres</p>}</div></div>)}</div></Card>
       : <div className={view === "jour" ? "grid gap-3" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7"}>{days.map((date) => <Card key={toDateKey(date)} className="min-h-36"><CardContent className="space-y-2 p-3"><div className="flex items-center justify-between"><p className="text-sm font-semibold capitalize">{dateLabel(date, { weekday: "short", day: "numeric", month: "short" })}</p><span className="text-xs text-muted-foreground">{dayList(date).length}</span></div>{absencesForDay(date).map((absence) => <div key={absence.id} className="rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-950"><strong>{displayTech(directoryQuery.data?.technicians.get(absence.technician_id))} · {absenceLabels[absence.absence_type] ?? "Indisponibilité"}</strong><p>{timeLabel(absence.starts_at)}–{timeLabel(absence.ends_at)}</p></div>)}{dayList(date).map(renderItem)}{dayList(date).length === 0 && absencesForDay(date).length === 0 && <p className="py-4 text-center text-xs text-muted-foreground">Aucune intervention ni absence</p>}</CardContent></Card>)}</div>}
     <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">{Object.entries(statusLabels).map(([key, label]) => <span key={key} className="flex items-center gap-1"><span className={`h-2.5 w-2.5 rounded-sm ${statusStyles[key]?.split(" ")[0].replace("border-", "bg-") ?? "bg-slate-400"}`} />{label}</span>)}</div>
     <TechnicianWorkingHoursPanel technicians={directoryQuery.data ? [...directoryQuery.data.technicians.values()] : []} />\n    <TechnicianAbsencesPanel technicians={directoryQuery.data ? [...directoryQuery.data.technicians.values()] : []} />
