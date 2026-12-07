@@ -203,10 +203,6 @@ export function PublicContactPage() {
                 </select>
               </label>}
 
-              <label className={labelClass}>Décrivez votre besoin ou la panne *
-                <textarea className={inputClass + " min-h-32 resize-y"} required minLength={10} maxLength={4000} value={values.message} onChange={(e) => set("message", e.target.value)} placeholder="Décrivez l'installation, les symptômes, le contexte et vos attentes…"/>
-              </label>
-
               </section>
 
               <section aria-labelledby="contact-message-heading" className="space-y-4 border-t border-slate-100 pt-5">
@@ -214,6 +210,10 @@ export function PublicContactPage() {
                 <h4 id="contact-message-heading" className="text-base font-bold text-[#0B1F36]">3. Précisions et consentement</h4>
                 <p className="mt-1 text-xs leading-5 text-slate-500">Décrivez la situation avec vos mots, puis confirmez l’utilisation de vos informations pour le traitement de cette demande.</p>
               </div>
+              <label className={labelClass}>Décrivez votre besoin ou la panne *
+                <textarea className={inputClass + " min-h-32 resize-y"} required minLength={10} maxLength={4000} value={values.message} onChange={(e) => set("message", e.target.value)} placeholder="Décrivez l'installation, les symptômes, le contexte et vos attentes…"/>
+              </label>
+
               <label className="flex items-start gap-3 text-sm leading-6 text-slate-600">
                 <input type="checkbox" className="mt-1 h-4 w-4 accent-[#159FCB]" checked={values.consent} onChange={(e) => set("consent", e.target.checked)} required/>
                 <span>J'accepte que les informations fournies soient utilisées par WANDA FROID pour traiter et suivre ma demande. * <Link to="/confidentialite" className="font-semibold text-[#078DB8] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB]">Lire la politique de confidentialité</Link>.</span>
