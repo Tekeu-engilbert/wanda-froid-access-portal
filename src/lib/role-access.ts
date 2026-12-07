@@ -5,6 +5,11 @@ export function canManageBusinessRecords(roles: Role[]): boolean {
   return roles.some((role) => role === "admin" || role === "secretaire" || role === "technicien");
 }
 
+/** Customer and equipment master data are managed only by admin/secretary. */
+export function canManageCustomerRecords(roles: Role[]): boolean {
+  return roles.some((role) => role === "admin" || role === "secretaire");
+}
+
 /** Convertit toute URL privée connue en permission métier canonique. */
 export function appPageFromPath(pathname: string): string | null {
   const path = pathname.replace(/\/+$/, "") || "/app";
