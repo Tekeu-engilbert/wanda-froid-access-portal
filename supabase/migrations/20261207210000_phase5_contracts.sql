@@ -35,9 +35,15 @@ create table if not exists public.contract_visits (
  constraint contract_visits_unique_date unique (contract_id,scheduled_date)
 );
 create index if not exists contracts_client_period_idx on public.contracts(client_id,start_date desc,end_date);
+create index if not exists contracts_created_by_idx on public.contracts(created_by);
 create index if not exists contract_equipment_equipment_idx on public.contract_equipment(equipment_id);
+create index if not exists contract_equipment_contract_client_idx on public.contract_equipment(contract_id,client_id);
+create index if not exists contract_equipment_equipment_client_idx on public.contract_equipment(equipment_id,client_id);
 create index if not exists contract_visits_schedule_idx on public.contract_visits(scheduled_date,status);
 create index if not exists contract_visits_contract_idx on public.contract_visits(contract_id,scheduled_date);
+create index if not exists contract_visits_contract_client_idx on public.contract_visits(contract_id,client_id);
+create index if not exists contract_visits_created_by_idx on public.contract_visits(created_by);
+create index if not exists contract_visits_intervention_idx on public.contract_visits(intervention_id);
 create or replace function private.touch_contract_updated_at()
 returns trigger language plpgsql set search_path = '' as $$
 begin new.updated_at = now(); return new; end;
@@ -74,9 +80,10 @@ create policy contracts_staff_update on public.contracts for update to authentic
 drop policy if exists contract_equipment_staff_read on public.contract_equipment;
 create policy contract_equipment_staff_read on public.contract_equipment for select to authenticated using (exists(select 1 from public.contracts c where c.id=contract_id));
 drop policy if exists contract_equipment_staff_write on public.contract_equipment;
-create policy contract_equipment_staff_write on public.contract_equipment for all to authenticated using (
+create policy contract_equipment_staff_insert on public.contract_equipment for insert to authenticated with check (
  exists(select 1 from public.contracts c where c.id=contract_id and ((select public.has_role((select auth.uid()),'admin'::public.app_role)) or (select public.has_role((select auth.uid()),'secretaire'::public.app_role))))
-) with check (
+);
+create policy contract_equipment_staff_delete on public.contract_equipment for delete to authenticated using (
  exists(select 1 from public.contracts c where c.id=contract_id and ((select public.has_role((select auth.uid()),'admin'::public.app_role)) or (select public.has_role((select auth.uid()),'secretaire'::public.app_role))))
 );
 drop policy if exists contract_visits_staff_read on public.contract_visits;
