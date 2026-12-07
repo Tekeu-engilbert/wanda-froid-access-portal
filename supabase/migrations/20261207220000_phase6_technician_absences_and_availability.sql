@@ -1,7 +1,7 @@
 create table public.technician_absences (
   id uuid primary key default gen_random_uuid(),
   technician_id uuid not null references public.profiles(id) on delete restrict,
-  absence_type text not null check (absence_type in ('conge','maladie','formation','indisponibilite')),
+  absence_type text not null check (absence_type in ('conge','absence','formation','indisponibilite')),
   starts_at timestamptz not null,
   ends_at timestamptz not null,
   note text,
