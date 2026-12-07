@@ -11,6 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Tables } from "@/integrations/supabase/types";
+import { businessDateTimeToUtc, formatBusinessDateTimeLocal, businessWeekday } from "@/lib/business-time";
 import { RealInterventionReport } from "@/components/real-intervention-report";
 
 type Intervention = Tables<"interventions">;
@@ -105,6 +106,37 @@ export function RealInterventionDetail({ id }: { id: string }) {
     },
     enabled: !!interventionQuery.data,
   });
+  const assignedHoursQuery = useQuery({
+    queryKey: ["business", "technician-working-hours", interventionQuery.data?.assigned_technician_id],
+    enabled: Boolean(interventionQuery.data?.assigned_technician_id),
+    queryFn: async () => {
+      const { data, error } = await supabase.from("technician_working_hours").select("*")
+        .eq("technician_id", interventionQuery.data!.assigned_technician_id!);
+      if (error) throw error;
+      return data;
+    },
+  });
+  const assignedHoursWarning = useMemo(() => {
+    const current = interventionQuery.data;
+    if (!current?.assigned_technician_id || !current.planned_start || !current.planned_end) return null;
+    if (assignedHoursQuery.isPending) return null;
+    if (assignedHoursQuery.isError) return "Les horaires habituels du technicien n'ont pas pu être vérifiés.";
+    const start = formatBusinessDateTimeLocal(new Date(current.planned_start));
+    const end = formatBusinessDateTimeLocal(new Date(current.planned_end));
+    const schedule = assignedHoursQuery.data?.find((row) => row.weekday === businessWeekday(start.date));
+    if (!schedule) return "Aucun horaire habituel n'est défini pour ce technicien à cette date.";
+    if (!schedule.is_working_day) return "Le technicien n'est normalement pas prévu en travail ce jour.";
+    if (start.date !== end.date || start.time < (schedule.starts_at ?? "") || end.time > (schedule.ends_at ?? "")) {
+      return `Le créneau dépasse les horaires habituels du technicien (${schedule.starts_at?.slice(0, 5)}–${schedule.ends_at?.slice(0, 5)}).`;
+    }
+    if (schedule.break_starts_at && schedule.break_ends_at
+      && start.time < schedule.break_ends_at.slice(0, 5)
+      && end.time > schedule.break_starts_at.slice(0, 5)) {
+      return "Le créneau chevauche la pause habituelle du technicien.";
+    }
+    return null;
+  }, [interventionQuery.data, assignedHoursQuery.data, assignedHoursQuery.isPending, assignedHoursQuery.isError]);
+
   const techniciansQuery = useQuery({
     queryKey: ["business", "active-technicians"],
     queryFn: async () => {
@@ -155,8 +187,8 @@ export function RealInterventionDetail({ id }: { id: string }) {
   const saveDetails = useMutation({
     mutationFn: async () => {
       if (!intervention) throw new Error("Intervention introuvable.");
-      const start = new Date(`${editForm.plannedDate}T${editForm.startTime}:00`);
-      const end = new Date(`${editForm.plannedDate}T${editForm.endTime}:00`);
+      const start = businessDateTimeToUtc(editForm.plannedDate, editForm.startTime);
+      const end = businessDateTimeToUtc(editForm.plannedDate, editForm.endTime);
       if (!editForm.title.trim()) throw new Error("L'objet de l'intervention est obligatoire.");
       if (!editForm.plannedDate || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
         throw new Error("Vérifiez la date et les horaires : la fin doit être postérieure au début.");
@@ -187,21 +219,15 @@ export function RealInterventionDetail({ id }: { id: string }) {
     if (!intervention) return;
     const start = new Date(intervention.planned_start);
     const end = new Date(intervention.planned_end);
-    const localDate = (date: Date) => {
-      const shifted = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-      return shifted.toISOString().slice(0, 10);
-    };
-    const localTime = (date: Date) => {
-      const shifted = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-      return shifted.toISOString().slice(11, 16);
-    };
+    const localStart = formatBusinessDateTimeLocal(start);
+    const localEnd = formatBusinessDateTimeLocal(end);
     setEditForm({
       title: intervention.title,
       description: intervention.description ?? "",
       urgency: intervention.urgency,
-      plannedDate: localDate(start),
-      startTime: localTime(start),
-      endTime: localTime(end),
+      plannedDate: localStart.date,
+      startTime: localStart.time,
+      endTime: localEnd.time,
       internalNotes: intervention.internal_notes ?? "",
     });
     setEditing(true);
@@ -243,8 +269,9 @@ export function RealInterventionDetail({ id }: { id: string }) {
         <div><p className="text-xs text-muted-foreground">Équipement</p><p className="font-medium">{labels?.equipment ? `${labels.equipment.asset_code} · ${labels.equipment.designation}` : intervention.equipment_id ? "Chargement…" : "Non précisé"}</p></div>
         <div><p className="text-xs text-muted-foreground">Type</p><p className="font-medium">{typeLabels[intervention.intervention_type] ?? intervention.intervention_type}</p></div>
         <div className="space-y-2"><div><p className="text-xs text-muted-foreground">Technicien responsable</p><p className="font-medium">{labels?.technician ?? "Chargement…"}</p></div>{canEdit && <div className="print:hidden"><Select value={intervention.assigned_technician_id ?? "none"} onValueChange={(value) => updateAssignment.mutate(value)} disabled={updateAssignment.isPending || techniciansQuery.isPending}><SelectTrigger aria-label="Modifier le technicien affecté" className="h-9"><SelectValue placeholder="Choisir un technicien" /></SelectTrigger><SelectContent><SelectItem value="none">Retirer l'affectation</SelectItem>{(techniciansQuery.data ?? []).map((technician) => <SelectItem key={technician.id} value={technician.id}>{[technician.prenom, technician.nom].filter(Boolean).join(" ") || "Technicien"}</SelectItem>)}</SelectContent></Select>{techniciansQuery.isError && <p className="mt-1 text-xs text-destructive">Impossible de charger les techniciens actifs.</p>}</div>}</div>
-        <div><p className="text-xs text-muted-foreground">Créneau prévu</p><p className="font-medium">{new Date(intervention.planned_start).toLocaleString("fr-FR")} – {new Date(intervention.planned_end).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</p></div>
+        <div><p className="text-xs text-muted-foreground">Créneau prévu</p><p className="font-medium">{new Date(intervention.planned_start).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })} – {new Date(intervention.planned_end).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" })}</p></div>
       </div>
+      {assignedHoursWarning && <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{assignedHoursWarning} Fuseau horaire utilisé : Europe/Paris.</p>}
       {intervention.internal_notes && <div className="rounded-md bg-muted/60 p-3"><p className="text-xs font-semibold text-muted-foreground">Notes internes</p><p className="whitespace-pre-wrap text-sm">{intervention.internal_notes}</p></div>}
       {actions.length > 0 && <div className="space-y-2 border-t pt-4 print:hidden"><h3 className="font-semibold">Actions disponibles</h3><div className="flex flex-wrap gap-2">{actions.map((status) => <Button key={status} variant={status === "annulee" ? "destructive" : status === "terminee" ? "default" : "outline"} disabled={updateStatus.isPending} onClick={() => { if (status === "annulee" && !window.confirm("Confirmer l'annulation de cette intervention ?")) return; updateStatus.mutate(status); }}>{status === "annulee" ? "Annuler l'intervention" : status === "terminee" ? "Marquer terminée" : statusLabels[status]}</Button>)}</div></div>}
     </CardContent></Card>
