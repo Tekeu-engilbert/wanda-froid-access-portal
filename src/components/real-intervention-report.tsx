@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, FileText, Printer, Save } from "lucide-react";
+import { CheckCircle2, Download, FileText, Paperclip, Printer, Save, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json, Tables } from "@/integrations/supabase/types";
@@ -54,6 +54,63 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
     },
   });
   const report = reportQuery.data;
+  const attachmentInputRef = useRef<HTMLInputElement>(null);
+  const attachmentsQuery = useQuery({
+    queryKey: ["business", "interventions", intervention.id, "report-attachments", report?.id],
+    queryFn: async () => {
+      if (!report) return [];
+      const { data, error } = await supabase.storage.from("intervention-attachments").list(report.id, {
+        limit: 100,
+        sortBy: { column: "created_at", order: "asc" },
+      });
+      if (error) throw error;
+      return data.filter((item) => item.name && !item.name.startsWith("."));
+    },
+    enabled: !!report,
+  });
+  const uploadAttachment = useMutation({
+    mutationFn: async (file: File) => {
+      if (!report || !canEditDraft) throw new Error("Seul le technicien affecté peut joindre un fichier au brouillon.");
+      const allowedTypes = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+      if (!allowedTypes.includes(file.type)) throw new Error("Format accepté : JPG, PNG, WebP ou PDF.");
+      if (file.size > 8 * 1024 * 1024) throw new Error("Chaque fichier doit peser 8 Mo maximum.");
+      const extension = file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "pdf";
+      const path = `${report.id}/${crypto.randomUUID()}.${extension}`;
+      const { error } = await supabase.storage.from("intervention-attachments").upload(path, file, {
+        cacheControl: "3600",
+        contentType: file.type,
+        upsert: false,
+      });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["business", "interventions", intervention.id, "report-attachments", report?.id] });
+      toast.success("Pièce jointe ajoutée au rapport.");
+      if (attachmentInputRef.current) attachmentInputRef.current.value = "";
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Téléversement impossible."),
+  });
+  const deleteAttachment = useMutation({
+    mutationFn: async (name: string) => {
+      if (!report || !canEditDraft) throw new Error("La suppression est réservée au technicien affecté tant que le rapport est en brouillon.");
+      const { error } = await supabase.storage.from("intervention-attachments").remove([`${report.id}/${name}`]);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["business", "interventions", intervention.id, "report-attachments", report?.id] });
+      toast.success("Pièce jointe supprimée.");
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Suppression impossible."),
+  });
+  const openAttachment = async (name: string) => {
+    if (!report) return;
+    const { data, error } = await supabase.storage.from("intervention-attachments").createSignedUrl(`${report.id}/${name}`, 60);
+    if (error) {
+      toast.error("Impossible d'ouvrir cette pièce jointe.");
+      return;
+    }
+    window.location.assign(data.signedUrl);
+  };
   useEffect(() => {
     if (!report || initialized) return;
     const m = report.measurements && typeof report.measurements === "object" && !Array.isArray(report.measurements)
@@ -184,6 +241,27 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
         <label className="block space-y-1 text-sm"><span className="font-medium">Suite à donner</span><select className={fieldClass} value={form.follow_up} disabled={readOnly} onChange={(e) => updateField("follow_up", e.target.value)}>{["Aucune","Devis à établir","Nouvelle intervention","Surveillance","Pièce à commander","Intervention sous garantie"].map((v) => <option key={v}>{v}</option>)}</select></label>
         <label className="block space-y-1 text-sm"><span className="font-medium">Recommandations</span><textarea className={fieldClass} rows={2} readOnly={readOnly} value={form.recommendations} onChange={(e) => updateField("recommendations", e.target.value)} /></label>
         <label className="block space-y-1 text-sm"><span className="font-medium">Observations / réserves du client</span><textarea className={fieldClass} rows={2} readOnly={readOnly} value={form.client_comment} onChange={(e) => updateField("client_comment", e.target.value)} /></label>
+        <section className="space-y-3 rounded-lg border p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2"><Paperclip className="h-4 w-4 text-primary" /><h3 className="text-sm font-semibold">Photos et documents du rapport</h3></div>
+            {canEditDraft && report && <Button type="button" variant="outline" size="sm" disabled={uploadAttachment.isPending} onClick={() => attachmentInputRef.current?.click()}><Upload className="mr-2 h-4 w-4" />Ajouter un fichier</Button>}
+            <input ref={attachmentInputRef} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) uploadAttachment.mutate(file); }} />
+          </div>
+          {!report && canEditDraft && <p className="text-xs text-muted-foreground">Enregistrez d’abord le brouillon pour pouvoir y joindre des photos ou documents.</p>}
+          {attachmentsQuery.isPending && <p className="text-xs text-muted-foreground">Chargement des pièces jointes…</p>}
+          {attachmentsQuery.isError && <p className="text-xs text-destructive">Impossible de charger les pièces jointes.</p>}
+          {attachmentsQuery.data?.length === 0 && <p className="text-xs text-muted-foreground">Aucun fichier joint pour le moment.</p>}
+          {attachmentsQuery.data?.map((file) => (
+            <div key={file.id ?? file.name} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/40 px-3 py-2">
+              <div className="min-w-0"><p className="truncate text-sm font-medium">{file.name}</p><p className="text-xs text-muted-foreground">{typeof file.metadata?.size === "number" ? `${(file.metadata.size / 1024 / 1024).toFixed(2)} Mo` : "Fichier privé"}</p></div>
+              <div className="flex items-center gap-1">
+                <Button type="button" size="sm" variant="outline" onClick={() => void openAttachment(file.name)}><Download className="mr-1 h-3.5 w-3.5" />Ouvrir</Button>
+                {canEditDraft && <Button type="button" size="icon" variant="ghost" aria-label={`Supprimer ${file.name}`} disabled={deleteAttachment.isPending} onClick={() => deleteAttachment.mutate(file.name)}><Trash2 className="h-4 w-4" /></Button>}
+              </div>
+            </div>
+          ))}
+          <p className="text-xs text-muted-foreground">Formats acceptés : JPG, PNG, WebP et PDF · 8 Mo maximum par fichier. Stockage privé ; accès réservé aux profils autorisés. Les fichiers ne sont plus modifiables après soumission.</p>
+        </section>
         <div className="flex flex-wrap gap-2 print:hidden">
           {canEditDraft && <><Button type="button" variant="outline" disabled={save.isPending} onClick={() => save.mutate(false)}><Save className="mr-2 h-4 w-4" />Enregistrer brouillon</Button><Button type="button" disabled={save.isPending || !canSubmit} onClick={() => save.mutate(true)}><CheckCircle2 className="mr-2 h-4 w-4" />Soumettre le rapport</Button></>}
           {canReview && <Button type="button" disabled={review.isPending} onClick={() => review.mutate()}><CheckCircle2 className="mr-2 h-4 w-4" />Valider le rapport</Button>}
@@ -192,8 +270,8 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
       </div>}
       {!isAssignedTechnician && !report && <p className="text-xs text-muted-foreground">La création du rapport est réservée au technicien affecté à cette intervention.</p>}
       {report && report.status !== "brouillon" && <p className="text-xs text-muted-foreground">Ce rapport est verrouillé après soumission. La validation est réservée à l’administrateur ou au secrétariat.</p>}
-      <p className="text-xs text-muted-foreground print:hidden">Les signatures électroniques et les pièces jointes photo ne sont pas activées dans cette version. Le nom du représentant client et ses observations sont enregistrés comme texte, sans valeur de signature juridique.</p>
-      <p className="hidden border-t pt-3 text-[10px] text-muted-foreground print:block">Compte rendu technique interne. Les noms saisis ne constituent pas une signature électronique. Les photos et signatures manuscrites ne sont pas jointes à ce document.</p>
+      <p className="text-xs text-muted-foreground print:hidden">Les pièces jointes sont conservées dans un espace privé et verrouillées après soumission. Le nom du représentant client et ses observations restent des champs textuels, sans valeur de signature électronique.</p>
+      <p className="hidden border-t pt-3 text-[10px] text-muted-foreground print:block">Compte rendu technique interne. Les noms saisis ne constituent pas une signature électronique. Les pièces jointes restent consultables dans l’espace privé et ne sont pas intégrées automatiquement à cette impression.</p>
     </CardContent>
   </Card>;
 }
