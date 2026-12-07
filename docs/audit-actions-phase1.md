@@ -62,7 +62,8 @@ Périmètre audité : interfaces réelles Clients, Sites, Équipements et Fluide
 
 - Les écritures passent par les mutations Supabase et affichent un état de chargement / succès / erreur.
 - Les erreurs de lecture disposent d'une action de nouvelle tentative sur les vues auditées.
-- Les relations client/site/équipement sont contraintes par la base ; l'interface ne remplace pas les contrôles RLS.
+- Les relations client/site/équipement sont contraintes par la base : impossible de créer/réactiver un site sur un client archivé, ni de créer/rattacher un équipement à un client ou site archivé.
+- L'historique des fluides est limité en lecture au personnel actif autorisé et au compte client rattaché à l'équipement ; les données des autres clients ne sont pas exposées.
 - Les suppressions physiques ne sont pas proposées.
 - CI : les commits de cette série doivent être confirmés par les workflows GitHub Actions avant de considérer la livraison validée.
 
