@@ -56,7 +56,7 @@ export function RealClientsList() {
     const matchesType = type === "tous" || client.client_type === type;
     const matchesStatus = status === "tous" || client.status === status;
     const haystack = [client.display_name, client.legal_name, client.contact_name, client.phone, client.email, client.billing_city].filter(Boolean).join(" ").toLocaleLowerCase("fr-FR");
-    return matchesType && (!query.trim() || haystack.includes(query.trim().toLocaleLowerCase("fr-FR")));
+    return matchesType && matchesStatus && (!query.trim() || haystack.includes(query.trim().toLocaleLowerCase("fr-FR")));
   }), [clientsQuery.data, query, type]);
 
   return (
