@@ -14,83 +14,518 @@ export type Database = {
   }
   public: {
     Tables: {
-      clients: {
-        Row: { id: string; client_type: string; display_name: string; legal_name: string | null; contact_name: string | null; email: string | null; phone: string; billing_address: string | null; billing_postal_code: string | null; billing_city: string | null; notes: string | null; status: string; created_by: string | null; created_at: string; updated_at: string }
-        Insert: { id?: string; client_type: string; display_name: string; legal_name?: string | null; contact_name?: string | null; email?: string | null; phone: string; billing_address?: string | null; billing_postal_code?: string | null; billing_city?: string | null; notes?: string | null; status?: string; created_by?: string | null; created_at?: string; updated_at?: string }
-        Update: { client_type?: string; display_name?: string; legal_name?: string | null; contact_name?: string | null; email?: string | null; phone?: string; billing_address?: string | null; billing_postal_code?: string | null; billing_city?: string | null; notes?: string | null; status?: string; updated_at?: string }
+      audit_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          details: NonNullable<Json>
+          id: number
+          record_id: string | null
+          table_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: never
+          record_id?: string | null
+          table_name: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: never
+          record_id?: string | null
+          table_name?: string
+        }
         Relationships: []
       }
       client_sites: {
-        Row: { id: string; client_id: string; name: string; address: string; postal_code: string | null; city: string; contact_name: string | null; contact_phone: string | null; access_instructions: string | null; is_billing_site: boolean; status: string; created_at: string; updated_at: string }
-        Insert: { id?: string; client_id: string; name: string; address: string; postal_code?: string | null; city: string; contact_name?: string | null; contact_phone?: string | null; access_instructions?: string | null; is_billing_site?: boolean; status?: string; created_at?: string; updated_at?: string }
-        Update: { name?: string; address?: string; postal_code?: string | null; city?: string; contact_name?: string | null; contact_phone?: string | null; access_instructions?: string | null; is_billing_site?: boolean; status?: string; updated_at?: string }
-        Relationships: []
+        Row: {
+          access_instructions: string | null
+          address: string
+          city: string
+          client_id: string
+          contact_name: string | null
+          contact_phone: string | null
+          created_at: string
+          id: string
+          is_billing_site: boolean
+          name: string
+          postal_code: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_instructions?: string | null
+          address: string
+          city: string
+          client_id: string
+          contact_name?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          id?: string
+          is_billing_site?: boolean
+          name: string
+          postal_code?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          access_instructions?: string | null
+          address?: string
+          city?: string
+          client_id?: string
+          contact_name?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          id?: string
+          is_billing_site?: boolean
+          name?: string
+          postal_code?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_sites_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
       }
-      equipments: {
-        Row: { id: string; client_id: string; site_id: string | null; asset_code: string; category: string; designation: string; brand: string | null; model: string | null; serial_number: string | null; capacity_kw: number | null; installation_date: string | null; status: string; notes: string | null; created_at: string; updated_at: string }
-        Insert: { id?: string; client_id: string; site_id?: string | null; asset_code?: string; category: string; designation: string; brand?: string | null; model?: string | null; serial_number?: string | null; capacity_kw?: number | null; installation_date?: string | null; status?: string; notes?: string | null; created_at?: string; updated_at?: string }
-        Update: { site_id?: string | null; category?: string; designation?: string; brand?: string | null; model?: string | null; serial_number?: string | null; capacity_kw?: number | null; installation_date?: string | null; status?: string; notes?: string | null; updated_at?: string }
+      clients: {
+        Row: {
+          billing_address: string | null
+          billing_city: string | null
+          billing_postal_code: string | null
+          client_type: string
+          contact_name: string | null
+          created_at: string
+          created_by: string | null
+          display_name: string
+          email: string | null
+          id: string
+          legal_name: string | null
+          notes: string | null
+          phone: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          billing_address?: string | null
+          billing_city?: string | null
+          billing_postal_code?: string | null
+          client_type: string
+          contact_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          display_name: string
+          email?: string | null
+          id?: string
+          legal_name?: string | null
+          notes?: string | null
+          phone: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          billing_address?: string | null
+          billing_city?: string | null
+          billing_postal_code?: string | null
+          client_type?: string
+          contact_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          display_name?: string
+          email?: string | null
+          id?: string
+          legal_name?: string | null
+          notes?: string | null
+          phone?: string
+          status?: string
+          updated_at?: string
+        }
         Relationships: []
       }
       equipment_fluids: {
-        Row: { id: string; equipment_id: string; refrigerant_code: string; charge_kg: number; gwp: number; co2e_tonnes: number; installed_at: string | null; recovered_kg: number; notes: string | null; change_reason: string | null; created_at: string; updated_at: string }
-        Insert: { id?: string; equipment_id: string; refrigerant_code: string; charge_kg: number; gwp: number; installed_at?: string | null; recovered_kg?: number; notes?: string | null; change_reason?: string | null; created_at?: string; updated_at?: string }
-        Update: { refrigerant_code?: string; charge_kg?: number; gwp?: number; installed_at?: string | null; recovered_kg?: number; notes?: string | null; change_reason?: string | null; updated_at?: string }
-        Relationships: []
+        Row: {
+          change_reason: string | null
+          charge_kg: number
+          co2e_tonnes: number | null
+          created_at: string
+          equipment_id: string
+          gwp: number
+          id: string
+          installed_at: string | null
+          notes: string | null
+          recovered_kg: number
+          refrigerant_code: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          change_reason?: string | null
+          charge_kg: number
+          co2e_tonnes?: never
+          created_at?: string
+          equipment_id: string
+          gwp: number
+          id?: string
+          installed_at?: string | null
+          notes?: string | null
+          recovered_kg?: number
+          refrigerant_code: string
+          updated_at?: string
+        }
+        Update: {
+          change_reason?: string | null
+          charge_kg?: number
+          co2e_tonnes?: never
+          created_at?: string
+          equipment_id?: string
+          gwp?: number
+          id?: string
+          installed_at?: string | null
+          notes?: string | null
+          recovered_kg?: number
+          refrigerant_code?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "equipment_fluids_equipment_id_fkey"
+            columns: ["equipment_id"]
+            isOneToOne: false
+            referencedRelation: "equipments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      equipments: {
+        Row: {
+          asset_code: string
+          brand: string | null
+          capacity_kw: number | null
+          category: string
+          client_id: string
+          created_at: string
+          designation: string
+          id: string
+          installation_date: string | null
+          model: string | null
+          notes: string | null
+          serial_number: string | null
+          site_id: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          asset_code?: string
+          brand?: string | null
+          capacity_kw?: number | null
+          category: string
+          client_id: string
+          created_at?: string
+          designation: string
+          id?: string
+          installation_date?: string | null
+          model?: string | null
+          notes?: string | null
+          serial_number?: string | null
+          site_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          asset_code?: string
+          brand?: string | null
+          capacity_kw?: number | null
+          category?: string
+          client_id?: string
+          created_at?: string
+          designation?: string
+          id?: string
+          installation_date?: string | null
+          model?: string | null
+          notes?: string | null
+          serial_number?: string | null
+          site_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "equipments_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "equipments_site_belongs_to_client"
+            columns: ["site_id", "client_id"]
+            isOneToOne: false
+            referencedRelation: "client_sites"
+            referencedColumns: ["id", "client_id"]
+          },
+        ]
+      }
+      intervention_events: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          details: NonNullable<Json>
+          event_type: string
+          id: number
+          intervention_id: string
+          new_status: string | null
+          old_status: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          event_type: string
+          id?: never
+          intervention_id: string
+          new_status?: string | null
+          old_status?: string | null
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          event_type?: string
+          id?: never
+          intervention_id?: string
+          new_status?: string | null
+          old_status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "intervention_events_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: false
+            referencedRelation: "interventions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      interventions: {
+        Row: {
+          assigned_technician_id: string | null
+          client_id: string
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          description: string | null
+          equipment_id: string | null
+          id: string
+          internal_notes: string | null
+          intervention_type: string
+          planned_end: string
+          planned_start: string
+          reference: string
+          site_id: string
+          started_at: string | null
+          status: string
+          title: string
+          updated_at: string
+          urgency: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_technician_id?: string | null
+          client_id: string
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          equipment_id?: string | null
+          id?: string
+          internal_notes?: string | null
+          intervention_type: string
+          planned_end: string
+          planned_start: string
+          reference: string
+          site_id: string
+          started_at?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+          urgency?: string
+        }
+        Update: {
+          assigned_technician_id?: string | null
+          client_id?: string
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          equipment_id?: string | null
+          id?: string
+          internal_notes?: string | null
+          intervention_type?: string
+          planned_end?: string
+          planned_start?: string
+          reference?: string
+          site_id?: string
+          started_at?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+          urgency?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "interventions_assigned_technician_id_fkey"
+            columns: ["assigned_technician_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "interventions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "interventions_equipment_client_fk"
+            columns: ["equipment_id", "client_id"]
+            isOneToOne: false
+            referencedRelation: "equipments"
+            referencedColumns: ["id", "client_id"]
+          },
+          {
+            foreignKeyName: "interventions_site_client_fk"
+            columns: ["site_id", "client_id"]
+            isOneToOne: false
+            referencedRelation: "client_sites"
+            referencedColumns: ["id", "client_id"]
+          },
+        ]
       }
       profiles: {
-        Row: { id: string; prenom: string | null; nom: string | null; telephone: string | null; actif: boolean; client_id: string | null; created_at: string }
-        Insert: { id: string; prenom?: string | null; nom?: string | null; telephone?: string | null; actif?: boolean; client_id?: string | null; created_at?: string }
-        Update: { prenom?: string | null; nom?: string | null; telephone?: string | null; actif?: boolean; client_id?: string | null }
-        Relationships: []
-      }
-      user_roles: {
-        Row: { user_id: string; role: Database["public"]["Enums"]["app_role"]; created_at: string }
-        Insert: { user_id: string; role: Database["public"]["Enums"]["app_role"]; created_at?: string }
-        Update: { role?: Database["public"]["Enums"]["app_role"] }
-        Relationships: []
-      }
-      audit_log: {
-        Row: { id: number; actor_id: string | null; action: string; table_name: string; record_id: string | null; details: Json; created_at: string }
-        Insert: { id?: never; actor_id?: string | null; action: string; table_name: string; record_id?: string | null; details?: Json; created_at?: string }
-        Update: { actor_id?: string | null; action?: string; table_name?: string; record_id?: string | null; details?: Json; created_at?: string }
-        Relationships: []
+        Row: {
+          actif: boolean
+          client_id: string | null
+          created_at: string
+          id: string
+          nom: string | null
+          prenom: string | null
+          telephone: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          actif?: boolean
+          client_id?: string | null
+          created_at?: string
+          id: string
+          nom?: string | null
+          prenom?: string | null
+          telephone?: string | null
+        }
+        Update: {
+          actif?: boolean
+          client_id?: string | null
+          created_at?: string
+          id?: string
+          nom?: string | null
+          prenom?: string | null
+          telephone?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       public_intake_requests: {
         Row: {
-          id: string
-          client_type: string
-          contact_name: string
-          email: string | null
-          phone: string
-          company: string | null
           city: string | null
-          equipment: string | null
-          request_type: string
-          urgency: string
-          message: string
-          consent_at: string
-          status: string
-          created_at: string
-        }
-        Insert: {
-          id?: string
           client_type: string
-          contact_name: string
-          email?: string | null
-          phone: string
-          company?: string | null
-          city?: string | null
-          equipment?: string | null
-          request_type: string
-          urgency?: string
-          message: string
+          company: string | null
           consent_at: string
-          status?: string
+          contact_name: string
+          created_at: string
+          email: string | null
+          equipment: string | null
+          id: string
+          message: string
+          phone: string
+          request_type: string
+          status: string
+          urgency: string
+        }
+        ComputedFields: never
+        Insert: {
+          city?: string | null
+          client_type: string
+          company?: string | null
+          consent_at: string
+          contact_name: string
           created_at?: string
+          email?: string | null
+          equipment?: string | null
+          id?: string
+          message: string
+          phone: string
+          request_type: string
+          status?: string
+          urgency?: string
         }
         Update: {
+          city?: string | null
+          client_type?: string
+          company?: string | null
+          consent_at?: string
+          contact_name?: string
+          created_at?: string
+          email?: string | null
+          equipment?: string | null
+          id?: string
+          message?: string
+          phone?: string
+          request_type?: string
           status?: string
+          urgency?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
         }
         Relationships: []
       }
@@ -99,9 +534,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      has_role: { Args: { _user_id: string; _role: Database["public"]["Enums"]["app_role"] }; Returns: boolean }
+      consume_public_intake_rate_limit: {
+        Args: { _ip_hash: string }
+        Returns: boolean
+      }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
       is_profile_active: { Args: { _user_id?: string }; Returns: boolean }
-      consume_public_intake_rate_limit: { Args: { _ip_hash: string }; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "technicien" | "secretaire" | "employe" | "client"
@@ -231,6 +675,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "technicien", "secretaire", "employe", "client"],
+    },
   },
 } as const
