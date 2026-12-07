@@ -9,6 +9,7 @@ import { canManageBusinessRecords } from "@/lib/role-access";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Tables } from "@/integrations/supabase/types";
 import { RealInterventionReport } from "@/components/real-intervention-report";
 
@@ -104,6 +105,37 @@ export function RealInterventionDetail({ id }: { id: string }) {
     },
     enabled: !!interventionQuery.data,
   });
+  const techniciansQuery = useQuery({
+    queryKey: ["business", "active-technicians"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("list_active_technicians");
+      if (error) throw error;
+      return (data ?? []) as { id: string; prenom: string | null; nom: string | null }[];
+    },
+    enabled: canEdit,
+    staleTime: 60_000,
+  });
+
+  const updateAssignment = useMutation({
+    mutationFn: async (technicianId: string) => {
+      const { error } = await supabase.from("interventions")
+        .update({ assigned_technician_id: technicianId === "none" ? null : technicianId })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["business", "interventions"] }),
+        qc.invalidateQueries({ queryKey: ["business", "interventions", id] }),
+        qc.invalidateQueries({ queryKey: ["business", "interventions", id, "events"] }),
+        qc.invalidateQueries({ queryKey: ["business", "interventions", "detail-labels", id] }),
+        qc.invalidateQueries({ queryKey: ["business", "interventions", "labels"] }),
+      ]);
+      toast.success("Affectation du technicien mise à jour.");
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Impossible de modifier l'affectation."),
+  });
+
   const updateStatus = useMutation({
     mutationFn: async (nextStatus: string) => {
       const { error } = await supabase.from("interventions").update({ status: nextStatus }).eq("id", id);
@@ -210,7 +242,7 @@ export function RealInterventionDetail({ id }: { id: string }) {
         <div><p className="text-xs text-muted-foreground">Site</p><p className="font-medium">{labels?.site?.name ?? "Chargement…"}</p><p className="text-sm text-muted-foreground">{labels?.site ? [labels.site.address, labels.site.city].filter(Boolean).join(", ") : ""}</p></div>
         <div><p className="text-xs text-muted-foreground">Équipement</p><p className="font-medium">{labels?.equipment ? `${labels.equipment.asset_code} · ${labels.equipment.designation}` : intervention.equipment_id ? "Chargement…" : "Non précisé"}</p></div>
         <div><p className="text-xs text-muted-foreground">Type</p><p className="font-medium">{typeLabels[intervention.intervention_type] ?? intervention.intervention_type}</p></div>
-        <div><p className="text-xs text-muted-foreground">Technicien</p><p className="font-medium">{labels?.technician ?? "Chargement…"}</p></div>
+        <div className="space-y-2"><div><p className="text-xs text-muted-foreground">Technicien responsable</p><p className="font-medium">{labels?.technician ?? "Chargement…"}</p></div>{canEdit && <div className="print:hidden"><Select value={intervention.assigned_technician_id ?? "none"} onValueChange={(value) => updateAssignment.mutate(value)} disabled={updateAssignment.isPending || techniciansQuery.isPending}><SelectTrigger aria-label="Modifier le technicien affecté" className="h-9"><SelectValue placeholder="Choisir un technicien" /></SelectTrigger><SelectContent><SelectItem value="none">Retirer l'affectation</SelectItem>{(techniciansQuery.data ?? []).map((technician) => <SelectItem key={technician.id} value={technician.id}>{[technician.prenom, technician.nom].filter(Boolean).join(" ") || "Technicien"}</SelectItem>)}</SelectContent></Select>{techniciansQuery.isError && <p className="mt-1 text-xs text-destructive">Impossible de charger les techniciens actifs.</p>}</div>}</div>
         <div><p className="text-xs text-muted-foreground">Créneau prévu</p><p className="font-medium">{new Date(intervention.planned_start).toLocaleString("fr-FR")} – {new Date(intervention.planned_end).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</p></div>
       </div>
       {intervention.internal_notes && <div className="rounded-md bg-muted/60 p-3"><p className="text-xs font-semibold text-muted-foreground">Notes internes</p><p className="whitespace-pre-wrap text-sm">{intervention.internal_notes}</p></div>}
