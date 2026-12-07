@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appPageFromPath, canAccessAppPage, defaultRoleFor, isRealWorkflowEnabled, landingPathFor } from "@/lib/role-access";
+import { appPageFromPath, canAccessAppPage, canManageBusinessRecords, defaultRoleFor, isRealWorkflowEnabled, landingPathFor } from "@/lib/role-access";
 
 describe("role-based application access", () => {
   it("maps nested operational routes to their canonical permission", () => {
@@ -7,6 +7,14 @@ describe("role-based application access", () => {
     expect(appPageFromPath("/app/terrain/456/rapport")).toBe("interventions");
     expect(appPageFromPath("/app/documents/facture")).toBe("factures");
     expect(appPageFromPath("/app/demandes")).toBe("demandes");
+  });
+
+  it("matches shared-record write permissions with the database roles", () => {
+    expect(canManageBusinessRecords(["employe"])).toBe(false);
+    expect(canManageBusinessRecords(["admin"])).toBe(true);
+    expect(canManageBusinessRecords(["technicien"])).toBe(true);
+    expect(canManageBusinessRecords(["employe", "secretaire"])).toBe(true);
+    expect(canManageBusinessRecords([])).toBe(false);
   });
 
   it("allows only pages assigned to at least one real role", () => {
