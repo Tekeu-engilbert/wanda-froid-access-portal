@@ -1,0 +1,151 @@
+import { useMemo } from "react";
+import { Link } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, Clock3, Printer } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useRole } from "@/lib/role-context";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import type { Tables } from "@/integrations/supabase/types";
+
+type Intervention = Tables<"interventions">;
+type Event = Tables<"intervention_events">;
+
+const statusLabels: Record<string, string> = {
+  planifiee: "Planifiée", confirmee: "Confirmée", en_route: "En route",
+  en_cours: "En cours", en_attente: "En attente", terminee: "Terminée", annulee: "Annulée",
+};
+const urgencyLabels: Record<string, string> = { normale: "Normale", urgente: "Urgente", critique: "Critique" };
+const typeLabels: Record<string, string> = {
+  depannage: "Dépannage", diagnostic: "Diagnostic", maintenance_preventive: "Maintenance préventive",
+  installation: "Installation", controle: "Contrôle", autre: "Autre",
+};
+const transitions: Record<string, string[]> = {
+  planifiee: ["confirmee", "annulee"],
+  confirmee: ["en_route", "en_cours", "annulee"],
+  en_route: ["en_cours", "annulee"],
+  en_cours: ["en_attente", "terminee"],
+  en_attente: ["en_cours", "annulee"],
+  terminee: [],
+  annulee: [],
+};
+const technicianTransitions = new Set(["en_route", "en_cours", "en_attente", "terminee"]);
+const eventLabels: Record<string, string> = {
+  created: "Création", updated: "Modification", status_changed: "Changement de statut", assigned: "Affectation",
+};
+
+function allowedTransitions(current: Intervention, roles: string[], userId?: string) {
+  const adminOrSecretary = roles.includes("admin") || roles.includes("secretaire");
+  if (adminOrSecretary) return transitions[current.status] ?? [];
+  if (roles.includes("technicien") && current.assigned_technician_id === userId) {
+    return (transitions[current.status] ?? []).filter((status) => technicianTransitions.has(status));
+  }
+  return [];
+}
+
+export function RealInterventionDetail({ id }: { id: string }) {
+  const { roles } = useRole();
+  const qc = useQueryClient();
+  const userQuery = useQuery({
+    queryKey: ["auth", "current-user"],
+    queryFn: async () => {
+      const { data, error } = await supabase.auth.getUser();
+      if (error) throw error;
+      if (!data.user) throw new Error("Session expirée.");
+      return data.user;
+    },
+    staleTime: 60_000,
+  });
+  const interventionQuery = useQuery({
+    queryKey: ["business", "interventions", id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("interventions").select("*").eq("id", id).single();
+      if (error) throw error;
+      return data as Intervention;
+    },
+  });
+  const eventsQuery = useQuery({
+    queryKey: ["business", "interventions", id, "events"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("intervention_events").select("*").eq("intervention_id", id).order("created_at", { ascending: false });
+      if (error) throw error;
+      return data as Event[];
+    },
+  });
+  const labelsQuery = useQuery({
+    queryKey: ["business", "interventions", "detail-labels", id],
+    queryFn: async () => {
+      const current = interventionQuery.data;
+      if (!current) return null;
+      const [client, site, equipment, technicians] = await Promise.all([
+        supabase.from("clients").select("display_name").eq("id", current.client_id).maybeSingle(),
+        supabase.from("client_sites").select("name,address,city,access_instructions").eq("id", current.site_id).maybeSingle(),
+        current.equipment_id
+          ? supabase.from("equipments").select("asset_code,designation,brand,model").eq("id", current.equipment_id).maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
+        supabase.rpc("list_active_technicians"),
+      ]);
+      const error = client.error || site.error || equipment.error || technicians.error;
+      if (error) throw error;
+      const tech = (technicians.data ?? []).find((item) => item.id === current.assigned_technician_id);
+      return {
+        client: client.data?.display_name ?? "Client",
+        site: site.data,
+        equipment: equipment.data,
+        technician: tech ? [tech.prenom, tech.nom].filter(Boolean).join(" ") : current.assigned_technician_id ? "Technicien indisponible" : "Non affecté",
+      };
+    },
+    enabled: !!interventionQuery.data,
+  });
+  const updateStatus = useMutation({
+    mutationFn: async (nextStatus: string) => {
+      const { error } = await supabase.from("interventions").update({ status: nextStatus }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["business", "interventions"] }),
+        qc.invalidateQueries({ queryKey: ["business", "interventions", id] }),
+        qc.invalidateQueries({ queryKey: ["business", "interventions", id, "events"] }),
+      ]);
+      toast.success("Statut de l'intervention mis à jour.");
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Transition impossible. Vérifiez vos droits."),
+  });
+
+  const intervention = interventionQuery.data;
+  const actions = useMemo(
+    () => intervention ? allowedTransitions(intervention, roles, userQuery.data?.id) : [],
+    [intervention, roles, userQuery.data?.id],
+  );
+
+  if (interventionQuery.isPending) return <Card><CardContent className="p-8 text-center text-muted-foreground">Chargement de l'intervention…</CardContent></Card>;
+  if (interventionQuery.isError || !intervention) return <Card><CardContent className="space-y-3 p-8 text-center"><p className="font-semibold">Intervention introuvable ou inaccessible.</p><p className="text-sm text-muted-foreground">{interventionQuery.error instanceof Error ? interventionQuery.error.message : "Vérifiez l'identifiant et vos autorisations."}</p><Button asChild variant="outline"><Link to="/app/interventions">Retour aux interventions</Link></Button></CardContent></Card>;
+
+  const labels = labelsQuery.data;
+  return <div className="space-y-5">
+    <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+      <Link to="/app/interventions" className="inline-flex items-center gap-1 text-sm text-primary hover:underline"><ArrowLeft className="h-4 w-4" /> Retour aux interventions</Link>
+      <Button variant="outline" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" /> Imprimer</Button>
+    </div>
+    <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-bold text-navy sm:text-3xl">{intervention.reference}</h1><Badge variant="outline">{statusLabels[intervention.status] ?? intervention.status}</Badge><Badge variant={intervention.urgency === "critique" ? "destructive" : "secondary"}>{urgencyLabels[intervention.urgency] ?? intervention.urgency}</Badge></div>
+    <Card><CardContent className="space-y-5 p-5">
+      <div><p className="text-sm text-muted-foreground">Objet</p><h2 className="text-xl font-semibold text-navy">{intervention.title}</h2>{intervention.description && <p className="mt-2 whitespace-pre-wrap text-sm">{intervention.description}</p>}</div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div><p className="text-xs text-muted-foreground">Client</p><p className="font-medium">{labels?.client ?? "Chargement…"}</p></div>
+        <div><p className="text-xs text-muted-foreground">Site</p><p className="font-medium">{labels?.site?.name ?? "Chargement…"}</p><p className="text-sm text-muted-foreground">{labels?.site ? [labels.site.address, labels.site.city].filter(Boolean).join(", ") : ""}</p></div>
+        <div><p className="text-xs text-muted-foreground">Équipement</p><p className="font-medium">{labels?.equipment ? `${labels.equipment.asset_code} · ${labels.equipment.designation}` : intervention.equipment_id ? "Chargement…" : "Non précisé"}</p></div>
+        <div><p className="text-xs text-muted-foreground">Type</p><p className="font-medium">{typeLabels[intervention.intervention_type] ?? intervention.intervention_type}</p></div>
+        <div><p className="text-xs text-muted-foreground">Technicien</p><p className="font-medium">{labels?.technician ?? "Chargement…"}</p></div>
+        <div><p className="text-xs text-muted-foreground">Créneau prévu</p><p className="font-medium">{new Date(intervention.planned_start).toLocaleString("fr-FR")} – {new Date(intervention.planned_end).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</p></div>
+      </div>
+      {intervention.internal_notes && <div className="rounded-md bg-muted/60 p-3"><p className="text-xs font-semibold text-muted-foreground">Notes internes</p><p className="whitespace-pre-wrap text-sm">{intervention.internal_notes}</p></div>}
+      {actions.length > 0 && <div className="space-y-2 border-t pt-4 print:hidden"><h3 className="font-semibold">Actions disponibles</h3><div className="flex flex-wrap gap-2">{actions.map((status) => <Button key={status} variant={status === "annulee" ? "destructive" : status === "terminee" ? "default" : "outline"} disabled={updateStatus.isPending} onClick={() => { if (status === "annulee" && !window.confirm("Confirmer l'annulation de cette intervention ?")) return; updateStatus.mutate(status); }}>{status === "annulee" ? "Annuler l'intervention" : status === "terminee" ? "Marquer terminée" : statusLabels[status]}</Button>)}</div></div>}
+    </CardContent></Card>
+    <Card><CardContent className="space-y-3 p-5"><div className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-muted-foreground" /><h2 className="font-semibold text-navy">Historique</h2></div>
+      {eventsQuery.isPending ? <p className="text-sm text-muted-foreground">Chargement de l'historique…</p> : eventsQuery.isError ? <p className="text-sm text-destructive">Impossible de charger l'historique.</p> : eventsQuery.data?.length ? <ol className="space-y-3">{eventsQuery.data.map((event) => <li key={event.id} className="border-l-2 border-border pl-3"><p className="text-sm font-medium">{eventLabels[event.event_type] ?? event.event_type}{event.old_status && event.new_status ? ` : ${statusLabels[event.old_status] ?? event.old_status} → ${statusLabels[event.new_status] ?? event.new_status}` : event.new_status ? ` : ${statusLabels[event.new_status] ?? event.new_status}` : ""}</p><p className="text-xs text-muted-foreground">{new Date(event.created_at).toLocaleString("fr-FR")}</p></li>)}</ol> : <p className="text-sm text-muted-foreground">Aucun événement enregistré.</p>}
+    </CardContent></Card>
+  </div>;
+}
