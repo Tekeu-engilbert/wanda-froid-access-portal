@@ -1,0 +1,46 @@
+import { menus, type Role } from "@/lib/menus";
+
+/** Convertit toute URL privée connue en permission métier canonique. */
+export function appPageFromPath(pathname: string): string | null {
+  const path = pathname.replace(/\/+$/, "") || "/app";
+  if (path === "/app") return null;
+  const tail = path.slice("/app/".length);
+  if (tail === "tableau-de-bord") return "tableau-de-bord";
+  if (tail === "ma-journee") return "ma-journee";
+  if (tail.startsWith("clients")) return "clients";
+  if (tail.startsWith("equipements")) return "equipements";
+  if (tail.startsWith("interventions")) return "interventions";
+  if (tail.startsWith("terrain/")) return "interventions";
+  if (tail === "planning") return "planning";
+  if (tail.startsWith("contrats")) return "contrats";
+  if (tail === "documents" || tail === "documents/") return "documents";
+  if (tail.startsWith("documents/devis")) return "devis";
+  if (tail.startsWith("documents/facture")) return "factures";
+  if (tail.startsWith("documents/bon")) return "interventions";
+  return tail.split("/")[0] || null;
+}
+
+export function canAccessAppPage(page: string | null, roles: Role[]): boolean {
+  if (!page) return true;
+  if (page === "documents") return roles.some((role) => role === "admin" || role === "secretaire");
+  return roles.some((role) => menus[role].includes(page));
+}
+
+export function defaultRoleFor(roles: Role[]): Role {
+  const priority: Role[] = ["admin", "secretaire", "technicien", "employe", "client"];
+  return priority.find((role) => roles.includes(role)) ?? "employe";
+}
+
+export function landingPathFor(role: Role): string {
+  const first = menus[role][0] ?? "tableau-de-bord";
+  const staticPaths: Record<string, string> = {
+    "tableau-de-bord": "/app/tableau-de-bord",
+    "ma-journee": "/app/ma-journee",
+    clients: "/app/clients",
+    equipements: "/app/equipements",
+    planning: "/app/planning",
+    interventions: "/app/interventions",
+    contrats: "/app/contrats",
+  };
+  return staticPaths[first] ?? `/app/${first}`;
+}
