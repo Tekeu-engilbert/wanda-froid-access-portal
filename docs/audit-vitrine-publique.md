@@ -236,3 +236,24 @@ Correctifs enregistrés :
 - [ ] Tester les liens et le parcours Contact ; le formulaire public reste désactivé tant que ses prérequis ne sont pas validés.
 
 Fichier modifié : `src/components/public-site.tsx`.
+
+
+## 15. Page Contact — clarification du parcours de demande
+
+Correctifs enregistrés :
+- [x] Organisation du formulaire en trois étapes lisibles : profil et coordonnées, demande et équipement, précisions et consentement.
+- [x] Clarification visible des champs obligatoires (*) et facultatifs.
+- [x] Ajout d'une aide pour préparer les informations utiles sans imposer les données facultatives inconnues.
+- [x] Renforcement du focus clavier sur le choix Professionnel / Particulier.
+- [x] Message d'indisponibilité explicite : lorsque la configuration d'envoi est désactivée, les données saisies ne sont ni transmises ni enregistrées.
+- [x] Ajout d'un accusé de réception visible après un envoi réussi, précisant qu'il ne confirme ni rendez-vous ni délai d'intervention.
+- [x] Rappel avant envoi qu'une demande ne vaut pas confirmation automatique d'un devis ou d'une intervention immédiate.
+
+À vérifier avant activation :
+- [ ] Tester chaque branche conditionnelle (professionnel / particulier et chaque nature de demande).
+- [ ] Vérifier la validation des champs, le consentement, le honeypot et les retours d'erreur réseau.
+- [ ] Réaliser un envoi de test contrôlé et vérifier la réception par les seuls profils habilités.
+- [ ] Confirmer la politique de confidentialité et la durée de conservation avant toute collecte réelle.
+- [ ] Contrôler le rendu du formulaire sur mobile et ordinateur avec un navigateur réel.
+
+Fichier modifié : `src/components/public-contact-page.tsx`. Le formulaire reste désactivé tant que les prérequis techniques et juridiques ne sont pas validés.
