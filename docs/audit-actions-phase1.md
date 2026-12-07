@@ -15,8 +15,12 @@ Périmètre audité : interfaces réelles Clients, Sites, Équipements et Fluide
 | Liste clients — Recherche et filtre | Filtrer localement les résultats chargés | Fonctionnel |
 | Liste clients — Réessayer | Relancer la requête en erreur | Fonctionnel |
 | Fiche client — Retour | Revenir à la liste | Fonctionnel |
+| Fiche client — Modifier / Enregistrer | Modifier les coordonnées et informations de facturation, puis rafraîchir la fiche et la liste | Fonctionnel |
+| Fiche client — Archiver / Réactiver | Confirmation, mise à jour du statut, rafraîchissement des vues | Fonctionnel |
 | Fiche client — Ajouter un site | Ouvrir/fermer le formulaire | Fonctionnel |
 | Fiche client — Enregistrer le site | Créer le site lié au client, rafraîchir la liste | Fonctionnel |
+| Site — Modifier / Enregistrer | Modifier coordonnées, contact, consignes d’accès et site de facturation ; écriture limitée au site du client | Fonctionnel |
+| Site — Archiver / Réactiver | Confirmation, mise à jour du statut, rafraîchissement des sites | Fonctionnel |
 | Fiche client — Annuler le site | Fermer le formulaire ; désactivé pendant l'enregistrement | Fonctionnel |
 | Fiche client — Réessayer sites/équipements | Relancer la requête concernée | Fonctionnel |
 | Liste équipements — Ajouter | Ouvrir/fermer le formulaire | Fonctionnel |
@@ -25,6 +29,7 @@ Périmètre audité : interfaces réelles Clients, Sites, Équipements et Fluide
 | Liste équipements — Recherche | Filtrer par code, désignation, marque, modèle ou série | Fonctionnel |
 | Liste équipements — Réessayer | Relancer la requête en erreur | Fonctionnel |
 | Fiche équipement — Retour | Revenir à la liste | Fonctionnel |
+| Fiche équipement — Modifier / Enregistrer | Modifier les caractéristiques et le statut ; rafraîchir fiche, liste et vues client | Fonctionnel |
 | Fiche équipement — Réessayer fiche | Relancer le chargement de la fiche | Fonctionnel |
 | Fiche équipement — Réessayer client/site | Relancer les recherches de libellés ; feedback ajouté | Corrigé |
 | Fiche équipement — Ajouter une charge | Ouvrir/fermer le formulaire | Fonctionnel |
@@ -34,8 +39,8 @@ Périmètre audité : interfaces réelles Clients, Sites, Équipements et Fluide
 
 ## Limites connues — actions non présentées comme opérationnelles
 
-- Modification des fiches client, site et équipement : non livrée dans cette phase.
-- Archivage / réactivation : non livré.
+- Modification et archivage/réactivation des fiches client et site : livrés dans les interfaces réelles ; à compléter par des tests E2E avec des comptes réels.
+- Modification de la fiche équipement : livrée ; l’état « retiré » sert à sortir un équipement du service sans suppression physique.
 - Modification ou correction d'une charge de fluide : non livrée.
 - QR code imprimable et téléchargement : non livré ; aucun bouton d'action ne doit prétendre générer un QR code réel.
 - Parcours complet de connexion et contrôle des droits : non validé de bout en bout, car les comptes Auth de test et leurs associations client ne sont pas encore créés.
@@ -52,7 +57,7 @@ Périmètre audité : interfaces réelles Clients, Sites, Équipements et Fluide
 
 ## Suite prioritaire
 
-1. Ajouter les opérations de modification et d'archivage avec confirmation et contrôles de rôle.
+1. Compléter les actions sur les charges de fluide (correction contrôlée et traçabilité), si le besoin métier le justifie.
 2. Générer un QR code réel à partir de l'identifiant d'équipement et une fiche imprimable.
 3. Créer les comptes de test (admin, secrétaire, technicien, employé, client) et tester les autorisations en situation réelle.
 4. Étendre le même audit action par action aux interventions, devis, factures, contrats, planning et portail client.
