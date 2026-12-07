@@ -14,6 +14,11 @@ type FormValues = {
   company: string;
   city: string;
   equipment: string;
+  installationAddress: string;
+  equipmentBrand: string;
+  equipmentModel: string;
+  symptoms: string;
+  preferredTiming: string;
   requestType: "devis" | "depannage" | "installation" | "maintenance" | "autre";
   urgency: "normale" | "urgente" | "activite_bloquee";
   message: string;
@@ -23,7 +28,7 @@ type FormValues = {
 
 const initialValues: FormValues = {
   clientType: "professionnel", contactName: "", email: "", phone: "", company: "",
-  city: "", equipment: "", requestType: "devis", urgency: "normale",
+  city: "", equipment: "", installationAddress: "", equipmentBrand: "", equipmentModel: "", symptoms: "", preferredTiming: "", requestType: "devis", urgency: "normale",
   message: "", consent: false, website: "",
 };
 
@@ -55,7 +60,14 @@ export function PublicContactPage() {
         equipment: values.equipment.trim(),
         requestType: values.requestType,
         urgency: values.urgency,
-        message: values.message.trim(),
+        message: [
+          values.message.trim(),
+          values.installationAddress.trim() ? `Adresse du site : ${values.installationAddress.trim()}` : "",
+          values.equipmentBrand.trim() ? `Marque : ${values.equipmentBrand.trim()}` : "",
+          values.equipmentModel.trim() ? `Modèle / référence : ${values.equipmentModel.trim()}` : "",
+          values.symptoms.trim() ? `Symptômes / problème : ${values.symptoms.trim()}` : "",
+          values.preferredTiming.trim() ? `Disponibilité / délai souhaité : ${values.preferredTiming.trim()}` : "",
+        ].filter(Boolean).join("\n\n"),
         consent: values.consent,
         website: values.website,
       },
@@ -140,6 +152,33 @@ export function PublicContactPage() {
               <label className={labelClass}>Équipement concerné
                 <input className={inputClass} maxLength={160} value={values.equipment} onChange={(e) => set("equipment", e.target.value)} placeholder="Ex. : chambre froide, climatiseur, vitrine réfrigérée…"/>
               </label>
+
+              <label className={labelClass}>Adresse ou quartier du site d'intervention
+                <input className={inputClass} maxLength={240} value={values.installationAddress} onChange={(e) => set("installationAddress", e.target.value)} placeholder="Quartier, rue, repère ou adresse du site"/>
+              </label>
+
+              {(values.requestType === "depannage" || values.requestType === "maintenance" || values.requestType === "installation") && <div className="grid gap-4 sm:grid-cols-2">
+                <label className={labelClass}>Marque de l'équipement
+                  <input className={inputClass} maxLength={120} value={values.equipmentBrand} onChange={(e) => set("equipmentBrand", e.target.value)} placeholder="Marque si connue"/>
+                </label>
+                <label className={labelClass}>Modèle / référence
+                  <input className={inputClass} maxLength={120} value={values.equipmentModel} onChange={(e) => set("equipmentModel", e.target.value)} placeholder="Référence si disponible"/>
+                </label>
+              </div>}
+
+              {values.requestType === "depannage" && <label className={labelClass}>Symptômes observés
+                <textarea className={inputClass + " min-h-24 resize-y"} maxLength={1000} value={values.symptoms} onChange={(e) => set("symptoms", e.target.value)} placeholder="Depuis quand ? Température anormale, bruit, fuite, arrêt complet…"/>
+              </label>}
+
+              {(values.requestType === "installation" || values.requestType === "devis") && <label className={labelClass}>Délai ou période souhaitée
+                <input className={inputClass} maxLength={160} value={values.preferredTiming} onChange={(e) => set("preferredTiming", e.target.value)} placeholder="Ex. : étude cette semaine, projet pour le mois prochain…"/>
+              </label>}
+
+              {values.requestType === "maintenance" && <label className={labelClass}>Fréquence d'entretien souhaitée
+                <select className={inputClass} value={values.preferredTiming} onChange={(e) => set("preferredTiming", e.target.value)}>
+                  <option value="">À définir</option><option value="Ponctuel">Intervention ponctuelle</option><option value="Mensuel">Mensuelle</option><option value="Trimestriel">Trimestrielle</option><option value="Semestriel">Semestrielle</option><option value="Annuel">Annuelle</option><option value="Conseil sur la fréquence">Besoin de conseil</option>
+                </select>
+              </label>}
 
               <label className={labelClass}>Décrivez votre besoin ou la panne *
                 <textarea className={inputClass + " min-h-32 resize-y"} required minLength={10} maxLength={4000} value={values.message} onChange={(e) => set("message", e.target.value)} placeholder="Décrivez l'installation, les symptômes, le contexte et vos attentes…"/>
