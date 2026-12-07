@@ -24,7 +24,7 @@ const measurementLabels: Record<string, string> = {
 };
 const fieldClass = "w-full rounded-md border border-input bg-background px-3 py-2 text-sm";
 
-export function RealInterventionReport({ intervention }: { intervention: Intervention }) {
+export function RealInterventionReport({ intervention, clientName, siteName, siteAddress, equipmentName, technicianName }: { intervention: Intervention; clientName?: string; siteName?: string; siteAddress?: string; equipmentName?: string; technicianName?: string }) {
   const { roles } = useRole();
   const qc = useQueryClient();
   const [form, setForm] = useState({
@@ -156,6 +156,7 @@ export function RealInterventionReport({ intervention }: { intervention: Interve
         </div>
         <p className="mt-3 text-sm font-semibold">{intervention.title}</p>
         <p className="text-xs text-muted-foreground">Créneau prévu : {new Date(intervention.planned_start).toLocaleString("fr-FR")} – {new Date(intervention.planned_end).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</p>
+        <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs"><p><strong>Client :</strong> {clientName || "Non renseigné"}</p><p><strong>Site :</strong> {siteName || "Non renseigné"}</p><p><strong>Adresse :</strong> {siteAddress || "Non renseignée"}</p><p><strong>Équipement :</strong> {equipmentName || "Non précisé"}</p><p><strong>Technicien :</strong> {technicianName || "Non affecté"}</p><p><strong>Type :</strong> {intervention.intervention_type}</p></div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
         <div className="flex items-center gap-2"><FileText className="h-5 w-5 text-primary" /><h2 className="font-semibold text-navy">Rapport terrain / bon d’intervention</h2></div>
