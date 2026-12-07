@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, FileText, Printer, Save } from "lucide-react";
 import { toast } from "sonner";
@@ -53,7 +53,8 @@ export function RealInterventionReport({ intervention }: { intervention: Interve
     },
   });
   const report = reportQuery.data;
-  if (report && !initialized) {
+  useEffect(() => {
+    if (!report || initialized) return;
     const m = report.measurements && typeof report.measurements === "object" && !Array.isArray(report.measurements)
       ? report.measurements as Record<string, Json> : {};
     setForm({
@@ -72,7 +73,7 @@ export function RealInterventionReport({ intervention }: { intervention: Interve
       client_comment: report.client_comment ?? "",
     });
     setInitialized(true);
-  }
+  }, [report, initialized]);
   const isReviewer = roles.includes("admin") || roles.includes("secretaire");
   const isAssignedTechnician = roles.includes("technicien") && intervention.assigned_technician_id === user?.id;
   const canEditDraft = isAssignedTechnician && (!report || report.status === "brouillon");
