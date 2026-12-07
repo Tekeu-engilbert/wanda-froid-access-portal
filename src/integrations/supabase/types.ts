@@ -14,7 +14,44 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      public_intake_requests: {
+        Row: {
+          id: string
+          client_type: string
+          contact_name: string
+          email: string | null
+          phone: string
+          company: string | null
+          city: string | null
+          equipment: string | null
+          request_type: string
+          urgency: string
+          message: string
+          consent_at: string
+          status: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          client_type: string
+          contact_name: string
+          email?: string | null
+          phone: string
+          company?: string | null
+          city?: string | null
+          equipment?: string | null
+          request_type: string
+          urgency?: string
+          message: string
+          consent_at: string
+          status?: string
+          created_at?: string
+        }
+        Update: {
+          status?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
