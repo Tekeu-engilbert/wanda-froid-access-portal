@@ -35,3 +35,10 @@
 - Les contrôles d'interface sont masqués sur la version imprimée ; un pied de page rappelle que les noms saisis ne valent pas signature électronique et que les photos/signatures ne sont pas jointes.
 - Les identifiants d'entreprise sont des informations communiquées par le dirigeant, non vérifiées auprès d'un registre dans cette étape.
 - L'adresse du siège, la forme juridique et le capital ne sont pas affichés comme s'ils étaient connus.
+
+## Compléments d'impression — 7 décembre 2026
+
+- Le bon imprimable reprend désormais les informations disponibles sur l'intervention : objet, créneau prévu, client, site, adresse du site, équipement, technicien et type d'intervention.
+- Les champs non disponibles restent explicitement indiqués comme non renseignés/non précisés ; aucune coordonnée n'est inventée.
+- Les quantités de fluide saisies dans le rapport acceptent uniquement des valeurs numériques positives ou nulles dans le contrôle du navigateur (validation serveur/RLS conservée en complément).
+- Les pièces jointes photo et la signature électronique ne sont toujours pas activées. Elles nécessitent un stockage privé et des règles d'accès dédiées avant activation.
