@@ -1,0 +1,96 @@
+import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, FilePlus2, Printer, ChevronRight } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useRole } from "@/lib/role-context";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+
+const db = supabase as any;
+const money = (value: number, currency: string) => new Intl.NumberFormat("fr-FR", { style: "currency", currency, maximumFractionDigits: 2 }).format(value);
+const dateLabel = (value: string) => new Date(value + "T00:00:00").toLocaleDateString("fr-FR");
+
+export function RealInvoicesPage() {
+  const { roles } = useRole();
+  const allowed = roles.includes("admin") || roles.includes("secretaire");
+  const qc = useQueryClient();
+  const [dueDate, setDueDate] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const invoices = useQuery({ queryKey: ["business", "invoices"], queryFn: async () => {
+    const { data, error } = await db.from("invoices").select("*").order("created_at", { ascending: false });
+    if (error) throw error; return data ?? [];
+  }});
+  const acceptedQuotes = useQuery({ queryKey: ["business", "invoices", "accepted-quotes"], queryFn: async () => {
+    const { data, error } = await db.from("quotes").select("id,reference,client_id,subject,currency,issue_date").eq("status", "accepte").order("created_at", { ascending: false });
+    if (error) throw error; return data ?? [];
+  }});
+  const clients = useQuery({ queryKey: ["business", "invoices", "clients"], queryFn: async () => {
+    const { data, error } = await db.from("clients").select("id,display_name,legal_name,billing_address,billing_postal_code,billing_city,phone,email");
+    if (error) throw error; return data ?? [];
+  }});
+  const items = useQuery({ queryKey: ["business", "invoices", selectedId, "items"], enabled: !!selectedId, queryFn: async () => {
+    const { data, error } = await db.from("invoice_items").select("*").eq("invoice_id", selectedId).order("position");
+    if (error) throw error; return data ?? [];
+  }});
+  const create = useMutation({ mutationFn: async (quoteId: string) => {
+    if (!allowed) throw new Error("Accès réservé à l’administration et au secrétariat.");
+    const { data, error } = await db.rpc("create_invoice_draft_from_quote", { _quote_id: quoteId, _due_date: dueDate || null });
+    if (error) throw error; return data as string;
+  }, onSuccess: async (id) => {
+    await Promise.all([qc.invalidateQueries({ queryKey: ["business", "invoices"] }), qc.invalidateQueries({ queryKey: ["business", "invoices", "accepted-quotes"] })]);
+    setSelectedId(id); toast.success("Projet de facture créé à partir du devis accepté.");
+  }, onError: (error) => toast.error(error instanceof Error ? error.message : "Création impossible.") });
+  const clientMap = useMemo(() => new Map((clients.data ?? []).map((c: any) => [c.id, c])), [clients.data]);
+  const selected = (invoices.data ?? []).find((invoice: any) => invoice.id === selectedId);
+  const selectedClient = selected ? clientMap.get(selected.client_id) as any : null;
+  const total = (items.data ?? []).reduce((sum: number, item: any) => sum + Number(item.line_total_ht ?? 0), 0);
+
+  return <div className="space-y-5">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div><h1 className="text-2xl font-bold text-navy">Factures</h1><p className="text-sm text-muted-foreground">Projets de factures issus des devis acceptés. Émission définitive désactivée.</p></div>
+      <Badge variant="outline" className="border-amber-500 text-amber-800">Mode brouillon non fiscal</Badge>
+    </div>
+    <div role="alert" className="rounded-lg border border-amber-400 bg-amber-50 p-3 text-sm text-amber-950">
+      <strong>Important :</strong> ces documents sont des projets internes, pas des factures fiscales. Le numéro affiché est une référence interne. Aucune TVA, pénalité, transmission ou déclaration de paiement n’est présumée.
+    </div>
+    {allowed && <Card><CardContent className="space-y-3 p-5">
+      <div><h2 className="font-semibold">Créer un projet depuis un devis accepté</h2><p className="text-sm text-muted-foreground">Les lignes, quantités, prix, remises et devise sont copiés en une seule opération.</p></div>
+      <div className="max-w-xs space-y-1"><label className="text-sm font-medium" htmlFor="invoice-due-date">Échéance souhaitée (facultatif)</label><Input id="invoice-due-date" type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} /></div>
+      {acceptedQuotes.isPending ? <p className="text-sm text-muted-foreground">Chargement des devis acceptés…</p> : acceptedQuotes.isError ? <p className="text-sm text-destructive">Impossible de charger les devis : {acceptedQuotes.error.message}</p> : (acceptedQuotes.data ?? []).length === 0 ? <p className="text-sm text-muted-foreground">Aucun devis accepté disponible pour le moment.</p> :
+        <div className="divide-y rounded-md border">{(acceptedQuotes.data ?? []).map((quote: any) => {
+          const alreadyInvoiced = (invoices.data ?? []).some((invoice: any) => invoice.source_quote_id === quote.id);
+          const client = clientMap.get(quote.client_id) as any;
+          return <div key={quote.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
+            <div className="min-w-0"><p className="font-medium">{quote.reference} · {quote.subject}</p><p className="text-sm text-muted-foreground">{client?.display_name ?? "Client"} · {quote.currency}</p></div>
+            <Button size="sm" variant={alreadyInvoiced ? "outline" : "default"} disabled={alreadyInvoiced || create.isPending || invoices.isPending || !allowed} onClick={() => create.mutate(quote.id)}>
+              <FilePlus2 className="mr-2 h-4 w-4"/>{alreadyInvoiced ? "Projet déjà créé" : "Créer le projet"}
+            </Button>
+          </div>;
+        })}</div>}
+    </CardContent></Card>}
+    <Card><CardContent className="p-0">
+      <div className="border-b p-4"><h2 className="font-semibold">Projets de factures</h2><p className="text-sm text-muted-foreground">{invoices.data?.length ?? 0} document(s) interne(s)</p></div>
+      {invoices.isPending ? <p className="p-8 text-center text-muted-foreground">Chargement…</p> : invoices.isError ? <div className="space-y-3 p-8 text-center"><p>Erreur : {invoices.error.message}</p><Button variant="outline" onClick={() => void invoices.refetch()}>Réessayer</Button></div> : (invoices.data ?? []).length === 0 ? <p className="p-8 text-center text-muted-foreground">Aucun projet de facture. Acceptez d’abord un devis.</p> :
+        <div className="divide-y">{(invoices.data ?? []).map((invoice: any) => {
+          const client = clientMap.get(invoice.client_id) as any;
+          return <button type="button" key={invoice.id} onClick={() => setSelectedId(invoice.id)} className={"flex w-full items-center justify-between gap-3 p-4 text-left hover:bg-muted/50 " + (selectedId === invoice.id ? "bg-muted" : "")}>
+            <span className="min-w-0"><span className="block font-semibold">{invoice.internal_reference} · {invoice.subject}</span><span className="block truncate text-sm text-muted-foreground">{client?.display_name ?? "Client"} · créé le {dateLabel(invoice.issue_date)} · {invoice.currency}</span></span><ChevronRight className="h-4 w-4 shrink-0"/>
+          </button>;
+        })}</div>}
+    </CardContent></Card>
+    {selected && <Card id="invoice-print-area"><CardContent className="space-y-5 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden"><Button variant="ghost" onClick={() => setSelectedId(null)}><ArrowLeft className="mr-2 h-4 w-4"/>Fermer le document</Button><Button variant="outline" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4"/>Imprimer le projet</Button></div>
+      <div className="border-2 border-amber-500 p-3 text-center text-sm font-bold uppercase tracking-wide text-amber-800">Projet de facture — brouillon non fiscal</div>
+      <div className="flex flex-wrap justify-between gap-4"><div><h2 className="text-xl font-bold text-navy">WANDA FROID</h2><p className="text-sm text-muted-foreground">Document de travail — identité légale à compléter</p></div><div className="text-right"><h3 className="text-lg font-bold">PROJET DE FACTURE</h3><p className="font-semibold">{selected.internal_reference}</p><p className="text-sm">Date : {dateLabel(selected.issue_date)}</p><p className="text-sm">Échéance : {selected.due_date ? dateLabel(selected.due_date) : "Non définie"}</p></div></div>
+      <div className="rounded border p-3"><p className="text-xs uppercase text-muted-foreground">Client</p><p className="font-semibold">{selectedClient?.legal_name || selectedClient?.display_name || "Client"}</p><p>{selectedClient?.billing_address ?? ""}</p><p>{[selectedClient?.billing_postal_code, selectedClient?.billing_city].filter(Boolean).join(" ")}</p><p className="text-sm">{selectedClient?.phone ?? ""} {selectedClient?.email ?? ""}</p></div>
+      <div><p className="text-xs uppercase text-muted-foreground">Objet</p><p className="font-semibold">{selected.subject}</p>{selected.description && <p className="whitespace-pre-wrap text-sm">{selected.description}</p>}</div>
+      {items.isPending ? <p>Chargement des lignes…</p> : items.isError ? <p className="text-destructive">Impossible de charger les lignes : {items.error.message}</p> : <div className="overflow-x-auto"><table className="w-full min-w-[580px] text-sm"><thead><tr className="border-b text-left"><th className="p-2">Désignation</th><th className="p-2 text-right">Qté</th><th className="p-2">Unité</th><th className="p-2 text-right">Prix unitaire</th><th className="p-2 text-right">Remise</th><th className="p-2 text-right">Total HT indicatif</th></tr></thead><tbody>{(items.data ?? []).map((item: any) => <tr key={item.id} className="border-b"><td className="p-2">{item.description}</td><td className="p-2 text-right">{item.quantity}</td><td className="p-2">{item.unit}</td><td className="p-2 text-right">{money(Number(item.unit_price), selected.currency)}</td><td className="p-2 text-right">{item.discount_percent}%</td><td className="p-2 text-right">{money(Number(item.line_total_ht), selected.currency)}</td></tr>)}</tbody></table></div>}
+      <div className="ml-auto max-w-xs border-t pt-3 text-right"><p className="text-sm text-muted-foreground">Total indicatif hors taxes</p><p className="text-xl font-bold">{money(total, selected.currency)}</p><p className="text-xs text-muted-foreground">Aucune taxe calculée — régime à configurer</p></div>
+      <p className="text-xs text-muted-foreground">Ce document est un projet interne non émis. Il ne constitue pas une facture fiscale et ne prouve aucun paiement. Les mentions légales, le régime fiscal et les coordonnées de l’entreprise doivent être validés avant toute émission.</p>
+    </CardContent></Card>}
+    <style>{`@media print { body * { visibility: hidden; } #invoice-print-area, #invoice-print-area * { visibility: visible; } #invoice-print-area { position: absolute; inset: 0; width: 100%; border: 0; box-shadow: none; } }`}</style>
+  </div>;
+}
