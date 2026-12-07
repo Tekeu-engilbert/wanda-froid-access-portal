@@ -1,15 +1,20 @@
 import { useMemo, useState } from "react";
+import { toast } from "sonner";
+import { Plus, Trash2, CalendarOff } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, CalendarDays, ListChecks, Users } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { useRole } from "@/lib/role-context";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Tables } from "@/integrations/supabase/types";
 
 type Intervention = Tables<"interventions">;
 type Technician = { id: string; prenom: string | null; nom: string | null };
+type TechnicianAbsence = Tables<"technician_absences">;
+const absenceLabels: Record<string, string> = { conge: "Congé", maladie: "Absence maladie", formation: "Formation", indisponibilite: "Indisponibilité" };
 
 const statusLabels: Record<string, string> = {
   planifiee: "Planifiée", confirmee: "Confirmée", en_route: "En route",
@@ -47,6 +52,74 @@ const endOfMonthGrid = (date: Date) => {
 };
 const timeLabel = (value: string) => new Date(value).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 const displayTech = (tech?: Technician) => tech ? [tech.prenom, tech.nom].filter(Boolean).join(" ") || "Technicien" : "Non affecté";
+
+
+function TechnicianAbsencesPanel({ technicians }: { technicians: Technician[] }) {
+  const queryClient = useQueryClient();
+  const { role } = useRole();
+  const canManage = role === "admin" || role === "secretaire";
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({ technicianId: "", type: "conge", start: "", end: "", note: "" });
+  const absencesQuery = useQuery({
+    queryKey: ["business", "technician-absences"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("technician_absences").select("*").order("starts_at");
+      if (error) throw error;
+      return data as TechnicianAbsence[];
+    },
+  });
+  const createAbsence = useMutation({
+    mutationFn: async () => {
+      if (!form.technicianId || !form.start || !form.end || new Date(form.end) <= new Date(form.start)) throw new Error("Vérifiez le technicien et les dates.");
+      const { error } = await supabase.from("technician_absences").insert({
+        technician_id: form.technicianId, absence_type: form.type,
+        starts_at: new Date(form.start).toISOString(), ends_at: new Date(form.end).toISOString(),
+        note: form.note.trim() || null,
+      });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      toast.success("Indisponibilité enregistrée.");
+      setShowForm(false);
+      setForm({ technicianId: "", type: "conge", start: "", end: "", note: "" });
+      await queryClient.invalidateQueries({ queryKey: ["business", "technician-absences"] });
+    },
+    onError: (error: Error) => toast.error(error.message || "Impossible d'enregistrer cette absence."),
+  });
+  const deleteAbsence = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("technician_absences").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      toast.success("Indisponibilité supprimée.");
+      await queryClient.invalidateQueries({ queryKey: ["business", "technician-absences"] });
+    },
+    onError: (error: Error) => toast.error(error.message || "Impossible de supprimer cette absence."),
+  });
+  const names = new Map(technicians.map((tech) => [tech.id, displayTech(tech)]));
+  return <Card><CardContent className="space-y-4 p-4 sm:p-5">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div><h2 className="flex items-center gap-2 font-semibold text-navy"><CalendarOff className="h-5 w-5" />Disponibilités et absences</h2><p className="text-sm text-muted-foreground">Une absence bloque l'affectation d'interventions sur la période concernée.</p></div>
+      {canManage && <Button onClick={() => setShowForm((value) => !value)}><Plus className="mr-2 h-4 w-4" />{showForm ? "Fermer" : "Ajouter une absence"}</Button>}
+    </div>
+    {showForm && canManage && <form className="grid gap-3 rounded-lg border bg-muted/20 p-3 sm:grid-cols-2 lg:grid-cols-3" onSubmit={(event) => { event.preventDefault(); createAbsence.mutate(); }}>
+      <label className="space-y-1 text-sm"><span className="font-medium">Technicien</span><select required className="w-full rounded-md border bg-background px-3 py-2" value={form.technicianId} onChange={(event) => setForm({ ...form, technicianId: event.target.value })}><option value="">Sélectionner</option>{technicians.map((tech) => <option key={tech.id} value={tech.id}>{displayTech(tech)}</option>)}</select></label>
+      <label className="space-y-1 text-sm"><span className="font-medium">Motif</span><select className="w-full rounded-md border bg-background px-3 py-2" value={form.type} onChange={(event) => setForm({ ...form, type: event.target.value })}>{Object.entries(absenceLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+      <label className="space-y-1 text-sm"><span className="font-medium">Début</span><input required type="datetime-local" className="w-full rounded-md border bg-background px-3 py-2" value={form.start} onChange={(event) => setForm({ ...form, start: event.target.value })} /></label>
+      <label className="space-y-1 text-sm"><span className="font-medium">Fin</span><input required type="datetime-local" className="w-full rounded-md border bg-background px-3 py-2" value={form.end} onChange={(event) => setForm({ ...form, end: event.target.value })} /></label>
+      <label className="space-y-1 text-sm sm:col-span-2"><span className="font-medium">Note (facultatif)</span><input maxLength={500} className="w-full rounded-md border bg-background px-3 py-2" value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} placeholder="Précision interne" /></label>
+      <div className="flex items-end gap-2"><Button type="submit" disabled={createAbsence.isPending}>{createAbsence.isPending ? "Enregistrement…" : "Enregistrer"}</Button><Button type="button" variant="outline" onClick={() => setShowForm(false)}>Annuler</Button></div>
+    </form>}
+    {absencesQuery.isPending ? <p className="py-4 text-center text-sm text-muted-foreground">Chargement des absences…</p>
+      : absencesQuery.isError ? <p className="text-sm text-destructive">Impossible de charger les absences. <Button variant="outline" size="sm" onClick={() => void absencesQuery.refetch()}>Réessayer</Button></p>
+      : (absencesQuery.data ?? []).length === 0 ? <p className="rounded-md bg-muted/40 p-4 text-center text-sm text-muted-foreground">Aucune absence enregistrée.</p>
+      : <div className="divide-y rounded-md border">{(absencesQuery.data ?? []).map((absence) => <div key={absence.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
+        <div className="min-w-0"><p className="font-medium text-navy">{names.get(absence.technician_id) ?? "Technicien"} · {absenceLabels[absence.absence_type] ?? absence.absence_type}</p><p className="text-sm text-muted-foreground">{new Date(absence.starts_at).toLocaleString("fr-FR")} → {new Date(absence.ends_at).toLocaleString("fr-FR")}</p>{absence.note && <p className="text-xs text-muted-foreground">{absence.note}</p>}</div>
+        {canManage && <Button variant="ghost" size="icon" aria-label="Supprimer cette absence" disabled={deleteAbsence.isPending} onClick={() => { if (window.confirm("Supprimer cette indisponibilité ?")) deleteAbsence.mutate(absence.id); }}><Trash2 className="h-4 w-4" /></Button>}
+      </div>)}</div>}
+  </CardContent></Card>;
+}
 
 export function RealPlanning() {
   const [view, setView] = useState<"jour" | "semaine" | "mois">("semaine");
@@ -168,5 +241,6 @@ export function RealPlanning() {
       : view === "mois" ? <Card className="overflow-hidden p-0"><div className="grid grid-cols-7">{["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"].map((d) => <div key={d} className="border-b p-2 text-center text-xs font-semibold text-muted-foreground">{d}</div>)}{days.map((date) => <div key={toDateKey(date)} className={`min-h-24 border-b border-r p-1.5 ${date.getMonth() !== anchor.getMonth() ? "bg-muted/40" : ""}`}><button className="mb-1 text-xs font-semibold hover:text-primary" onClick={() => { setAnchor(date); setView("jour"); }}>{date.getDate()}</button><div className="space-y-1">{dayList(date).slice(0,3).map((item) => <Link key={item.id} to="/app/interventions/$id" params={{id:item.id}} className="block truncate rounded bg-primary/10 px-1 py-0.5 text-[10px] text-primary">{timeLabel(item.planned_start)} · {item.title}</Link>)}{dayList(date).length > 3 && <p className="text-[10px] text-muted-foreground">+{dayList(date).length - 3} autres</p>}</div></div>)}</div></Card>
       : <div className={view === "jour" ? "grid gap-3" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7"}>{days.map((date) => <Card key={toDateKey(date)} className="min-h-36"><CardContent className="space-y-2 p-3"><div className="flex items-center justify-between"><p className="text-sm font-semibold capitalize">{date.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })}</p><span className="text-xs text-muted-foreground">{dayList(date).length}</span></div>{dayList(date).length ? dayList(date).map(renderItem) : <p className="py-4 text-center text-xs text-muted-foreground">Aucune intervention</p>}</CardContent></Card>)}</div>}
     <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">{Object.entries(statusLabels).map(([key, label]) => <span key={key} className="flex items-center gap-1"><span className={`h-2.5 w-2.5 rounded-sm ${statusStyles[key]?.split(" ")[0].replace("border-", "bg-") ?? "bg-slate-400"}`} />{label}</span>)}</div>
+    <TechnicianAbsencesPanel technicians={directoryQuery.data ? [...directoryQuery.data.technicians.values()] : []} />
   </div>;
 }
