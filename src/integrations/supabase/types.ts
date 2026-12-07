@@ -33,9 +33,9 @@ export type Database = {
         Relationships: []
       }
       equipment_fluids: {
-        Row: { id: string; equipment_id: string; refrigerant_code: string; charge_kg: number; gwp: number; co2e_tonnes: number; installed_at: string | null; recovered_kg: number; notes: string | null; created_at: string; updated_at: string }
-        Insert: { id?: string; equipment_id: string; refrigerant_code: string; charge_kg: number; gwp: number; installed_at?: string | null; recovered_kg?: number; notes?: string | null; created_at?: string; updated_at?: string }
-        Update: { refrigerant_code?: string; charge_kg?: number; gwp?: number; installed_at?: string | null; recovered_kg?: number; notes?: string | null; updated_at?: string }
+        Row: { id: string; equipment_id: string; refrigerant_code: string; charge_kg: number; gwp: number; co2e_tonnes: number; installed_at: string | null; recovered_kg: number; notes: string | null; change_reason: string | null; created_at: string; updated_at: string }
+        Insert: { id?: string; equipment_id: string; refrigerant_code: string; charge_kg: number; gwp: number; installed_at?: string | null; recovered_kg?: number; notes?: string | null; change_reason?: string | null; created_at?: string; updated_at?: string }
+        Update: { refrigerant_code?: string; charge_kg?: number; gwp?: number; installed_at?: string | null; recovered_kg?: number; notes?: string | null; change_reason?: string | null; updated_at?: string }
         Relationships: []
       }
       profiles: {
