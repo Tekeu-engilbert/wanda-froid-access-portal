@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { Tables } from "@/integrations/supabase/types";
+import { RealInterventionReport } from "@/components/real-intervention-report";
 
 type Intervention = Tables<"interventions">;
 type Event = Tables<"intervention_events">;
@@ -215,6 +216,7 @@ export function RealInterventionDetail({ id }: { id: string }) {
       {intervention.internal_notes && <div className="rounded-md bg-muted/60 p-3"><p className="text-xs font-semibold text-muted-foreground">Notes internes</p><p className="whitespace-pre-wrap text-sm">{intervention.internal_notes}</p></div>}
       {actions.length > 0 && <div className="space-y-2 border-t pt-4 print:hidden"><h3 className="font-semibold">Actions disponibles</h3><div className="flex flex-wrap gap-2">{actions.map((status) => <Button key={status} variant={status === "annulee" ? "destructive" : status === "terminee" ? "default" : "outline"} disabled={updateStatus.isPending} onClick={() => { if (status === "annulee" && !window.confirm("Confirmer l'annulation de cette intervention ?")) return; updateStatus.mutate(status); }}>{status === "annulee" ? "Annuler l'intervention" : status === "terminee" ? "Marquer terminée" : statusLabels[status]}</Button>)}</div></div>}
     </CardContent></Card>
+    <RealInterventionReport intervention={intervention} />
     <Card><CardContent className="space-y-3 p-5"><div className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-muted-foreground" /><h2 className="font-semibold text-navy">Historique</h2></div>
       {eventsQuery.isPending ? <p className="text-sm text-muted-foreground">Chargement de l'historique…</p> : eventsQuery.isError ? <p className="text-sm text-destructive">Impossible de charger l'historique.</p> : eventsQuery.data?.length ? <ol className="space-y-3">{eventsQuery.data.map((event) => <li key={event.id} className="border-l-2 border-border pl-3"><p className="text-sm font-medium">{eventLabels[event.event_type] ?? event.event_type}{event.old_status && event.new_status ? ` : ${statusLabels[event.old_status] ?? event.old_status} → ${statusLabels[event.new_status] ?? event.new_status}` : event.new_status ? ` : ${statusLabels[event.new_status] ?? event.new_status}` : ""}</p><p className="text-xs text-muted-foreground">{new Date(event.created_at).toLocaleString("fr-FR")}</p></li>)}</ol> : <p className="text-sm text-muted-foreground">Aucun événement enregistré.</p>}
     </CardContent></Card>
