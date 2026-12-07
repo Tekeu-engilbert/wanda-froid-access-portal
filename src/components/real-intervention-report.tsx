@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json, Tables } from "@/integrations/supabase/types";
 import { useRole } from "@/lib/role-context";
+import { company } from "@/lib/company";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -148,7 +149,13 @@ export function RealInterventionReport({ intervention }: { intervention: Interve
   );
   return <Card>
     <CardContent className="space-y-4 p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="hidden border-b-2 border-navy pb-3 print:block">
+        <div className="flex items-start justify-between gap-4">
+          <div><h1 className="text-xl font-bold text-navy">{company.name}</h1><p className="text-xs text-muted-foreground">SIREN : {company.siren} · SIRET : {company.siret}</p><p className="text-xs text-muted-foreground">TVA : {company.vatNumber} · NAF : {company.activityCode}</p></div>
+          <div className="text-right"><h2 className="font-bold">BON D’INTERVENTION</h2><p className="text-sm">{intervention.reference}</p><p className="text-xs text-muted-foreground">Édité le {new Date().toLocaleDateString("fr-FR")}</p></div>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
         <div className="flex items-center gap-2"><FileText className="h-5 w-5 text-primary" /><h2 className="font-semibold text-navy">Rapport terrain / bon d’intervention</h2></div>
         <div className="flex flex-wrap items-center gap-2">
           {report && <Badge variant={report.status === "valide" ? "default" : report.status === "soumis" ? "secondary" : "outline"}>{report.status === "valide" ? "Validé" : report.status === "soumis" ? "Soumis" : "Brouillon"}</Badge>}
@@ -182,7 +189,8 @@ export function RealInterventionReport({ intervention }: { intervention: Interve
       </div>}
       {!isAssignedTechnician && !report && <p className="text-xs text-muted-foreground">La création du rapport est réservée au technicien affecté à cette intervention.</p>}
       {report && report.status !== "brouillon" && <p className="text-xs text-muted-foreground">Ce rapport est verrouillé après soumission. La validation est réservée à l’administrateur ou au secrétariat.</p>}
-      <p className="text-xs text-muted-foreground">Les signatures électroniques et les pièces jointes photo ne sont pas activées dans cette version. Le nom du représentant client et ses observations sont enregistrés comme texte, sans valeur de signature juridique.</p>
+      <p className="text-xs text-muted-foreground print:hidden">Les signatures électroniques et les pièces jointes photo ne sont pas activées dans cette version. Le nom du représentant client et ses observations sont enregistrés comme texte, sans valeur de signature juridique.</p>
+      <p className="hidden border-t pt-3 text-[10px] text-muted-foreground print:block">Compte rendu technique interne. Les noms saisis ne constituent pas une signature électronique. Les photos et signatures manuscrites ne sont pas jointes à ce document.</p>
     </CardContent>
   </Card>;
 }
