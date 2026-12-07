@@ -16,6 +16,8 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { menus, roleLabels, type Role } from "@/lib/menus";
 import { RoleContext } from "@/lib/role-context";
+import { appPageFromPath, canAccessAppPage, defaultRoleFor, landingPathFor } from "@/lib/role-access";
+import type { Role } from "@/lib/menus";
 
 export const Route = createFileRoute("/app")({
   head: () => ({
@@ -30,26 +32,55 @@ export const Route = createFileRoute("/app")({
     ],
   }),
   ssr: false,
-  beforeLoad: async () => {
-    // Demo sessions are local UI state only. They never become Supabase identities.
-    if (hasDemoSession()) return { user: demoUser, isDemo: true as const };
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) throw redirect({ to: "/connexion" });
+  beforeLoad: async ({ location }) => {
+    // Le mode démo est isolé : il ne représente jamais un compte Supabase.
+    if (hasDemoSession()) {
+      return { user: demoUser, isDemo: true as const, roles: Object.keys(roleLabels) as Role[] };
+    }
+
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data.user) throw redirect({ to: "/connexion" });
+
+    // Contrôle serveur de l'état du profil avant toute lecture des rôles.
+    // La fonction SECURITY DEFINER permet aussi de détecter un profil désactivé,
+    // dont les politiques RLS masquent volontairement les lignes.
+    const { data: active, error: profileError } = await supabase.rpc("is_profile_active", {
+      _user_id: data.user.id,
+    });
+    if (profileError || active !== true) throw redirect({ to: "/connexion" });
+
+    const { data: assignedRows, error: rolesError } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", data.user.id);
+    if (rolesError || !assignedRows?.length) throw redirect({ to: "/connexion" });
+
+    const roles = [...new Set(assignedRows.map((row) => row.role))] as Role[];
+    const requestedPage = appPageFromPath(location.pathname);
+    if (!canAccessAppPage(requestedPage, roles)) {
+      throw redirect({ to: landingPathFor(defaultRoleFor(roles)) as never });
+    }
+
     return {
       user: { email: data.user.email, user_metadata: data.user.user_metadata },
       isDemo: false as const,
+      roles,
     };
   },
   component: AppLayout,
 });
 
 function AppLayout() {
-  const [role, setRoleState] = useState<Role>("admin");
   const [searchText, setSearchText] = useState("");
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { user, isDemo } = Route.useRouteContext();
+  const { user, isDemo, roles } = Route.useRouteContext();
+  const [role, setRoleState] = useState<Role>(() => defaultRoleFor(roles));
   const firstName = displayFirstName(user);
+
+  useEffect(() => {
+    if (!roles.includes(role)) setRoleState(defaultRoleFor(roles));
+  }, [role, roles]);
 
   async function signOut() {
     await queryClient.cancelQueries();
@@ -67,13 +98,14 @@ function AppLayout() {
   }, [role, clientPath, navigate]);
 
   const setRole = (r: Role) => {
+    // Le rôle d'affichage ne peut jamais dépasser les rôles attribués par la base.
+    if (!roles.includes(r)) return;
     setRoleState(r);
-    const first = menus[r][0];
-    if (first) void navigate({ to: "/app/$page", params: { page: first } });
+    void navigate({ to: landingPathFor(r) as never });
   };
 
   return (
-    <RoleContext.Provider value={{ role, setRole }}>
+    <RoleContext.Provider value={{ role, roles, setRole, isDemo }}>
       <SidebarProvider>
         <div className="flex min-h-screen w-full bg-background font-sans">
           <AppSidebar />
@@ -105,17 +137,21 @@ function AppLayout() {
                 />
               </div>
               <div className="ml-auto flex shrink-0 items-center gap-2">
-                <Select value={role} onValueChange={(v) => setRole(v as Role)}>
-                  <SelectTrigger aria-label="Voir en tant que" className="h-9 w-auto gap-1 border-dashed border-accent">
-                    <Eye className="h-4 w-4 text-primary" />
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(Object.keys(roleLabels) as Role[]).map((r) => (
-                      <SelectItem key={r} value={r}>{roleLabels[r]}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                {(isDemo || roles.length > 1) ? (
+                  <Select value={role} onValueChange={(v) => setRole(v as Role)}>
+                    <SelectTrigger aria-label="Changer de rôle attribué" className="h-9 w-auto gap-1 border-dashed border-accent">
+                      <Eye className="h-4 w-4 text-primary" />
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(isDemo ? Object.keys(roleLabels) as Role[] : roles).map((r) => (
+                        <SelectItem key={r} value={r}>{roleLabels[r]}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <span className="hidden rounded-md border px-3 py-2 text-xs font-medium text-muted-foreground sm:inline">{roleLabels[role]}</span>
+                )}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" className="h-9 gap-1 px-2">
