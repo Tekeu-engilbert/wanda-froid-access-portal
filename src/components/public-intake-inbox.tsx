@@ -131,6 +131,10 @@ export function PublicIntakeInbox() {
         </Button>
       </div>
 
+      <div role="note" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
+        <strong>Réception et qualification uniquement.</strong> Cette boîte permet de consulter les demandes et de mettre à jour leur statut. La conversion en fiche client, devis ou intervention n’est pas encore disponible : vérifiez les coordonnées et les éventuels doublons avant toute reprise manuelle dans les modules concernés.
+      </div>
+
       <div className="flex flex-col gap-3 sm:flex-row">
         <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Rechercher un contact, une entreprise, un équipement…" aria-label="Rechercher une demande" />
         <Select value={filter} onValueChange={setFilter}>
