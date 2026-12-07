@@ -99,7 +99,7 @@ export function PublicContactPage() {
             <div className="flex gap-4 rounded-2xl bg-[#F2F7FA] p-5"><House className="shrink-0 text-[#159FCB]" size={24}/><div><h3 className="font-bold text-[#0B1F36]">Particuliers</h3><p className="mt-1 text-sm leading-6 text-slate-600">Indiquez le type de logement et l'équipement concerné.</p></div></div>
             <div className="flex gap-4 rounded-2xl bg-[#F2F7FA] p-5"><Clock3 className="shrink-0 text-[#159FCB]" size={24}/><div><h3 className="font-bold text-[#0B1F36]">Panne urgente</h3><p className="mt-1 text-sm leading-6 text-slate-600">Signalez si la panne bloque votre activité ou votre confort.</p></div></div>
           </div>
-          <img src="https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=1000&q=85" alt="Technicien préparant une intervention technique" className="mt-8 h-56 w-full rounded-2xl object-cover"/>
+          <img src="https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=1000&q=85" alt="Technicien préparant une intervention technique" loading="lazy" decoding="async" className="mt-8 h-56 w-full rounded-2xl object-cover"/>
           <Link to="/connexion" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[#078DB8]">Déjà client ? Accéder à votre espace <ArrowRight size={16}/></Link>
         </aside>
 
@@ -112,7 +112,7 @@ export function PublicContactPage() {
 
           {!enabled && <div role="status" className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900"><strong>Formulaire en préparation.</strong><br/>Tous les champs sont intégrés. La réception sera activée après le déploiement et les tests du service sécurisé. Aucune demande ne sera perdue ou prétendument envoyée.</div>}
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} aria-label="Formulaire de demande de devis ou d'intervention" className="space-y-5">
             <fieldset disabled={locked} className="space-y-5">
               <div>
                 <span className={labelClass}>Vous êtes *</span>
@@ -148,9 +148,10 @@ export function PublicContactPage() {
                   </select>
                 </label>
                 <label className={labelClass}>Niveau d'urgence
-                  <select className={inputClass} value={values.urgency} onChange={(e) => set("urgency", e.target.value as FormValues["urgency"])}>
+                  <select aria-describedby="urgence-information" className={inputClass} value={values.urgency} onChange={(e) => set("urgency", e.target.value as FormValues["urgency"])}>
                     <option value="normale">Normale</option><option value="urgente">Urgente</option><option value="activite_bloquee">Activité bloquée</option>
                   </select>
+                  <span id="urgence-information" className="mt-2 block text-xs font-normal leading-5 text-slate-500">Cette indication aide l'équipe à qualifier la demande ; elle ne confirme pas une intervention immédiate ni un délai de prise en charge.</span>
                 </label>
               </div>
 
@@ -191,7 +192,7 @@ export function PublicContactPage() {
 
               <label className="flex items-start gap-3 text-sm leading-6 text-slate-600">
                 <input type="checkbox" className="mt-1 h-4 w-4 accent-[#159FCB]" checked={values.consent} onChange={(e) => set("consent", e.target.checked)} required/>
-                <span>J'accepte que les informations fournies soient utilisées par WANDA FROID pour traiter et suivre ma demande. *</span>
+                <span>J'accepte que les informations fournies soient utilisées par WANDA FROID pour traiter et suivre ma demande. * <Link to="/confidentialite" className="font-semibold text-[#078DB8] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB]">Lire la politique de confidentialité</Link>.</span>
               </label>
 
               <div aria-hidden="true" className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden">
