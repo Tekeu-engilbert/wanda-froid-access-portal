@@ -546,6 +546,14 @@ export type Database = {
         Returns: boolean
       }
       is_profile_active: { Args: { _user_id?: string }; Returns: boolean }
+      list_active_technicians: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          nom: string
+          prenom: string
+        }[]
+      }
     }
     Enums: {
       app_role: "admin" | "technicien" | "secretaire" | "employe" | "client"
