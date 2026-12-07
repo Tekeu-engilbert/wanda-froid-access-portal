@@ -323,6 +323,95 @@ export type Database = {
           },
         ]
       }
+      intervention_reports: {
+        Row: {
+          arrival_time: string | null
+          client_comment: string | null
+          client_contact_name: string | null
+          created_at: string
+          created_by: string
+          departure_time: string | null
+          findings: string
+          follow_up: string | null
+          id: string
+          intervention_id: string
+          measurements: Json
+          parts_used: string
+          recommendations: string | null
+          reference: string
+          refrigerant_added_kg: number
+          refrigerant_recovered_kg: number
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          submitted_at: string | null
+          technician_name: string | null
+          updated_at: string
+          visit_date: string
+          work_done: string
+        }
+        Insert: {
+          arrival_time?: string | null
+          client_comment?: string | null
+          client_contact_name?: string | null
+          created_at?: string
+          created_by?: string
+          departure_time?: string | null
+          findings?: string
+          follow_up?: string | null
+          id?: string
+          intervention_id: string
+          measurements?: Json
+          parts_used?: string
+          recommendations?: string | null
+          reference?: string
+          refrigerant_added_kg?: number
+          refrigerant_recovered_kg?: number
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_at?: string | null
+          technician_name?: string | null
+          updated_at?: string
+          visit_date?: string
+          work_done?: string
+        }
+        Update: {
+          arrival_time?: string | null
+          client_comment?: string | null
+          client_contact_name?: string | null
+          created_at?: string
+          created_by?: string
+          departure_time?: string | null
+          findings?: string
+          follow_up?: string | null
+          id?: string
+          intervention_id?: string
+          measurements?: Json
+          parts_used?: string
+          recommendations?: string | null
+          reference?: string
+          refrigerant_added_kg?: number
+          refrigerant_recovered_kg?: number
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_at?: string | null
+          technician_name?: string | null
+          updated_at?: string
+          visit_date?: string
+          work_done?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "intervention_reports_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: true
+            referencedRelation: "interventions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       interventions: {
         Row: {
           assigned_technician_id: string | null
