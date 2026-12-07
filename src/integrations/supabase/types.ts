@@ -359,7 +359,7 @@ export type Database = {
           intervention_type: string
           planned_end: string
           planned_start: string
-          reference: string
+          reference?: string
           site_id: string
           started_at?: string | null
           status?: string
