@@ -45,7 +45,7 @@ Périmètre audité : interfaces réelles Clients, Sites, Équipements et Fluide
 
 - Modification et archivage/réactivation des fiches client et site : livrés dans les interfaces réelles ; à compléter par des tests E2E avec des comptes réels.
 - Modification de la fiche équipement : livrée ; l’état « retiré » sert à sortir un équipement du service sans suppression physique.
-- Correction d'une charge de fluide : livrée ; aucune suppression physique n'est proposée. Les corrections doivent rester réservées aux rôles autorisés par les politiques RLS.
+- Correction d'une charge de fluide : motif obligatoire, auteur, horodatage et valeurs avant/après sont consignés dans un journal privé append-only ; aucune suppression physique n'est proposée. La vérification réglementaire des données reste nécessaire.
 - QR code imprimable et téléchargement : non livré ; la fiche technique est imprimable depuis le navigateur, mais elle ne contient pas encore de QR code.
 - Parcours complet de connexion et contrôle des droits : non validé de bout en bout, car les comptes Auth de test et leurs associations client ne sont pas encore créés.
 - Les données de démonstration restent locales à la maquette et ne doivent pas être confondues avec les données Supabase réelles.
@@ -68,7 +68,7 @@ Périmètre audité : interfaces réelles Clients, Sites, Équipements et Fluide
 
 ## Suite prioritaire
 
-1. Ajouter une traçabilité métier explicite des corrections de charges (motif, auteur et horodatage) avant un usage réglementaire en production.
+1. Valider en E2E le journal de correction des charges avec des comptes Auth réels et des scénarios de refus.
 2. Générer un QR code réel à partir de l'identifiant d'équipement et l'intégrer à la fiche imprimable.
 3. Créer les comptes de test (admin, secrétaire, technicien, employé, client) et tester les autorisations en situation réelle.
 4. Étendre le même audit action par action aux interventions, devis, factures, contrats, planning et portail client.
