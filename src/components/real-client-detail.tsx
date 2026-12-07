@@ -1,0 +1,71 @@
+import { useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, MapPin, Plus } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+export function RealClientDetail({ id }: { id: string }) {
+  const qc = useQueryClient();
+  const [showSiteForm, setShowSiteForm] = useState(false);
+  const [site, setSite] = useState({ name: "", address: "", postal_code: "", city: "", contact_name: "", contact_phone: "" });
+  const clientQuery = useQuery({
+    queryKey: ["business", "clients", id],
+    queryFn: async () => { const { data, error } = await supabase.from("clients").select("*").eq("id", id).maybeSingle(); if (error) throw error; if (!data) throw new Error("Fiche client introuvable ou accès refusé."); return data; },
+  });
+  const sitesQuery = useQuery({
+    queryKey: ["business", "sites", id],
+    queryFn: async () => { const { data, error } = await supabase.from("client_sites").select("*").eq("client_id", id).order("name"); if (error) throw error; return data; },
+    enabled: !!clientQuery.data,
+  });
+  const equipmentQuery = useQuery({
+    queryKey: ["business", "equipments", "client", id],
+    queryFn: async () => { const { data, error } = await supabase.from("equipments").select("*").eq("client_id", id).order("designation"); if (error) throw error; return data; },
+    enabled: !!clientQuery.data,
+  });
+  const createSite = useMutation({
+    mutationFn: async () => { const { data, error } = await supabase.from("client_sites").insert({ client_id: id, ...site }).select("*").single(); if (error) throw error; return data; },
+    onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["business", "sites", id] }); setSite({ name: "", address: "", postal_code: "", city: "", contact_name: "", contact_phone: "" }); setShowSiteForm(false); toast.success("Site enregistré dans la fiche du client."); },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Impossible d'enregistrer le site."),
+  });
+
+  if (clientQuery.isPending) return <p className="p-6 text-muted-foreground">Chargement de la fiche client…</p>;
+  if (clientQuery.isError || !clientQuery.data) return <Card><CardContent className="space-y-3 p-8"><p className="font-semibold">Fiche client inaccessible</p><p className="text-sm text-muted-foreground">{clientQuery.error instanceof Error ? clientQuery.error.message : "Vérifiez vos droits ou réessayez."}</p><Button variant="outline" onClick={() => void clientQuery.refetch()}>Réessayer</Button></CardContent></Card>;
+  const client = clientQuery.data;
+
+  return <div className="space-y-5">
+    <Link to="/app/clients" className="inline-flex items-center gap-1 text-sm text-primary hover:underline"><ArrowLeft className="h-4 w-4" /> Retour aux clients</Link>
+    <Card><CardContent className="space-y-4 p-5">
+      <div className="flex flex-wrap items-center gap-2"><h1 className="mr-2 text-2xl font-bold text-navy sm:text-3xl">{client.display_name}</h1><Badge variant="secondary">{client.client_type === "professionnel" ? "Professionnel" : "Particulier"}</Badge><Badge variant={client.status === "actif" ? "default" : "outline"}>{client.status === "actif" ? "Actif" : "Archivé"}</Badge></div>
+      <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+        <p><span className="text-muted-foreground">Contact :</span> {client.contact_name || "Non renseigné"}</p>
+        <p><span className="text-muted-foreground">Téléphone :</span> <a href={`tel:${client.phone}`} className="underline">{client.phone}</a></p>
+        <p><span className="text-muted-foreground">E-mail :</span> {client.email ? <a href={`mailto:${client.email}`} className="underline">{client.email}</a> : "Non renseigné"}</p>
+        <p className="flex items-center gap-1"><MapPin className="h-4 w-4" />{[client.billing_address, client.billing_postal_code, client.billing_city].filter(Boolean).join(", ") || "Adresse non renseignée"}</p>
+        {client.legal_name && <p><span className="text-muted-foreground">Raison sociale :</span> {client.legal_name}</p>}
+      </div>
+    </CardContent></Card>
+    <div className="grid gap-5 lg:grid-cols-2">
+      <Card><CardHeader className="flex flex-row items-center justify-between space-y-0"><CardTitle>Sites du client</CardTitle><Button size="sm" onClick={() => setShowSiteForm((v) => !v)}><Plus className="mr-1 h-4 w-4" />Ajouter un site</Button></CardHeader><CardContent className="space-y-3">
+        {showSiteForm && <form className="grid gap-3 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); if (!site.name.trim() || !site.address.trim() || !site.city.trim()) { toast.error("Le nom, l'adresse et la ville du site sont obligatoires."); return; } createSite.mutate(); }}>
+          <div className="space-y-1"><Label>Nom du site *</Label><Input required value={site.name} onChange={(e) => setSite({ ...site, name: e.target.value })} /></div>
+          <div className="space-y-1"><Label>Adresse *</Label><Input required value={site.address} onChange={(e) => setSite({ ...site, address: e.target.value })} /></div>
+          <div className="space-y-1"><Label>Code postal</Label><Input value={site.postal_code} onChange={(e) => setSite({ ...site, postal_code: e.target.value })} /></div>
+          <div className="space-y-1"><Label>Ville *</Label><Input required value={site.city} onChange={(e) => setSite({ ...site, city: e.target.value })} /></div>
+          <div className="space-y-1"><Label>Contact sur site</Label><Input value={site.contact_name} onChange={(e) => setSite({ ...site, contact_name: e.target.value })} /></div>
+          <div className="space-y-1"><Label>Téléphone sur site</Label><Input value={site.contact_phone} onChange={(e) => setSite({ ...site, contact_phone: e.target.value })} /></div>
+          <div className="flex gap-2 sm:col-span-2"><Button type="submit" disabled={createSite.isPending}>{createSite.isPending ? "Enregistrement…" : "Enregistrer le site"}</Button><Button type="button" variant="outline" onClick={() => setShowSiteForm(false)}>Annuler</Button></div>
+        </form>}
+        {sitesQuery.isPending ? <p className="text-sm text-muted-foreground">Chargement des sites…</p> : sitesQuery.isError ? <Button variant="outline" onClick={() => void sitesQuery.refetch()}>Réessayer le chargement des sites</Button> : sitesQuery.data?.length ? sitesQuery.data.map((item) => <div key={item.id} className="rounded-lg border p-3"><p className="font-medium">{item.name}</p><p className="text-sm text-muted-foreground">{item.address}, {item.postal_code} {item.city}</p>{item.contact_name && <p className="text-xs text-muted-foreground">{item.contact_name} · {item.contact_phone}</p>}</div>) : <p className="text-sm text-muted-foreground">Aucun site enregistré pour ce client.</p>}
+      </CardContent></Card>
+      <Card><CardHeader><CardTitle>Équipements rattachés</CardTitle></CardHeader><CardContent className="space-y-3">
+        {equipmentQuery.isPending ? <p className="text-sm text-muted-foreground">Chargement des équipements…</p> : equipmentQuery.isError ? <Button variant="outline" onClick={() => void equipmentQuery.refetch()}>Réessayer le chargement des équipements</Button> : equipmentQuery.data?.length ? equipmentQuery.data.map((item) => <Link key={item.id} to="/app/equipements/$id" params={{ id: item.id }} className="block rounded-lg border p-3 hover:bg-muted/50"><p className="font-medium">{item.designation}</p><p className="text-sm text-muted-foreground">{item.asset_code} · {item.brand || "Marque non renseignée"} · {item.status}</p></Link>) : <p className="text-sm text-muted-foreground">Aucun équipement rattaché à ce client.</p>}
+      </CardContent></Card>
+    </div>
+  </div>;
+}
