@@ -1,5 +1,10 @@
 import { menus, type Role } from "@/lib/menus";
 
+/** Les écritures du référentiel sont réservées aux rôles autorisés par les politiques RLS. */
+export function canManageBusinessRecords(roles: Role[]): boolean {
+  return roles.some((role) => role === "admin" || role === "secretaire" || role === "technicien");
+}
+
 /** Convertit toute URL privée connue en permission métier canonique. */
 export function appPageFromPath(pathname: string): string | null {
   const path = pathname.replace(/\/+$/, "") || "/app";
