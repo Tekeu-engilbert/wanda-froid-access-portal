@@ -34,7 +34,7 @@ export const Route = createFileRoute("/app")({
   ssr: false,
   beforeLoad: async ({ location }) => {
     // Le mode démo est isolé : il ne représente jamais un compte Supabase.
-    if (hasDemoSession()) {
+    if (import.meta.env.DEV && hasDemoSession()) {
       return { user: demoUser, isDemo: true as const, roles: Object.keys(roleLabels) as Role[] };
     }
 
