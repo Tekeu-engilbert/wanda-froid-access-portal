@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Json, Tables } from "@/integrations/supabase/types";
 import { useRole } from "@/lib/role-context";
 import { company } from "@/lib/company";
+import { formatBusinessDateTimeLocal } from "@/lib/business-time";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -28,7 +29,7 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
   const { roles } = useRole();
   const qc = useQueryClient();
   const [form, setForm] = useState({
-    visit_date: new Date().toISOString().slice(0, 10),
+    visit_date: formatBusinessDateTimeLocal(new Date()).date,
     arrival_time: "", departure_time: "", technician_name: "",
     findings: "", work_done: "", measurements: emptyMeasurements,
     parts_used: "", refrigerant_added_kg: "0", refrigerant_recovered_kg: "0",
@@ -209,10 +210,10 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
       <div className="hidden border-b-2 border-navy pb-3 print:block">
         <div className="flex items-start justify-between gap-4">
           <div><h1 className="text-xl font-bold text-navy">{company.name}</h1><p className="text-xs text-muted-foreground">SIREN : {company.siren} · SIRET : {company.siret}</p><p className="text-xs text-muted-foreground">TVA : {company.vatNumber} · NAF : {company.activityCode}</p></div>
-          <div className="text-right"><h2 className="font-bold">BON D’INTERVENTION</h2><p className="text-sm">{intervention.reference}</p><p className="text-xs text-muted-foreground">Édité le {new Date().toLocaleDateString("fr-FR")}</p></div>
+          <div className="text-right"><h2 className="font-bold">BON D’INTERVENTION</h2><p className="text-sm">{intervention.reference}</p><p className="text-xs text-muted-foreground">Édité le {new Date().toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}</p></div>
         </div>
         <p className="mt-3 text-sm font-semibold">{intervention.title}</p>
-        <p className="text-xs text-muted-foreground">Créneau prévu : {new Date(intervention.planned_start).toLocaleString("fr-FR")} – {new Date(intervention.planned_end).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</p>
+        <p className="text-xs text-muted-foreground">Créneau prévu : {new Date(intervention.planned_start).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })} – {new Date(intervention.planned_end).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" })}</p>
         <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs"><p><strong>Client :</strong> {clientName || "Non renseigné"}</p><p><strong>Site :</strong> {siteName || "Non renseigné"}</p><p><strong>Adresse :</strong> {siteAddress || "Non renseignée"}</p><p><strong>Équipement :</strong> {equipmentName || "Non précisé"}</p><p><strong>Technicien :</strong> {technicianName || "Non affecté"}</p><p><strong>Type :</strong> {intervention.intervention_type}</p></div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
@@ -223,7 +224,7 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
         </div>
       </div>
       {!report && !isAssignedTechnician && <p className="text-sm text-muted-foreground">Aucun rapport n’a encore été créé par le technicien affecté.</p>}
-      {report && <p className="text-xs text-muted-foreground">Créé le {new Date(report.created_at).toLocaleString("fr-FR")}{report.submitted_at ? " · Soumis le " + new Date(report.submitted_at).toLocaleString("fr-FR") : ""}{report.reviewed_at ? " · Validé le " + new Date(report.reviewed_at).toLocaleString("fr-FR") : ""}</p>}
+      {report && <p className="text-xs text-muted-foreground">Créé le {new Date(report.created_at).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}{report.submitted_at ? " · Soumis le " + new Date(report.submitted_at).toLocaleString("fr-FR", { timeZone: "Europe/Paris" }) : ""}{report.reviewed_at ? " · Validé le " + new Date(report.reviewed_at).toLocaleString("fr-FR", { timeZone: "Europe/Paris" }) : ""}</p>}
       {(canEditDraft || report) && <div className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {input("Date de visite", "visit_date", "date")}
