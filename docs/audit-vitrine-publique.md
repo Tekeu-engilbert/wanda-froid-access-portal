@@ -1,0 +1,124 @@
+# Audit de la vitrine publique WANDA FROID
+
+Date : 7 décembre 2026  
+Périmètre : navigation visible sur la capture fournie et implémentation des pages publiques dans `src/components/public-site.tsx`, `src/components/public-contact-page.tsx`, les routes publiques, les métadonnées et `docs/public-site-qa.md`.
+
+## 1. Synthèse
+
+La vitrine dispose déjà d'une structure cohérente : huit rubriques publiques, un parcours distinct professionnels / particuliers, des appels à l'action vers le contact, un pied de page, des pages légales, un formulaire préparé mais désactivé et une navigation mobile dédiée.
+
+**Conclusion : vitrine bien structurée, mais pas encore prête pour une ouverture commerciale publique.** Les principaux blocages sont les coordonnées et mentions légales non finalisées, le formulaire qui n'envoie pas encore de demandes, l'absence de preuves de réalisations réelles et les contrôles de recette qui restent à exécuter sur un site déployé.
+
+Cet audit est une revue du code et de la capture, pas une recette navigateur en production. Les comportements responsive, les performances réelles et les scores Lighthouse ne sont donc pas déclarés comme testés.
+
+## 2. Audit de la barre de navigation
+
+### Éléments conformes
+- Les huit liens visibles sur la capture correspondent aux routes publiques présentes : Accueil, Professionnels, Particuliers, Services, Réalisations, Conseils, À propos et Contact.
+- Le composant prévoit un logo cliquable vers l'accueil.
+- Le bandeau supérieur donne accès à l'espace client.
+- Un bouton « Devis / dépannage » est prévu sur ordinateur et dans le menu mobile.
+- Le menu mobile dispose d'un bouton avec libellé accessible, `aria-expanded`, `aria-controls`, fermeture après sélection et fermeture avec Échap.
+- Le lien d'évitement « Aller au contenu principal » est présent.
+- L'en-tête reste visible pendant le défilement.
+
+### Défauts et risques relevés
+| Priorité | Constat | Conséquence |
+|---|---|---|
+| P1 | Les liens de navigation desktop ont un état de survol, mais pas de style de focus clavier explicite ni de distinction visuelle claire de la page active dans les classes du composant. | Repérage moins facile au clavier et dans le parcours de navigation. |
+| P1 | Le menu desktop est affiché dès le breakpoint `lg` (1024 px) avec huit liens, des espacements importants, le logo et un bouton d'action. | Risque de compression ou de débordement entre 1024 et les largeurs intermédiaires ; à mesurer sur navigateur. |
+| P2 | Les huit rubriques ont toutes le même poids visuel. Le bouton de conversion est séparé du groupe de navigation. | L'action principale « Devis / dépannage » peut être moins immédiatement repérable que les liens informatifs. |
+| P2 | La capture fournie montre uniquement la rangée de liens et ne permet pas de vérifier le logo, le bandeau supérieur, le bouton d'action, ni le comportement mobile. | Validation visuelle incomplète à partir de la capture seule. |
+
+### Améliorations prévues
+1. Ajouter un état actif visible au lien correspondant à la page courante et un état `:focus-visible` homogène.
+2. Tester les largeurs 1024, 1100, 1280, 1440 px ; ajuster le breakpoint, les espacements ou le menu compact si nécessaire.
+3. Renforcer la hiérarchie : conserver les rubriques, mais faire ressortir « Devis / dépannage » comme action principale.
+4. Vérifier le menu mobile sur 360, 390 et 430 px, y compris clavier, lecteur d'écran et fermeture après navigation.
+5. Vérifier que le logo conserve une taille et une lisibilité suffisantes dans l'en-tête et le pied de page.
+
+## 3. Audit des huit pages publiques
+
+| Page | État constaté dans le code | Défaut / amélioration prévue |
+|---|---|---|
+| Accueil | Hero, deux publics, services, visuels, méthode et appel au contact. | Ajouter des preuves concrètes : zone couverte, délais réalistes, engagements vérifiés, coordonnées et réalisations. Éviter les promesses non confirmées. |
+| Professionnels | Parcours ciblant restaurants, boulangeries, hôtels, commerces et entreprises. | Ajouter des cas d'usage détaillés, les équipements réellement pris en charge, les contrats de maintenance disponibles et la zone d'intervention. |
+| Particuliers | Parcours climatisation résidentielle et froid domestique. | Préciser les types d'appareils pris en charge, les limites d'intervention et le secteur couvert. |
+| Services | Froid commercial, chambres froides, climatisation, installation, maintenance et dépannage. | Clarifier les prestations réellement proposées, les exclusions, le processus de devis et les conditions de déplacement. |
+| Réalisations | Galerie explicitement présentée comme illustrations métier provisoires. | Remplacer progressivement les illustrations par des chantiers authentiques, légendés et publiés avec autorisation. Ne jamais présenter une image générique comme une réalisation de l'entreprise. |
+| Conseils | Quatre conseils statiques sur climatisation, froid commercial, chambre froide et dépannage. | Construire une bibliothèque d'articles datés, relus techniquement, catégorisés et reliés aux prestations. |
+| À propos | Présentation de la démarche et des principes de travail. | Ajouter l'histoire, l'équipe, les compétences, les certifications et les assurances uniquement après vérification documentaire. |
+| Contact | Formulaire détaillé adapté aux professionnels et particuliers. | Le formulaire est désactivé par configuration ; il ne peut pas encore recevoir de demandes. Activation uniquement après validation technique, juridique et opérationnelle. |
+
+## 4. Blocages avant ouverture publique
+
+### P0 — À résoudre avant publication commerciale
+- Les coordonnées du pied de page sont encore des textes provisoires : téléphone, e-mail et adresse à confirmer.
+- Les mentions légales contiennent des champs entre crochets : forme juridique, adresse du siège, immatriculation, directeur de publication, coordonnées et hébergeur.
+- La politique de confidentialité indique que le responsable de traitement, les durées de conservation, les destinataires et le canal d'exercice des droits restent à confirmer.
+- Le formulaire public est volontairement désactivé par `VITE_PUBLIC_INTAKE_ENABLED`. Il faut garder cette protection jusqu'à la validation du backend, des origines autorisées, des secrets, de la conservation et des tests.
+- Les informations d'entreprise doivent être consolidées avant de remplacer les champs provisoires. Les informations déjà communiquées par le dirigeant ne remplacent pas les autres mentions obligatoires manquantes.
+
+### P1 — À traiter pour une vitrine commerciale crédible
+- Constituer une galerie de réalisations authentiques avec autorisations.
+- Confirmer la zone géographique et les modalités de déplacement.
+- Ajouter des coordonnées cliquables lorsque validées : téléphone, e-mail et éventuellement WhatsApp professionnel.
+- Ajouter des preuves vérifiables : équipe, qualifications, assurances, références ou témoignages autorisés.
+- Clarifier les délais de réponse et la gestion des urgences sans promettre une disponibilité non garantie.
+
+## 5. Référencement, médias et performance
+
+### Points déjà présents
+- Les routes publiques disposent de titres et descriptions dédiés.
+- Les balises Open Graph de base sont présentes.
+- La langue du document est déclarée en français.
+- Les images principales utilisent des attributs de chargement adaptés à plusieurs endroits.
+- Le fichier robots.txt exclut les routes `/app` et `/connexion` de l'exploration.
+
+### Améliorations à prévoir
+1. Définir le domaine canonique final puis ajouter les URL canoniques et un sitemap.xml.
+2. Ajouter une image Open Graph dédiée et vérifier les aperçus de partage.
+3. Ajouter les données structurées adaptées à l'entreprise et aux services, uniquement avec des coordonnées et zones vérifiées.
+4. Optimiser les images : formats modernes, dimensions adaptées, compression et textes alternatifs utiles.
+5. Vérifier les images distantes Unsplash : pertinence réelle avec le froid/climatisation, droits/licences et disponibilité. Les remplacer par des photos de l'entreprise dès que possible.
+6. Mesurer Lighthouse sur Accueil, Services et Contact, sur mobile et ordinateur ; corriger les problèmes observés plutôt que viser un score isolé.
+
+## 6. Formulaire de contact : contrôle fonctionnel
+
+### Déjà prévu
+- Choix professionnel / particulier.
+- Nom, téléphone, ville, type de demande et description.
+- Informations conditionnelles selon le type de demande.
+- Niveau d'urgence, consentement et lien vers la politique de confidentialité.
+- Limites de longueur et validation HTML côté navigateur.
+- Message explicite indiquant que le formulaire est en préparation lorsqu'il est désactivé.
+
+### À compléter avant activation
+- Recette complète de l'envoi vers la fonction sécurisée et contrôle des erreurs réseau.
+- Vérification du refus des demandes invalides, de l'origine non autorisée et du contrôle de débit.
+- Vérification de la réception par les seuls profils habilités.
+- Politique de conservation, suppression/anonymisation et procédure de réponse aux demandes relatives aux données.
+- Test réel sur téléphone et ordinateur avec données fictives.
+
+## 7. Plan d'amélioration priorisé
+
+| Phase | Travaux | Critère de validation |
+|---|---|---|
+| 1 — Navigation et ergonomie | État actif, focus clavier, adaptation des breakpoints, contrôle du menu mobile. | Aucun chevauchement ni débordement sur les résolutions de recette ; navigation clavier claire. |
+| 2 — Identité et crédibilité | Coordonnées validées, zone d'intervention, présentation de l'entreprise, preuves et photos autorisées. | Aucune donnée provisoire ou affirmation non vérifiée sur les pages publiques. |
+| 3 — Contact opérationnel | Finaliser confidentialité, activer le service sécurisé, tester réception et traitement. | Une demande de test arrive dans la boîte interne autorisée, sans création automatique de documents ERP. |
+| 4 — Contenu métier | Enrichir les pages de services, les réalisations et les conseils. | Contenu exact, utile, illustré et validé par l'entreprise. |
+| 5 — SEO et performance | Domaine canonique, sitemap, Open Graph, données structurées, optimisation médias. | Contrôles SEO et Lighthouse documentés sur les pages principales. |
+| 6 — Recette finale | Tests multi-navigateurs, mobiles, accessibilité, erreurs console, liens et formulaires. | Toutes les anomalies bloquantes corrigées et recette signée avant ouverture. |
+
+## 8. État de validation
+
+- Revue du code des pages publiques : effectuée.
+- Revue du composant de navigation : effectuée.
+- Revue du formulaire et des pages légales : effectuée.
+- Tests réels sur navigateur et téléphone : non effectués dans cet audit.
+- Mesures Lighthouse : non effectuées.
+- Validation juridique finale : en attente des informations officielles de l'entreprise.
+- Formulaire public : désactivé volontairement.
+
+**Décision :** poursuivre les améliorations de navigation et de présentation, mais ne pas annoncer la vitrine comme prête à recevoir le public tant que les blocages P0 et la recette finale ne sont pas levés.
