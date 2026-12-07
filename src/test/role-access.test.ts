@@ -26,6 +26,8 @@ describe("role-based application access", () => {
     expect(canAccessAppPage("devis", ["technicien"])).toBe(false);
     expect(canAccessAppPage("mes-factures", ["client"])).toBe(true);
     expect(canAccessAppPage("clients", ["client"])).toBe(false);
+    expect(canAccessAppPage("utilisateurs", ["admin"])).toBe(true);
+    expect(canAccessAppPage("utilisateurs", ["secretaire"])).toBe(false);
   });
 
   it("supports multiple assigned roles without inventing privileges", () => {
@@ -47,7 +49,8 @@ describe("role-based application access", () => {
     expect(isRealWorkflowEnabled("/app/documents/devis")).toBe(true);
     expect(isRealWorkflowEnabled("/app/documents/devis/123")).toBe(true);
     expect(isRealWorkflowEnabled("/app/documents/facture")).toBe(true);
-    expect(isRealWorkflowEnabled("/app/tableau-de-bord")).toBe(false);
+    expect(isRealWorkflowEnabled("/app/tableau-de-bord")).toBe(true);
+    expect(isRealWorkflowEnabled("/app/utilisateurs")).toBe(true);
   });
 
   it("sends each role to its own first permitted workspace", () => {
