@@ -192,3 +192,23 @@ Correctif enregistré :
 - [ ] Vérifier l'affichage responsive et tous les liens.
 
 Fichier modifié : `src/components/public-site.tsx`.
+
+## 13. Page Conseils — catégorisation et passage à l'intervention
+
+Constats :
+- La page présentait quatre conseils sous forme de cartes statiques, sans filtre par sujet.
+- Les conseils ne proposaient pas de lien direct depuis chaque carte vers la demande d'intervention.
+
+Correctifs enregistrés :
+- [x] Classement des quatre conseils dans les catégories Climatisation, Froid commercial, Chambre froide et Dépannage.
+- [x] Ajout d'un filtre interactif « Tous » / catégorie, avec état sélectionné accessible via `aria-pressed` et annonce du nombre de conseils affichés.
+- [x] Refonte des cartes : catégorie visible, numérotation, hiérarchie typographique et encadré « À retenir ».
+- [x] Ajout d'un lien « Demander une intervention » sur chaque conseil, vers la page Contact, avec focus clavier visible.
+- [x] Conservation du bloc de sécurité et du rappel indiquant que les conseils ne remplacent pas la notice ni un diagnostic professionnel.
+
+À vérifier :
+- [ ] Tester le filtrage et les quatre liens sur ordinateur et mobile.
+- [ ] Faire relire techniquement les conseils avant publication commerciale.
+- [ ] Vérifier le parcours complet du formulaire Contact avant son activation publique ; celui-ci reste désactivé tant que les prérequis ne sont pas validés.
+
+Fichier modifié : `src/components/public-site.tsx`.
