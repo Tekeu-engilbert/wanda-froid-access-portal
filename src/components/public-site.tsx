@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { ArrowRight, Snowflake, Wrench, Settings, Wind, ShieldCheck, Clock3, Building2, House, CheckCircle2, Phone, Mail, MapPin, Menu, X, ChevronRight, ThermometerSnowflake, ClipboardList } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { PublicContactPage } from "@/components/public-contact-page";
@@ -22,6 +22,7 @@ function ButtonLink({ to, children, secondary=false }: { to: string; children: R
 
 export function PublicLayout({ children }: { children: ReactNode }) {
   const [open,setOpen] = useState(false);
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
   const nav = [{to:"/",label:"Accueil"},{to:"/professionnels",label:"Professionnels"},{to:"/particuliers",label:"Particuliers"},{to:"/services",label:"Services"},{to:"/realisations",label:"Réalisations"},{to:"/conseils",label:"Conseils"},{to:"/a-propos",label:"À propos"},{to:"/contact",label:"Contact"}];
   return <div className="min-h-screen bg-white text-[#172B40]">
     <a href="#contenu-principal" className="sr-only z-[60] rounded-md bg-white px-4 py-3 text-sm font-bold text-[#0B1F36] focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#159FCB]">Aller au contenu principal</a>
@@ -29,11 +30,11 @@ export function PublicLayout({ children }: { children: ReactNode }) {
     <header onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }} className="sticky top-0 z-40 border-b border-slate-100 bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
         <Link to="/" className="flex items-center gap-3"><img src="/logo-wanda-froid.svg" alt="WANDA FROID" className="h-11 w-auto"/><span className="hidden border-l border-slate-200 pl-3 text-[10px] font-semibold uppercase tracking-[.2em] text-slate-500 sm:block">Froid & climatisation</span></Link>
-        <nav aria-label="Navigation principale" className="hidden items-center gap-7 lg:flex">{nav.map(n=><Link key={n.to} to={n.to as never} className="text-sm font-medium text-slate-600 transition hover:text-[#159FCB]">{n.label}</Link>)}</nav>
-        <div className="hidden lg:block"><ButtonLink to="/contact">Devis / dépannage</ButtonLink></div>
-        <button type="button" onClick={()=>setOpen(!open)} aria-label={open?"Fermer le menu":"Ouvrir le menu"} aria-expanded={open} aria-controls="public-mobile-navigation" className="rounded-lg border border-slate-200 p-2 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB] lg:hidden">{open?<X/>:<Menu/>}</button>
+        <nav aria-label="Navigation principale" className="hidden items-center gap-4 xl:flex">{nav.map(n=>{const active=pathname===n.to||(n.to!=="/"&&pathname.startsWith(`${n.to}/`));return <Link key={n.to} to={n.to as never} aria-current={active?"page":undefined} className={`rounded-md px-1 py-2 text-sm font-medium transition hover:text-[#159FCB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB] focus-visible:ring-offset-4 ${active?"text-[#087FA8] underline decoration-2 underline-offset-8":"text-slate-600"}`}>{n.label}</Link>;})}</nav>
+        <div className="hidden xl:block"><ButtonLink to="/contact">Devis / dépannage</ButtonLink></div>
+        <button type="button" onClick={()=>setOpen(!open)} aria-label={open?"Fermer le menu":"Ouvrir le menu"} aria-expanded={open} aria-controls="public-mobile-navigation" className="rounded-lg border border-slate-200 p-2 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB] xl:hidden">{open?<X/>:<Menu/>}</button>
       </div>
-      {open&&<nav id="public-mobile-navigation" aria-label="Navigation principale mobile" className="grid gap-1 border-t border-slate-100 bg-white px-5 py-4 lg:hidden">{nav.map(n=><Link onClick={()=>setOpen(false)} key={n.to} to={n.to as never} className="rounded-lg px-3 py-3 text-sm font-medium hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB]">{n.label}</Link>)}<Link onClick={()=>setOpen(false)} to="/contact" className="mt-2 rounded-full bg-[#159FCB] px-4 py-3 text-center text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B1F36]">Devis / dépannage</Link><Link onClick={()=>setOpen(false)} to="/connexion" className="rounded-lg bg-[#0B1F36] px-3 py-3 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB]">Espace client</Link></nav>}
+      {open&&<nav id="public-mobile-navigation" aria-label="Navigation principale mobile" className="grid gap-1 border-t border-slate-100 bg-white px-5 py-4 xl:hidden">{nav.map(n=>{const active=pathname===n.to||(n.to!=="/"&&pathname.startsWith(`${n.to}/`));return <Link onClick={()=>setOpen(false)} key={n.to} to={n.to as never} aria-current={active?"page":undefined} className={`rounded-lg px-3 py-3 text-sm font-medium transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB] ${active?"bg-cyan-50 text-[#087FA8]":"text-slate-700"}`}>{n.label}</Link>;})}<Link onClick={()=>setOpen(false)} to="/contact" className="mt-2 rounded-full bg-[#159FCB] px-4 py-3 text-center text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B1F36]">Devis / dépannage</Link><Link onClick={()=>setOpen(false)} to="/connexion" className="rounded-lg bg-[#0B1F36] px-3 py-3 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB]">Espace client</Link></nav>}
     </header>
     <main id="contenu-principal" tabIndex={-1}>{children}</main>
     <footer className="bg-[#091A2B] text-white">
