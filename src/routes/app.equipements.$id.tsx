@@ -1,4 +1,6 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useRole } from "@/lib/role-context";
+import { RealEquipmentDetail } from "@/components/real-equipment-detail";
 import { ArrowLeft, QrCode } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +23,12 @@ function Field({ label, value }: { label: string; value: string }) {
 }
 
 function EquipmentPage() {
+  const { id } = Route.useLoaderData();
+  const { isDemo } = useRole();
+  return isDemo ? <DemoEquipmentPage /> : <RealEquipmentDetail id={id} />;
+}
+
+function DemoEquipmentPage() {
   const { id } = Route.useLoaderData();
   const [items] = useDemoCollection<Equipment>("wanda-froid:equipments", equipments);
   const [interventionItems] = useDemoCollection<Intervention>("wanda-froid:interventions", seedInterventions);
