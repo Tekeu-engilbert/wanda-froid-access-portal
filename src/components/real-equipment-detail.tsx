@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Plus, Pencil } from "lucide-react";
+import { ArrowLeft, Plus, Pencil, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 export function RealEquipmentDetail({ id }: { id: string }) {
   const qc = useQueryClient();
   const [showFluidForm, setShowFluidForm] = useState(false);
+  const [editingFluidId, setEditingFluidId] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [editForm, setEditForm] = useState({ category: "", designation: "", brand: "", model: "", serial_number: "", capacity_kw: "", installation_date: "", status: "en_service", notes: "" });
   const [fluid, setFluid] = useState({ refrigerant_code: "", charge_kg: "", gwp: "", installed_at: "" });
@@ -35,6 +36,22 @@ export function RealEquipmentDetail({ id }: { id: string }) {
     onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["business", "equipments", id] }); await qc.invalidateQueries({ queryKey: ["business", "equipments"] }); await qc.invalidateQueries({ queryKey: ["business", "equipments", "client", equipment?.client_id] }); setEditing(false); toast.success("Équipement mis à jour."); },
     onError: (error) => toast.error(error instanceof Error ? error.message : "Impossible de modifier l'équipement."),
   });
+  const updateFluid = useMutation({
+    mutationFn: async (fluidId: string) => {
+      const { error } = await supabase.from("equipment_fluids").update({
+        refrigerant_code: fluid.refrigerant_code.trim().toUpperCase(), charge_kg: Number(fluid.charge_kg),
+        gwp: Number(fluid.gwp), installed_at: fluid.installed_at || null,
+      }).eq("id", fluidId).eq("equipment_id", id);
+      if (error) throw error;
+    },
+    onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["business", "equipment-fluids", id] }); setEditingFluidId(null); setFluid({ refrigerant_code: "", charge_kg: "", gwp: "", installed_at: "" }); toast.success("Charge de fluide corrigée."); },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Impossible de corriger la charge."),
+  });
+  const beginFluidEdit = (item: NonNullable<typeof fluidsQuery.data>[number]) => {
+    setFluid({ refrigerant_code: item.refrigerant_code, charge_kg: String(item.charge_kg), gwp: String(item.gwp), installed_at: item.installed_at ?? "" });
+    setEditingFluidId(item.id);
+    setShowFluidForm(false);
+  };
   const addFluid = useMutation({
     mutationFn: async () => { const { error } = await supabase.from("equipment_fluids").insert({ equipment_id: id, refrigerant_code: fluid.refrigerant_code.trim().toUpperCase(), charge_kg: Number(fluid.charge_kg), gwp: Number(fluid.gwp), installed_at: fluid.installed_at || null }); if (error) throw error; },
     onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["business", "equipment-fluids", id] }); setFluid({ refrigerant_code: "", charge_kg: "", gwp: "", installed_at: "" }); setShowFluidForm(false); toast.success("Charge de fluide enregistrée. L'équivalent CO₂ est calculé par la base."); },
@@ -68,15 +85,15 @@ export function RealEquipmentDetail({ id }: { id: string }) {
       <div><p className="text-sm text-muted-foreground">Catégorie</p><p className="font-medium">{equipment.category}</p></div><div><p className="text-sm text-muted-foreground">Marque</p><p className="font-medium">{equipment.brand || "—"}</p></div><div><p className="text-sm text-muted-foreground">Modèle</p><p className="font-medium">{equipment.model || "—"}</p></div><div><p className="text-sm text-muted-foreground">N° de série</p><p className="font-medium">{equipment.serial_number || "—"}</p></div><div><p className="text-sm text-muted-foreground">Puissance</p><p className="font-medium">{equipment.capacity_kw === null ? "—" : `${equipment.capacity_kw} kW`}</p></div><div><p className="text-sm text-muted-foreground">Mise en service</p><p className="font-medium">{equipment.installation_date || "—"}</p></div>
     </CardContent></Card>
     <Card><CardHeader className="flex flex-row items-center justify-between space-y-0"><CardTitle>Fluides frigorigènes</CardTitle><Button size="sm" onClick={() => setShowFluidForm((v) => !v)}><Plus className="mr-1 h-4 w-4" />Ajouter une charge</Button></CardHeader><CardContent className="space-y-3">
-      {showFluidForm && <form className="grid gap-3 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); const charge = Number(fluid.charge_kg), gwp = Number(fluid.gwp); if (!fluid.refrigerant_code.trim() || !Number.isFinite(charge) || charge < 0 || !Number.isFinite(gwp) || gwp < 0) { toast.error("Renseignez le fluide, une charge et un PRG valides."); return; } addFluid.mutate(); }}>
+      {(showFluidForm || editingFluidId) && <form className="grid gap-3 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); const charge = Number(fluid.charge_kg), gwp = Number(fluid.gwp); if (!fluid.refrigerant_code.trim() || !Number.isFinite(charge) || charge < 0 || !Number.isFinite(gwp) || gwp < 0) { toast.error("Renseignez le fluide, une charge et un PRG valides."); return; } if (editingFluidId) updateFluid.mutate(editingFluidId); else addFluid.mutate(); }}>
         <div className="space-y-1"><Label>Fluide frigorigène *</Label><Input required value={fluid.refrigerant_code} onChange={(e) => setFluid({ ...fluid, refrigerant_code: e.target.value })} placeholder="Ex. R-32" /></div>
         <div className="space-y-1"><Label>Charge (kg) *</Label><Input required type="number" min="0" step="0.001" value={fluid.charge_kg} onChange={(e) => setFluid({ ...fluid, charge_kg: e.target.value })} /></div>
         <div className="space-y-1"><Label>PRG / GWP *</Label><Input required type="number" min="0" step="0.01" value={fluid.gwp} onChange={(e) => setFluid({ ...fluid, gwp: e.target.value })} /></div>
         <div className="space-y-1"><Label>Date de mise en charge</Label><Input type="date" value={fluid.installed_at} onChange={(e) => setFluid({ ...fluid, installed_at: e.target.value })} /></div>
-        <div className="flex gap-2 sm:col-span-2"><Button type="submit" disabled={addFluid.isPending}>{addFluid.isPending ? "Enregistrement…" : "Enregistrer la charge"}</Button><Button type="button" variant="outline" onClick={() => setShowFluidForm(false)} disabled={addFluid.isPending}>Annuler</Button></div>
+        <div className="flex gap-2 sm:col-span-2"><Button type="submit" disabled={addFluid.isPending || updateFluid.isPending}>{addFluid.isPending || updateFluid.isPending ? "Enregistrement…" : editingFluidId ? "Enregistrer la correction" : "Enregistrer la charge"}</Button><Button type="button" variant="outline" onClick={() => { setShowFluidForm(false); setEditingFluidId(null); }} disabled={addFluid.isPending || updateFluid.isPending}>Annuler</Button></div>
         <p className="text-xs text-muted-foreground sm:col-span-2">Le PRG doit être vérifié selon le fluide et le référentiel réglementaire applicable. La base calcule les tonnes équivalent CO₂ à partir des valeurs saisies.</p>
       </form>}
-      {fluidsQuery.isPending ? <p className="text-sm text-muted-foreground">Chargement des fluides…</p> : fluidsQuery.isError ? <Button variant="outline" onClick={() => void fluidsQuery.refetch()}>Réessayer</Button> : fluidsQuery.data?.length ? fluidsQuery.data.map((item) => <div key={item.id} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-4"><div><p className="text-xs text-muted-foreground">Fluide</p><p className="font-medium">{item.refrigerant_code}</p></div><div><p className="text-xs text-muted-foreground">Charge</p><p className="font-medium">{item.charge_kg} kg</p></div><div><p className="text-xs text-muted-foreground">PRG / GWP</p><p className="font-medium">{item.gwp}</p></div><div><p className="text-xs text-muted-foreground">Éq. CO₂</p><p className="font-medium">{Number(item.co2e_tonnes).toLocaleString("fr-FR")} t</p></div></div>) : <p className="text-sm text-muted-foreground">Aucune charge de fluide enregistrée.</p>}
+      {fluidsQuery.isPending ? <p className="text-sm text-muted-foreground">Chargement des fluides…</p> : fluidsQuery.isError ? <Button variant="outline" onClick={() => void fluidsQuery.refetch()}>Réessayer</Button> : fluidsQuery.data?.length ? fluidsQuery.data.map((item) => <div key={item.id} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-4"><div><p className="text-xs text-muted-foreground">Fluide</p><p className="font-medium">{item.refrigerant_code}</p></div><div><p className="text-xs text-muted-foreground">Charge</p><p className="font-medium">{item.charge_kg} kg</p></div><div><p className="text-xs text-muted-foreground">PRG / GWP</p><p className="font-medium">{item.gwp}</p></div><div><p className="text-xs text-muted-foreground">Éq. CO₂</p><p className="font-medium">{Number(item.co2e_tonnes).toLocaleString("fr-FR")} t</p></div><div className="flex justify-end sm:col-span-4"><Button size="sm" variant="outline" onClick={() => beginFluidEdit(item)} disabled={!!editingFluidId}><Pencil className="mr-1 h-3.5 w-3.5" />Corriger cette charge</Button></div></div>) : <p className="text-sm text-muted-foreground">Aucune charge de fluide enregistrée.</p>}
     </CardContent></Card>
   </div>;
 }
