@@ -47,3 +47,12 @@ Ne jamais préfixer ces secrets par `VITE_` et ne jamais les placer dans le dép
 ## Parcours ERP à réaliser ensuite
 
 Le secrétariat devra disposer d'une vue protégée pour qualifier les demandes, contacter le prospect puis convertir manuellement une demande en client, devis ou intervention. Les politiques RLS de cette future interface devront limiter l'accès aux rôles autorisés et être testées sur des comptes distincts.
+
+## Activation du formulaire sur le site public
+
+Le formulaire complet est intégré à la page Contact et couvre les demandes de devis, dépannage, installation, maintenance et autres demandes, pour les professionnels comme pour les particuliers. Il collecte le nom, le téléphone, l'e-mail facultatif, la ville, l'entreprise (si professionnel), l'équipement, le niveau d'urgence, le message et le consentement.
+
+- Par défaut, l'envoi reste désactivé côté interface : le formulaire est visible mais ne prétend pas transmettre les demandes.
+- Après déploiement de la migration et de la fonction Edge, configuration des secrets, tests CORS / limitation / insertion et validation de la politique de confidentialité, définir `VITE_PUBLIC_INTAKE_ENABLED=true` dans l'environnement de build du site puis reconstruire et redéployer le frontend.
+- Tant que cette variable n'est pas explicitement activée, le bouton d'envoi reste désactivé.
+- Les pièces jointes ne sont pas encore acceptées par l'endpoint ; ne pas afficher de champ d'upload avant d'avoir défini un stockage privé, ses règles d'accès, ses limites et sa durée de conservation.
