@@ -158,7 +158,7 @@ export function RealInterventionsList() {
       setForm({ client_id: "", site_id: "", equipment_id: "", title: "", description: "", intervention_type: "depannage", urgency: "normale", planned_date: today(), start_time: "08:00", end_time: "09:00", assigned_technician_id: "", internal_notes: "" });
       toast.success("Intervention enregistrée dans la base partagée.");
     },
-    onError: (error) => toast.error(error instanceof Error ? error.message : "Impossible d'enregistrer l'intervention."),
+    onError: (error) => { const e = error as { code?: string; message?: string }; toast.error(e.code === "23P01" || e.message?.includes("déjà une intervention") ? "Conflit de planning : ce technicien ou cet équipement est déjà réservé sur ce créneau. Choisissez un autre horaire ou un autre technicien." : e.message || "Impossible d'enregistrer l'intervention."); },
   });
 
   const rows = useMemo(() => (interventionsQuery.data ?? []).filter((i) =>
