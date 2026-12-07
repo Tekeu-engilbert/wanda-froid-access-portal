@@ -1,10 +1,16 @@
-// Informations de facturation Wanda Froid.
-// Les champs légaux et fiscaux restent volontairement vides tant qu'ils ne sont pas confirmés.
+// Informations d'entreprise communiquées par le dirigeant de WANDA FROID.
+// Les coordonnées du siège, la forme juridique, le capital et le régime TVA
+// restent à compléter/valider avant toute émission fiscale.
 export const company = {
-  name: "Wanda Froid",
+  name: "WANDA FROID",
   currency: "EUR" as const,
   currencyLabel: "EUR (€)",
-  taxRegime: "à configurer" as const,
+  country: "France",
+  activityCode: "43.22B",
+  siren: "130953920",
+  siret: "13095392000019",
+  vatNumber: "FR35130953920",
+  taxRegime: "à confirmer" as const,
   taxConfigured: false,
   address: "",
   city: "",
@@ -12,7 +18,7 @@ export const company = {
   email: "",
   legal: "",
   registrationNumber: "",
-  taxNumber: "",
+  taxNumber: "FR35130953920",
   bank: "",
   iban: "",
   bic: "",
