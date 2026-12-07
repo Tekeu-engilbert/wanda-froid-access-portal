@@ -1,4 +1,6 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useRole } from "@/lib/role-context";
+import { RealClientDetail } from "@/components/real-client-detail";
 import { ArrowLeft, Mail, MapPin, Phone, MessageCircle } from "lucide-react";
 import type { ReactNode } from "react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -40,6 +42,12 @@ function Row({ main, sub, right }: { main: string; sub: string; right?: ReactNod
 }
 
 function ClientPage() {
+  const { id } = Route.useLoaderData();
+  const { isDemo } = useRole();
+  return isDemo ? <DemoClientPage /> : <RealClientDetail id={id} />;
+}
+
+function DemoClientPage() {
   const { id } = Route.useLoaderData();
   const [clientList] = useDemoCollection<Client>("wanda-froid:clients", clients);
   const [equipmentList] = useDemoCollection<Equipment>("wanda-froid:equipments", seedEquipments);
