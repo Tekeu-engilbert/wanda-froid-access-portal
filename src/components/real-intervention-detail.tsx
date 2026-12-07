@@ -133,7 +133,7 @@ export function RealInterventionDetail({ id }: { id: string }) {
       ]);
       toast.success("Affectation du technicien mise à jour.");
     },
-    onError: (error) => toast.error(error instanceof Error ? error.message : "Impossible de modifier l'affectation."),
+    onError: (error) => { const e = error as { code?: string; message?: string }; toast.error(e.code === "23P01" || e.message?.includes("déjà une intervention") ? "Conflit de planning : ce technicien ou cet équipement est déjà réservé sur ce créneau." : e.message || "Impossible de modifier l'affectation."); },
   });
 
   const updateStatus = useMutation({
@@ -180,7 +180,7 @@ export function RealInterventionDetail({ id }: { id: string }) {
       setEditing(false);
       toast.success("Intervention mise à jour.");
     },
-    onError: (error) => toast.error(error instanceof Error ? error.message : "Modification impossible."),
+    onError: (error) => { const e = error as { code?: string; message?: string }; toast.error(e.code === "23P01" || e.message?.includes("déjà une intervention") ? "Conflit de planning : le technicien ou l'équipement est déjà réservé sur ce créneau. Choisissez un autre horaire." : e.message || "Modification impossible."); },
   });
 
   const beginEdit = () => {
