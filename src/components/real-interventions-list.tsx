@@ -97,18 +97,19 @@ export function RealInterventionsList() {
     },
     enabled: showForm && canCreate && !isTechnicianOnly,
   });
+  const effectiveTechnicianId = isTechnicianOnly ? authQuery.data?.id ?? "" : form.assigned_technician_id;
   const selectedTechnicianHoursQuery = useQuery({
-    queryKey: ["business", "technician-working-hours", form.assigned_technician_id],
-    enabled: showForm && Boolean(form.assigned_technician_id),
+    queryKey: ["business", "technician-working-hours", effectiveTechnicianId],
+    enabled: showForm && Boolean(effectiveTechnicianId),
     queryFn: async () => {
       const { data, error } = await supabase.from("technician_working_hours").select("*")
-        .eq("technician_id", form.assigned_technician_id);
+        .eq("technician_id", effectiveTechnicianId);
       if (error) throw error;
       return data;
     },
   });
   const availabilityWarning = useMemo(() => {
-    if (!form.assigned_technician_id || !form.planned_date || !form.start_time || !form.end_time) return null;
+    if (!effectiveTechnicianId || !form.planned_date || !form.start_time || !form.end_time) return null;
     if (selectedTechnicianHoursQuery.isPending) return "Vérification des horaires habituels du technicien…";
     if (selectedTechnicianHoursQuery.isError) return "Les horaires habituels n'ont pas pu être vérifiés. Contrôlez manuellement la disponibilité.";
     const weekday = businessWeekday(form.planned_date);
@@ -124,7 +125,7 @@ export function RealInterventionsList() {
       return `Attention : le créneau chevauche la pause (${schedule.break_starts_at.slice(0, 5)}–${schedule.break_ends_at.slice(0, 5)}).`;
     }
     return null;
-  }, [form.assigned_technician_id, form.planned_date, form.start_time, form.end_time, selectedTechnicianHoursQuery.data, selectedTechnicianHoursQuery.isPending, selectedTechnicianHoursQuery.isError]);
+  }, [effectiveTechnicianId, form.planned_date, form.start_time, form.end_time, selectedTechnicianHoursQuery.data, selectedTechnicianHoursQuery.isPending, selectedTechnicianHoursQuery.isError]);
 
   const interventionsQuery = useQuery({
     queryKey: ["business", "interventions"],
@@ -210,11 +211,12 @@ export function RealInterventionsList() {
         <div className="space-y-1"><Label>Objet *</Label><Input required maxLength={180} value={form.title} onChange={(e) => updateForm({ title: e.target.value })} placeholder="Ex. : panne chambre froide" /></div>
         <div className="space-y-1"><Label>Type *</Label><Select value={form.intervention_type} onValueChange={(v) => updateForm({ intervention_type: v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{Object.entries(typeLabels).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select></div>
         <div className="space-y-1"><Label>Urgence *</Label><Select value={form.urgency} onValueChange={(v) => updateForm({ urgency: v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{Object.entries(urgencyLabels).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select></div>
-        <div className="space-y-1"><Label>Date prévue *</Label><Input type="date" required value={form.planned_date} onChange={(e) => updateForm({ planned_date: e.target.value })} /></div>
+        <div className="space-y-1"><Label>Date prévue *</Label><Input type="date" required value={form.planned_date} onChange={(e) => updateForm({ planned_date: e.target.value })} /><p className="text-xs text-muted-foreground">Heure locale de France métropolitaine (Europe/Paris).</p></div>
         <div className="grid grid-cols-2 gap-2"><div className="space-y-1"><Label>Début *</Label><Input type="time" required value={form.start_time} onChange={(e) => updateForm({ start_time: e.target.value })} /></div><div className="space-y-1"><Label>Fin *</Label><Input type="time" required value={form.end_time} onChange={(e) => updateForm({ end_time: e.target.value })} /></div></div>
         {!isTechnicianOnly && <div className="space-y-1"><Label>Technicien *</Label><Select value={form.assigned_technician_id} onValueChange={(v) => updateForm({ assigned_technician_id: v })}><SelectTrigger><SelectValue placeholder="Affecter un technicien" /></SelectTrigger><SelectContent>{(techniciansQuery.data ?? []).map((t) => <SelectItem key={t.id} value={t.id}>{technicianName(t)}</SelectItem>)}</SelectContent></Select>{techniciansQuery.isError && <p className="text-xs text-destructive">Impossible de charger les techniciens.</p>}</div>}
         <div className="space-y-1 sm:col-span-2"><Label>Description</Label><Input maxLength={2000} value={form.description} onChange={(e) => updateForm({ description: e.target.value })} placeholder="Précisions utiles pour l'intervention" /></div>
         <div className="space-y-1 sm:col-span-2"><Label>Notes internes</Label><Input maxLength={2000} value={form.internal_notes} onChange={(e) => updateForm({ internal_notes: e.target.value })} placeholder="Visible uniquement par le personnel habilité" /></div>
+        {availabilityWarning && <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 sm:col-span-2">{availabilityWarning} Fuseau horaire : Europe/Paris. Cet avertissement n’empêche pas l’enregistrement ; les conflits réels et les absences restent bloqués par la base de données.</p>}
         <div className="flex flex-wrap gap-2 sm:col-span-2"><Button type="submit" disabled={createIntervention.isPending || clientsQuery.isPending || sitesQuery.isPending || (!isTechnicianOnly && techniciansQuery.isPending) || selectedTechnicianHoursQuery.isPending}>{createIntervention.isPending ? "Enregistrement…" : "Créer l'intervention"}</Button><Button type="button" variant="outline" disabled={createIntervention.isPending} onClick={() => setShowForm(false)}>Annuler</Button></div>
       </form>
     </CardContent></Card>}
@@ -230,7 +232,7 @@ export function RealInterventionsList() {
         {rows.map((i) => <Link key={i.id} to="/app/interventions/$id" params={{ id: i.id }} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-4 transition-colors hover:bg-muted/60">
           <div className="min-w-0 space-y-1"><div className="flex flex-wrap items-center gap-2"><span className="font-medium text-navy">{i.reference} · {i.title}</span><span className="text-xs text-muted-foreground">{urgencyLabels[i.urgency]}</span></div>
             <p className="truncate text-sm text-muted-foreground">{labelsQuery.data?.clients.get(i.client_id) ?? "Client"} · {labelsQuery.data?.sites.get(i.site_id) ?? "Site"} · {i.equipment_id ? labelsQuery.data?.equipment.get(i.equipment_id) ?? "Équipement" : "Sans équipement"}</p>
-            <p className="text-xs text-muted-foreground">{new Date(i.planned_start).toLocaleString("fr-FR")} · {labelsQuery.data?.technicians.get(i.assigned_technician_id ?? "") ?? "Non affectée"} · {statusLabels[i.status] ?? i.status}</p>
+            <p className="text-xs text-muted-foreground">{new Date(i.planned_start).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })} · {labelsQuery.data?.technicians.get(i.assigned_technician_id ?? "") ?? "Non affectée"} · {statusLabels[i.status] ?? i.status}</p>
           </div><ChevronRight className="h-4 w-4 text-muted-foreground" />
         </Link>)}
       </Card></>}
