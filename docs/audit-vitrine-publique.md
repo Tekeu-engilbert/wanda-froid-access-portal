@@ -174,3 +174,21 @@ Correctif :
 - [ ] Tester le formulaire et son acheminement avant activation publique.
 
 Fichier modifié : `src/components/public-site.tsx`.
+## 12. Page Réalisations — amélioration
+
+Constats :
+- La page indique déjà clairement que les visuels de la galerie sont des illustrations métier et non des chantiers attribués à WANDA FROID.
+- Elle précise que les projets réels ne seront publiés qu'avec des informations vérifiées et les autorisations nécessaires.
+- La galerie ne proposait pas encore de lien direct vers le formulaire depuis chaque carte illustrative.
+
+Correctif enregistré :
+- [x] Ajout du lien « Demander une étude similaire » sur chaque carte illustrative, vers Contact.
+- [x] Focus clavier visible sur le nouveau lien.
+- [x] Conservation de l'avertissement indiquant que les images ne représentent pas des réalisations confirmées de WANDA FROID.
+
+À faire :
+- [ ] Remplacer les illustrations par des photos de projets réels uniquement après vérification et autorisation écrite.
+- [ ] Pour chaque réalisation, recueillir le type de site, le besoin, les équipements, le périmètre des travaux et les résultats constatés.
+- [ ] Vérifier l'affichage responsive et tous les liens.
+
+Fichier modifié : `src/components/public-site.tsx`.
