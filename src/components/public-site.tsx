@@ -27,8 +27,8 @@ export function PublicLayout({ children }: { children: ReactNode }) {
     <header className="sticky top-0 z-40 border-b border-slate-100 bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
         <Link to="/" className="flex items-center gap-3"><img src="/logo-wanda-froid.svg" alt="WANDA FROID" className="h-11 w-auto"/><span className="hidden border-l border-slate-200 pl-3 text-[10px] font-semibold uppercase tracking-[.2em] text-slate-500 sm:block">Froid & climatisation</span></Link>
-        <nav className="hidden items-center gap-7 lg:flex">{nav.map(n=><Link key={n.to} to={n.to as never} className="text-sm font-medium text-slate-600 transition hover:text-[#159FCB]">{n.label}</Link>)}</nav>
-        <div className="hidden lg:block"><ButtonLink to="/contact">Demander un devis</ButtonLink></div>
+        <nav aria-label="Navigation principale" className="hidden items-center gap-7 lg:flex">{nav.map(n=><Link key={n.to} to={n.to as never} className="text-sm font-medium text-slate-600 transition hover:text-[#159FCB]">{n.label}</Link>)}</nav>
+        <div className="hidden lg:block"><ButtonLink to="/contact">Devis / dépannage</ButtonLink></div>
         <button type="button" onClick={()=>setOpen(!open)} aria-label={open?"Fermer le menu":"Ouvrir le menu"} aria-expanded={open} aria-controls="public-mobile-navigation" className="rounded-lg border border-slate-200 p-2 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB] lg:hidden">{open?<X/>:<Menu/>}</button>
       </div>
       {open&&<nav id="public-mobile-navigation" aria-label="Navigation principale mobile" className="grid gap-1 border-t border-slate-100 bg-white px-5 py-4 lg:hidden">{nav.map(n=><Link onClick={()=>setOpen(false)} key={n.to} to={n.to as never} className="rounded-lg px-3 py-3 text-sm font-medium hover:bg-slate-50">{n.label}</Link>)}<Link onClick={()=>setOpen(false)} to="/connexion" className="rounded-lg bg-[#0B1F36] px-3 py-3 text-sm font-semibold text-white">Espace client</Link></nav>}
