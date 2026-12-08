@@ -8,7 +8,7 @@ export type RoleContextValue = {
   roles: Role[];
   /** Change uniquement le rôle d'affichage parmi les rôles autorisés. */
   setRole: (role: Role) => void;
-  /** Mode local de démonstration, sans identité ni privilège Supabase. */
+  /** Indicateur de compatibilité historique, toujours faux depuis la suppression du mode démonstration. */
   isDemo: boolean;
 };
 
