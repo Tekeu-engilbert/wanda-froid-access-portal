@@ -15,3 +15,7 @@ verify_jwt = true
 [functions.export-commercial-document]
 # Export PDF des devis et projets de factures, avec contrôle des rôles dans la fonction.
 verify_jwt = true
+
+[functions.send-notification-emails]
+# Envoi manuel réservé à l'administration et au secrétariat ; le code vérifie aussi le rôle actif.
+verify_jwt = true
