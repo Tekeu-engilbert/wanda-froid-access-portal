@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Users, Wrench, CalendarDays, ClipboardList, FileSignature, FileText,
   Receipt, TrendingUp, UserCog, Settings, Sun, UserCircle, Inbox, Send, Cpu, Activity,
-  Tag, MessageSquare, ClipboardCheck, Package, type LucideIcon,
+  Tag, MessageSquare, ClipboardCheck, Package, ShoppingCart, type LucideIcon,
 } from "lucide-react";
 
 export type Role = "admin" | "technicien" | "secretaire" | "employe" | "client";
@@ -29,6 +29,7 @@ export const pages: Record<string, PageDef> = {
   utilisateurs: { title: "Utilisateurs", icon: UserCog },
   checklists: { title: "Checklists techniques", icon: ClipboardCheck },
   pieces: { title: "Pièces détachées", icon: Package },
+  achats: { title: "Achats & fournisseurs", icon: ShoppingCart },
   parametres: { title: "Paramètres", icon: Settings },
   "ma-journee": { title: "Ma journée", icon: Sun },
   "mon-profil": { title: "Mon profil", icon: UserCircle },
@@ -46,9 +47,9 @@ export const pages: Record<string, PageDef> = {
 };
 
 export const menus: Record<Role, string[]> = {
-  admin: ["tableau-de-bord", "clients", "equipements", "planning", "interventions", "contrats", "devis", "factures", "demandes", "rentabilite", "utilisateurs", "checklists", "pieces", "catalogue-prestations", "parametres"],
+  admin: ["tableau-de-bord", "clients", "equipements", "planning", "interventions", "contrats", "devis", "factures", "demandes", "rentabilite", "utilisateurs", "checklists", "pieces", "achats", "catalogue-prestations", "parametres"],
   technicien: ["ma-journee", "interventions", "equipements", "mon-profil"],
-  secretaire: ["tableau-de-bord", "clients", "equipements", "planning", "contrats", "demandes", "devis", "factures", "envois", "checklists", "pieces", "catalogue-prestations"],
+  secretaire: ["tableau-de-bord", "clients", "equipements", "planning", "contrats", "demandes", "devis", "factures", "envois", "checklists", "pieces", "achats", "catalogue-prestations"],
   employe: ["clients", "equipements", "planning"],
   client: ["mon-tableau-de-bord", "mes-appareils", "suivi-travaux", "mes-devis", "mes-factures", "mes-contrats", "nos-offres", "mes-demandes", "mon-profil"],
 };
