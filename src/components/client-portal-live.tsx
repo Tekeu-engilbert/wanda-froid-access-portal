@@ -17,6 +17,7 @@ type PortalData = {
     billing_postal_code: string | null; billing_city: string | null; status: string;
   };
   sites: Array<{ id: string; name: string; address: string; postal_code: string | null; city: string; contact_name: string | null; contact_phone: string | null; status: string }>;
+  requests: Array<{ id: string; request_type: string; subject: string; message: string; urgency: string; status: string; created_at: string; updated_at: string }>;
   equipments: Array<{
     id: string; asset_code: string; category: string; designation: string; brand: string | null;
     model: string | null; serial_number: string | null; capacity_kw: number | null;
@@ -46,6 +47,12 @@ export function ClientPortalLivePage({ page }: { page: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [requestType, setRequestType] = useState("depannage");
+  const [requestUrgency, setRequestUrgency] = useState("normale");
+  const [requestSubject, setRequestSubject] = useState("");
+  const [requestMessage, setRequestMessage] = useState("");
+  const [sendingRequest, setSendingRequest] = useState(false);
+  const [requestFeedback, setRequestFeedback] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -65,7 +72,7 @@ export function ClientPortalLivePage({ page }: { page: string }) {
         if (!profile || !profile.actif) throw new Error("Votre profil est inactif. Contactez Wanda Froid.");
         if (!profile.client_id) throw new Error("Votre compte n’est pas encore rattaché à une fiche client. Contactez Wanda Froid pour finaliser son activation.");
 
-        const [clientResult, sitesResult, equipmentResult] = await Promise.all([
+        const [clientResult, sitesResult, equipmentResult, requestsResult] = await Promise.all([
           supabase.from("clients")
             .select("id,display_name,legal_name,contact_name,email,phone,billing_address,billing_postal_code,billing_city,status")
             .eq("id", profile.client_id).maybeSingle(),
@@ -78,14 +85,14 @@ export function ClientPortalLivePage({ page }: { page: string }) {
         ]);
         if (clientResult.error) throw clientResult.error;
         if (sitesResult.error) throw sitesResult.error;
-        if (equipmentResult.error) throw equipmentResult.error;
+        if (equipmentResult.error) throw equipmentResult.error;\n        if (requestsResult.error) throw requestsResult.error;
         if (!clientResult.data) throw new Error("La fiche client associée à votre compte est introuvable.");
 
         if (!cancelled) setData({
           profile,
           client: clientResult.data,
           sites: sitesResult.data ?? [],
-          equipments: equipmentResult.data ?? [],
+          equipments: equipmentResult.data ?? [],\n          requests: requestsResult.data ?? [],
         });
       } catch (cause) {
         if (!cancelled) setError(cause instanceof Error ? cause.message : "Impossible de charger votre espace client.");
@@ -96,6 +103,45 @@ export function ClientPortalLivePage({ page }: { page: string }) {
     void load();
     return () => { cancelled = true; };
   }, [refreshKey]);
+
+  async function submitClientRequest(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!data || sendingRequest) return;
+    if (requestSubject.trim().length < 3 || requestMessage.trim().length < 10) {
+      setRequestFeedback("Précisez un objet (3 caractères minimum) et votre besoin (10 caractères minimum).");
+      return;
+    }
+    setSendingRequest(true);
+    setRequestFeedback(null);
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData.user) throw new Error("Session expirée. Reconnectez-vous.");
+      const { error: insertError } = await supabase.from("client_service_requests").insert({
+        requester_id: authData.user.id,
+        client_id: data.client.id,
+        request_type: requestType,
+        subject: requestSubject.trim(),
+        message: requestMessage.trim(),
+        urgency: requestUrgency,
+      });
+      if (insertError) throw insertError;
+      setRequestSubject("");
+      setRequestMessage("");
+      setRequestType("depannage");
+      setRequestUrgency("normale");
+      setRequestFeedback("Votre demande a bien été enregistrée.");
+      setRefreshKey((value) => value + 1);
+    } catch (cause) {
+      setRequestFeedback(cause instanceof Error ? cause.message : "Impossible d’enregistrer la demande. Réessayez.");
+    } finally {
+      setSendingRequest(false);
+    }
+  }
+
+  const requestStatusLabels: Record<string, string> = {
+    nouvelle: "Nouvelle", en_cours: "En cours", en_attente: "En attente",
+    traitee: "Traitée", archivee: "Archivée",
+  };
 
   const siteById = useMemo(() => new Map((data?.sites ?? []).map((site) => [site.id, site])), [data?.sites]);
   const displayName = data?.client.display_name ?? [data?.profile.prenom, data?.profile.nom].filter(Boolean).join(" ") ?? "Client";
@@ -145,6 +191,32 @@ export function ClientPortalLivePage({ page }: { page: string }) {
           })}
         </CardContent>
       </Card>}
+
+      {!loading && !error && data && current === "mes-demandes" && <div className="grid gap-5 lg:grid-cols-[.9fr_1.1fr]">
+        <Card>
+          <CardHeader><CardTitle className="text-navy">Nouvelle demande</CardTitle><p className="text-sm text-muted-foreground">Votre message sera transmis à l’équipe administrative de Wanda Froid.</p></CardHeader>
+          <CardContent>
+            <form className="space-y-4" onSubmit={submitClientRequest}>
+              <div><label className="mb-1 block text-sm font-medium" htmlFor="client-request-type">Type de demande</label><select id="client-request-type" className="w-full rounded-md border bg-background px-3 py-2 text-sm" value={requestType} onChange={(event) => setRequestType(event.target.value)}><option value="depannage">Dépannage</option><option value="maintenance">Maintenance</option><option value="installation">Installation</option><option value="devis">Demande de devis</option><option value="information">Information</option><option value="autre">Autre</option></select></div>
+              <div><label className="mb-1 block text-sm font-medium" htmlFor="client-request-urgency">Priorité</label><select id="client-request-urgency" className="w-full rounded-md border bg-background px-3 py-2 text-sm" value={requestUrgency} onChange={(event) => setRequestUrgency(event.target.value)}><option value="normale">Normale</option><option value="urgente">Urgente</option><option value="activite_bloquee">Activité bloquée</option></select></div>
+              <div><label className="mb-1 block text-sm font-medium" htmlFor="client-request-subject">Objet</label><input id="client-request-subject" className="w-full rounded-md border bg-background px-3 py-2 text-sm" maxLength={160} minLength={3} required value={requestSubject} onChange={(event) => setRequestSubject(event.target.value)} placeholder="Ex. : panne de chambre froide" /></div>
+              <div><label className="mb-1 block text-sm font-medium" htmlFor="client-request-message">Description</label><textarea id="client-request-message" className="min-h-32 w-full rounded-md border bg-background px-3 py-2 text-sm" maxLength={4000} minLength={10} required value={requestMessage} onChange={(event) => setRequestMessage(event.target.value)} placeholder="Décrivez votre besoin, l’équipement concerné et les symptômes…" /></div>
+              {requestFeedback && <p role="status" className="text-sm text-muted-foreground">{requestFeedback}</p>}
+              <Button type="submit" disabled={sendingRequest}>{sendingRequest ? "Envoi…" : "Envoyer ma demande"}</Button>
+            </form>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader><CardTitle className="text-navy">Historique de mes demandes</CardTitle><p className="text-sm text-muted-foreground">Les 50 demandes les plus récentes de votre compte.</p></CardHeader>
+          <CardContent className="space-y-3">
+            {data.requests.length === 0 ? <p className="text-sm text-muted-foreground">Vous n’avez pas encore envoyé de demande depuis votre espace client.</p> : data.requests.map((request) => <div key={request.id} className="rounded-lg border p-4">
+              <div className="flex flex-wrap items-start justify-between gap-2"><p className="font-semibold text-navy">{request.subject}</p><Badge variant={request.status === "traitee" ? "default" : "secondary"}>{requestStatusLabels[request.status] ?? request.status}</Badge></div>
+              <p className="mt-1 text-xs text-muted-foreground">{request.request_type} · {dateLabel(request.created_at)} · Priorité : {request.urgency === "activite_bloquee" ? "Activité bloquée" : request.urgency === "urgente" ? "Urgente" : "Normale"}</p>
+              <p className="mt-3 whitespace-pre-wrap text-sm">{request.message}</p>
+            </div>)}
+          </CardContent>
+        </Card>
+      </div>}
 
       {!loading && !error && data && current === "mon-profil" && <Card>
         <CardHeader><CardTitle className="text-navy">Coordonnées de votre dossier</CardTitle><p className="text-sm text-muted-foreground">Ces informations proviennent de votre fiche client officielle. Pour les modifier, contactez l’équipe Wanda Froid.</p></CardHeader>
