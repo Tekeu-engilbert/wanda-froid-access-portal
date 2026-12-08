@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { displayFirstName } from "@/lib/auth-messages";
 import { useEffect, useState } from "react";
-import { LogOut, Search, ChevronDown, Eye } from "lucide-react;
+import { LogOut, Search, ChevronDown, Eye } from "lucide-react";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { Input } from "@/components/ui/input";
