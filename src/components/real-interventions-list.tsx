@@ -135,6 +135,60 @@ export function RealInterventionsList() {
       return data as InterventionRow[];
     },
   });
+  const workforceQuery = useQuery({
+    queryKey: ["business", "active-technicians", "workload"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("list_active_technicians");
+      if (error) throw error;
+      return (data ?? []) as TechnicianOption[];
+    },
+    enabled: canCreate,
+  });
+  const absencesQuery = useQuery({
+    queryKey: ["business", "technician-absences", "upcoming-workload"],
+    queryFn: async () => {
+      const now = new Date().toISOString();
+      const { data, error } = await supabase.from("technician_absences")
+        .select("id,technician_id,absence_type,starts_at,ends_at")
+        .gte("ends_at", now)
+        .order("starts_at", { ascending: true });
+      if (error) throw error;
+      return data ?? [];
+    },
+    enabled: canCreate,
+  });
+  const workloadRows = useMemo(() => {
+    const technicians = workforceQuery.data ?? [];
+    const all = interventionsQuery.data ?? [];
+    const absences = absencesQuery.data ?? [];
+    const now = Date.now();
+    const horizon = now + 7 * 24 * 60 * 60 * 1000;
+    return technicians.map((technician) => {
+      const assigned = all.filter((item) => item.assigned_technician_id === technician.id
+        && item.status !== "terminee" && item.status !== "annulee");
+      const nextWeek = assigned.filter((item) => {
+        const start = new Date(item.planned_start).getTime();
+        const end = new Date(item.planned_end).getTime();
+        return start < horizon && end > now;
+      });
+      const scheduledHours = nextWeek.reduce((sum, item) => {
+        const start = Math.max(now, new Date(item.planned_start).getTime());
+        const end = Math.min(horizon, new Date(item.planned_end).getTime());
+        return sum + Math.max(0, end - start) / 3_600_000;
+      }, 0);
+      const technicianAbsences = absences.filter((absence) => absence.technician_id === technician.id
+        && new Date(absence.starts_at).getTime() < horizon);
+      return {
+        id: technician.id,
+        name: technicianName(technician),
+        activeCount: assigned.length,
+        nextWeekCount: nextWeek.length,
+        scheduledHours,
+        absences: technicianAbsences.length,
+      };
+    }).sort((a, b) => b.scheduledHours - a.scheduledHours || b.activeCount - a.activeCount || a.name.localeCompare(b.name, "fr"));
+  }, [workforceQuery.data, interventionsQuery.data, absencesQuery.data]);
+
   const labelsQuery = useQuery({
     queryKey: ["business", "interventions", "labels"],
     queryFn: async () => {
@@ -263,6 +317,40 @@ export function RealInterventionsList() {
         </>}
       </CardContent>
     </Card>
+
+    {canCreate && <Card>
+      <CardHeader className="pb-3">
+        <CardTitle className="text-base">Charge de travail des techniciens</CardTitle>
+        <p className="text-sm text-muted-foreground">Interventions actives affectées et créneaux prévus sur les sept prochains jours, avec les absences enregistrées. Les heures sont calculées à partir des créneaux planifiés, pas du temps réellement travaillé.</p>
+      </CardHeader>
+      <CardContent>
+        {workforceQuery.isPending || interventionsQuery.isPending || absencesQuery.isPending
+          ? <p className="text-sm text-muted-foreground">Calcul de la charge des techniciens…</p>
+          : workforceQuery.isError || interventionsQuery.isError || absencesQuery.isError
+            ? <p className="text-sm text-destructive">La charge de travail n’a pas pu être calculée. Vérifiez les droits d’accès aux techniciens, interventions et absences.</p>
+            : workloadRows.length === 0
+              ? <p className="text-sm text-muted-foreground">Aucun technicien actif n’est actuellement répertorié.</p>
+              : <div className="overflow-x-auto">
+                <table className="w-full min-w-[620px] text-sm">
+                  <thead><tr className="border-b text-left text-muted-foreground">
+                    <th className="py-2 pr-3 font-medium">Technicien</th>
+                    <th className="py-2 pr-3 text-right font-medium">Interventions actives</th>
+                    <th className="py-2 pr-3 text-right font-medium">Sous 7 jours</th>
+                    <th className="py-2 pr-3 text-right font-medium">Heures planifiées</th>
+                    <th className="py-2 text-right font-medium">Absences à venir</th>
+                  </tr></thead>
+                  <tbody>{workloadRows.map((row) => <tr key={row.id} className="border-b last:border-0">
+                    <td className="py-3 pr-3 font-medium">{row.name}</td>
+                    <td className="py-3 pr-3 text-right tabular-nums">{row.activeCount}</td>
+                    <td className="py-3 pr-3 text-right tabular-nums">{row.nextWeekCount}</td>
+                    <td className="py-3 pr-3 text-right tabular-nums">{row.scheduledHours.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} h</td>
+                    <td className="py-3 text-right tabular-nums">{row.absences}</td>
+                  </tr>)}</tbody>
+                </table>
+                <p className="mt-3 text-xs text-muted-foreground">Classement indicatif par volume horaire planifié. Aucun seuil automatique de surcharge n’est appliqué ; une absence est comptée si elle chevauche la période des sept prochains jours.</p>
+              </div>}
+      </CardContent>
+    </Card>}
 
     {canCreate && showForm && <Card><CardContent className="p-5">
       <form className="grid gap-4 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); if (!form.client_id || !form.site_id || !form.title.trim() || !form.planned_date) { toast.error("Client, site, objet et date sont obligatoires."); return; } if (!isTechnicianOnly && form.assigned_technician_id === "") { toast.error("Affectez un technicien actif."); return; } createIntervention.mutate(); }}>
