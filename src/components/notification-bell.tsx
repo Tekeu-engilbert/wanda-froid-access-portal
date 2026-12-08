@@ -94,7 +94,6 @@ export function NotificationBell() {
       const { error } = await supabase.from("user_notification_preferences").upsert({
         user_id: userId,
         email_enabled: emailEnabled,
-        updated_at: new Date().toISOString(),
       }, { onConflict: "user_id" });
       if (error) throw error;
       return emailEnabled;
