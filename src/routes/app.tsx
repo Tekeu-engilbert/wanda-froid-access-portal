@@ -87,7 +87,7 @@ function AppLayout() {
   // Contrôle réactif à chaque navigation, même lorsque la route parent reste montée.
   const routeAllowed = canAccessAppPage(appPageFromPath(pathname), roles);
   // Les parcours métier connectés sont explicitement listés dans isRealWorkflowEnabled.
-  const realFeatureUnavailable = !isRealWorkflowEnabled(pathname);
+  const realFeatureUnavailable = !isRealWorkflowEnabled(pathname) || (pathname.startsWith("/app/mon-profil") && role !== "client");
 
   useEffect(() => {
     if (role === "client" && !clientPath) void navigate({ to: "/app/$page", params: { page: "mon-tableau-de-bord" } });
@@ -171,8 +171,8 @@ function AppLayout() {
                 </div>
               ) : realFeatureUnavailable ? (
                 <div role="status" className="m-6 rounded-xl border border-amber-300 bg-amber-50 p-8 text-center text-amber-950">
-                  <h1 className="text-xl font-bold">Fonctionnalité non connectée</h1>
-                  <p className="mx-auto mt-2 max-w-2xl text-sm">Cet écran contient encore des données et des actions de démonstration. Pour éviter toute fausse saisie, ses interactions restent désactivées sur les comptes réels jusqu’à leur connexion à la base métier partagée.</p>
+                  <h1 className="text-xl font-bold">Module en cours de raccordement</h1>
+                  <p className="mx-auto mt-2 max-w-2xl text-sm">Cette rubrique n’est pas encore entièrement reliée à la base métier WANDA FROID. Ses actions sont temporairement indisponibles afin d’éviter toute saisie non enregistrée. Les autres rubriques connectées restent accessibles.</p>
                   {(roles.includes("admin") || roles.includes("secretaire")) && <Button className="mt-4" onClick={() => void navigate({ to: "/app/$page", params: { page: "demandes" } })}>Ouvrir les demandes réellement reçues</Button>}
                 </div>
               ) : role === "client" && !clientPath ? (
