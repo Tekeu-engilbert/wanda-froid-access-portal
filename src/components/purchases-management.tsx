@@ -70,6 +70,7 @@ export function PurchasesManagementPage() {
   const createOrder = useMutation({ mutationFn: async () => {
     const lines = orderLines.map(line => ({ spare_part_id: line.spare_part_id, quantity: Number(line.quantity), unit_cost_ht: Number(line.unit_cost_ht) }));
     if (!orderForm.reference.trim() || !orderForm.supplier_id || !lines.length || lines.some(line => !line.spare_part_id || !Number.isFinite(line.quantity) || line.quantity <= 0 || !Number.isFinite(line.unit_cost_ht) || line.unit_cost_ht < 0)) throw new Error("Complétez chaque ligne avec une pièce, une quantité et un coût unitaire valides.");
+    if (new Set(lines.map(line => line.spare_part_id)).size !== lines.length) throw new Error("Une même pièce ne peut apparaître qu’une seule fois. Regroupez les quantités sur une seule ligne.");
     const { data, error } = await db.rpc("create_purchase_order", {
       p_reference: orderForm.reference.trim(), p_supplier_id: orderForm.supplier_id,
       p_order_date: orderForm.order_date || null, p_expected_date: orderForm.expected_date || null,
