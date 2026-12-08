@@ -780,7 +780,10 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      technician_absence_availability: {
+        Row: { id: string; technician_id: string; starts_at: string; ends_at: string }
+        Relationships: []
+      }
     }
     Functions: {
       consume_public_intake_rate_limit: {
