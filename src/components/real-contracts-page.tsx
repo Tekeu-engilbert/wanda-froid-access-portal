@@ -341,7 +341,7 @@ export function RealContractDetail({ contractId }: { contractId: string }) {
         <div className="space-y-1"><Label>Début *</Label><Input type="time" value={visitForm.start} onChange={event => setVisitForm(current => ({ ...current, start: event.target.value }))} /></div>
         <div className="space-y-1"><Label>Fin *</Label><Input type="time" value={visitForm.end} onChange={event => setVisitForm(current => ({ ...current, end: event.target.value }))} /></div>
         <div className="flex flex-wrap items-center gap-2 sm:col-span-2"><Button size="sm" onClick={() => createInterventionFromVisit.mutate(visit.id)} disabled={createInterventionFromVisit.isPending || visitSitesQuery.isPending || visitTechniciansQuery.isPending}>{createInterventionFromVisit.isPending ? "Création…" : "Confirmer la création"}</Button><Button size="sm" variant="outline" onClick={() => setCreatingForVisit(null)}>Fermer</Button><p className="text-xs text-muted-foreground">Les horaires sont interprétés en heure de Paris. Les conflits de disponibilité seront contrôlés à l’enregistrement.</p></div>
-      </div>}</>}
+      </div>}</>)}</div>}
     </CardContent></Card>
   </div>;
 }
