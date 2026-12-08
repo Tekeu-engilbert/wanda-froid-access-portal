@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { addMonths, format, parseISO } from "date-fns";
+import { addDays, addMonths, format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
-import { ArrowLeft, CalendarDays, Plus, Search } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CalendarDays, Clock3, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useRole } from "@/lib/role-context";
@@ -70,6 +70,26 @@ export function RealContractsList() {
     },
   });
 
+  const visitOverview = useQuery({
+    queryKey: ["business", "contract-visit-overview"],
+    queryFn: async () => {
+      const { data, error } = await db.from("contract_visits")
+        .select("id,contract_id,scheduled_date,status,contracts(reference,clients(display_name))")
+        .eq("status", "planifiee")
+        .order("scheduled_date")
+        .limit(250);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const parisToday = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(new Date());
+  const horizon = format(addDays(parseISO(parisToday), 30), "yyyy-MM-dd");
+  const overdueVisits = (visitOverview.data ?? []).filter((visit: any) => visit.scheduled_date < parisToday);
+  const upcomingVisits = (visitOverview.data ?? []).filter((visit: any) => visit.scheduled_date >= parisToday && visit.scheduled_date <= horizon);
+  const highlightedVisits = [...overdueVisits, ...upcomingVisits].slice(0, 6);
+
   const create = useMutation({
     mutationFn: async () => {
       const { data, error } = await db.rpc("create_contract", {
@@ -118,6 +138,28 @@ export function RealContractsList() {
         <div className="flex flex-wrap gap-2 sm:col-span-2"><Button type="submit" disabled={create.isPending || clients.isPending || equipment.isPending}>{create.isPending ? "Enregistrement…" : "Créer le contrat"}</Button><Button type="button" variant="outline" onClick={() => setShowForm(false)} disabled={create.isPending}>Annuler</Button></div>
       </form>
     </CardContent></Card>}
+    <Card>
+      <CardHeader><CardTitle className="flex items-center gap-2"><CalendarDays className="h-5 w-5" />Suivi des visites d’entretien</CardTitle></CardHeader>
+      <CardContent className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-lg border p-3">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground"><AlertTriangle className="h-4 w-4" />Visites en retard</div>
+            <p className="mt-1 text-2xl font-semibold tabular-nums">{visitOverview.isPending ? "…" : overdueVisits.length}</p>
+          </div>
+          <div className="rounded-lg border p-3">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground"><Clock3 className="h-4 w-4" />À effectuer sous 30 jours</div>
+            <p className="mt-1 text-2xl font-semibold tabular-nums">{visitOverview.isPending ? "…" : upcomingVisits.length}</p>
+          </div>
+        </div>
+        {visitOverview.isError ? <p className="text-sm text-destructive">Le suivi des visites est momentanément indisponible.</p> : highlightedVisits.length > 0 ? <div className="divide-y">
+          {highlightedVisits.map((visit: any) => <Link key={visit.id} to="/app/contrats/$id" params={{ id: visit.contract_id }} className="flex flex-wrap items-center justify-between gap-2 py-2 hover:text-primary">
+            <div><p className="font-medium">{visit.contracts?.reference ?? "Contrat"} · {visit.contracts?.clients?.display_name ?? "Client"}</p><p className="text-sm text-muted-foreground">{dateLabel(visit.scheduled_date)}</p></div>
+            <StatusBadge status={visit.scheduled_date < parisToday ? "en_retard" : "planifiee"} />
+          </Link>)}
+        </div> : <p className="text-sm text-muted-foreground">Aucune visite en retard ou prévue dans les 30 prochains jours.</p>}
+        {highlightedVisits.length > 6 && <p className="text-xs text-muted-foreground">Affichage des 6 premières visites à traiter.</p>}
+      </CardContent>
+    </Card>
     <div className="relative"><Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input className="bg-card pl-8" value={search} onChange={event => setSearch(event.target.value)} placeholder="Rechercher un contrat ou un client…" /></div>
     {rows.isPending ? <Card><CardContent className="p-8 text-center text-muted-foreground">Chargement des contrats…</CardContent></Card> : rows.isError ? <Card><CardContent className="space-y-3 p-8 text-center"><p className="font-semibold">Impossible de charger les contrats.</p><p className="text-sm text-muted-foreground">{rows.error instanceof Error ? rows.error.message : "Vérifiez vos droits et votre connexion."}</p><Button variant="outline" onClick={() => void rows.refetch()}>Réessayer</Button></CardContent></Card> : <Card className="divide-y overflow-hidden p-0">
       {filtered.length === 0 && <p className="p-8 text-center text-muted-foreground">{rows.data?.length ? "Aucun résultat." : "Aucun contrat enregistré. Créez le premier contrat d’entretien."}</p>}
