@@ -424,7 +424,7 @@ export function RealInterventionDetail({ id }: { id: string }) {
         <div><p className="text-xs text-muted-foreground">Équipement</p><p className="font-medium">{labels?.equipment ? `${labels.equipment.asset_code} · ${labels.equipment.designation}` : intervention.equipment_id ? "Chargement…" : "Non précisé"}</p></div>
         <div><p className="text-xs text-muted-foreground">Type</p><p className="font-medium">{typeLabels[intervention.intervention_type] ?? intervention.intervention_type}</p></div>
         <div className="space-y-2"><div><p className="text-xs text-muted-foreground">Technicien responsable</p><p className="font-medium">{labels?.technician ?? "Chargement…"}</p></div>{canEdit && <div className="print:hidden">
-          <Select value={intervention.assigned_technician_id ?? "none"} onValueChange={(value) => updateAssignment.mutate(value)} disabled={updateAssignment.isPending || techniciansQuery.isPending || assignmentChecksPending || assignmentChecksError}>
+          <Select value={intervention.assigned_technician_id ?? "none"} onValueChange={(value) => updateAssignment.mutate(value)} disabled={editing || updateAssignment.isPending || techniciansQuery.isPending || assignmentChecksPending || assignmentChecksError}>
             <SelectTrigger aria-label="Modifier le technicien affecté" className="h-9"><SelectValue placeholder="Choisir un technicien" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="none">Retirer l'affectation</SelectItem>
