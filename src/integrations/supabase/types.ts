@@ -674,6 +674,7 @@ export type Database = {
           position: number
           quantity: number
           quote_id: string
+          source_service_id: string | null
           tax_rate: number | null
           unit: string
           unit_price: number
@@ -692,6 +693,7 @@ export type Database = {
           position?: number
           quantity?: number
           quote_id: string
+          source_service_id?: string | null
           tax_rate?: number | null
           unit?: string
           unit_price?: number
@@ -709,6 +711,7 @@ export type Database = {
           position?: number
           quantity?: number
           quote_id?: string
+          source_service_id?: string | null
           tax_rate?: number | null
           unit?: string
           unit_price?: number
