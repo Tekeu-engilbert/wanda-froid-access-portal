@@ -1,14 +1,28 @@
 import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { Printer } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { company } from "@/lib/company";
+import { supabase } from "@/integrations/supabase/client";
 
 const tabs = [
   { to: "/app/documents/devis", label: "Devis" },
   { to: "/app/documents/facture", label: "Facture" },
   { to: "/app/documents/bon", label: "Bon d'intervention" },
 ] as const;
+
+function useCompanyDocumentProfile() {
+  return useQuery({
+    queryKey: ["company", "document-profile"],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("company_document_profile").select("*").maybeSingle();
+      if (error) throw error;
+      return data as Record<string, any> | null;
+    },
+    staleTime: 60_000,
+  });
+}
 
 /** Barre d'outils + feuille A4 imprimable. */
 export function DocShell({ title, children }: { title: string; children: ReactNode }) {
@@ -35,16 +49,25 @@ export function DocShell({ title, children }: { title: string; children: ReactNo
 }
 
 export function CompanyHeader({ docTitle, number, lines }: { docTitle: string; number: string; lines: [string, string][] }) {
+  const profile = useCompanyDocumentProfile();
+  const data = profile.data ?? {};
+  const name = data.company_name || company.name;
+  const siren = data.siren || company.siren;
+  const siret = data.siret || company.siret;
+  const vat = data.vat_number || company.vatNumber;
+  const naf = data.activity_code || company.activityCode;
+  const address = [data.registered_address, data.postal_code, data.city, data.country].filter(Boolean).join(", ");
+  const contact = [data.contact_phone, data.contact_email, data.website].filter(Boolean).join(" · ");
   return (
     <header className="flex items-start justify-between gap-6 border-b-2 border-navy pb-3">
       <div>
         <img src="/logo-wanda-froid.svg" alt="Wanda Froid — L'excellence au service de vos équipements" className="mb-2 h-auto w-36 object-contain" />
-        {(company.address || company.city) && <p className="mt-1">{[company.address, company.city].filter(Boolean).join(", ")}</p>}
-        <p>SIREN : {company.siren} · SIRET : {company.siret}</p>
-        <p>TVA intracommunautaire : {company.vatNumber}</p>
-        <p>Code NAF : {company.activityCode}</p>
-        {(company.phone || company.email) && <p>{[company.phone, company.email].filter(Boolean).join(" · ")}</p>}
-        <p>Devise : {company.currencyLabel} · Régime TVA : à confirmer</p>
+        {address && <p className="mt-1">{address}</p>}
+        <p>SIREN : {siren} · SIRET : {siret}</p>
+        {vat && <p>TVA intracommunautaire : {vat}</p>}
+        {naf && <p>Code NAF : {naf}</p>}
+        {contact && <p>{contact}</p>}
+        {(data.legal_form || data.share_capital || data.registration_details) && <p>{[data.legal_form, data.share_capital, data.registration_details].filter(Boolean).join(" · ")}</p>}
       </div>
       <div className="text-right">
         <p className="text-2xl font-bold uppercase tracking-wide text-navy">{docTitle}</p>
@@ -56,9 +79,13 @@ export function CompanyHeader({ docTitle, number, lines }: { docTitle: string; n
 }
 
 export function LegalFooter() {
+  const profile = useCompanyDocumentProfile();
+  const data = profile.data ?? {};
   return (
     <footer className="mt-auto border-t pt-2 text-center text-[8.5px] text-neutral-600">
-      {company.name} · SIREN {company.siren} · SIRET {company.siret} · TVA {company.vatNumber} — Document de démonstration ; adresse du siège, forme juridique, capital et paramètres fiscaux à compléter avant émission.
+      {[data.company_name || company.name, data.siren || company.siren ? "SIREN " + (data.siren || company.siren) : "", data.siret || company.siret ? "SIRET " + (data.siret || company.siret) : "", data.vat_number || company.vatNumber ? "TVA " + (data.vat_number || company.vatNumber) : ""].filter(Boolean).join(" · ")}
+      {data.legal_mentions ? " · " + data.legal_mentions : ""}
+      {!data.fiscal_information_confirmed && " · Informations fiscales à confirmer"}
     </footer>
   );
 }
