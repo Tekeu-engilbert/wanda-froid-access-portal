@@ -920,6 +920,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      get_notification_email_queue_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       claim_notification_email_batch: {
         Args: { p_limit?: number }
         Returns: {
