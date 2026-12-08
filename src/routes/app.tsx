@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { LogOut, Search, ChevronDown, Eye } from "lucide-react";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
+import { NotificationBell } from "@/components/notification-bell";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -127,6 +128,7 @@ function AppLayout() {
                 />
               </div>
               <div className="ml-auto flex shrink-0 items-center gap-2">
+                <NotificationBell />
                 {roles.length > 1 ? (
                   <Select value={role} onValueChange={(v) => setRole(v as Role)}>
                     <SelectTrigger aria-label="Changer de rôle attribué" className="h-9 w-auto gap-1 border-dashed border-accent">
