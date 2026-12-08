@@ -299,7 +299,7 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
               <Button type="button" variant="outline" disabled={review.isPending || requestCorrection.isPending || reviewNote.trim().length < 5} onClick={() => requestCorrection.mutate()}>Demander une correction</Button>
             </div>
           </div>}
-          {report && <Button type="button" variant="outline" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Imprimer</Button>}
+          {report && <Button type="button" variant="outline" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Exporter en PDF / Imprimer</Button>}
         </div>
       </div>}
       {!isAssignedTechnician && !report && <p className="text-xs text-muted-foreground">La création du rapport est réservée au technicien affecté à cette intervention.</p>}
