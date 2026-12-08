@@ -185,7 +185,7 @@ function TechnicianAbsencesPanel({ technicians }: { technicians: Technician[] })
     queryKey: ["business", "technician-absences"],
     queryFn: async () => {
       if (role === "employe") {
-        const { data, error } = await supabase.from("technician_absence_availability").select("*").order("starts_at");
+        const { data, error } = await supabase.rpc("list_technician_absence_availability").order("starts_at");
         if (error) throw error;
         return data as TechnicianAbsence[];
       }
@@ -290,7 +290,7 @@ export function RealPlanning() {
     queryKey: ["business", "technician-absences", formatBusinessDateTimeLocal(range.start).date, formatBusinessDateTimeLocal(range.end).date],
     queryFn: async () => {
       if (role === "employe") {
-        const { data, error } = await supabase.from("technician_absence_availability").select("*")
+        const { data, error } = await supabase.rpc("list_technician_absence_availability")
           .lt("starts_at", range.end.toISOString())
           .gt("ends_at", range.start.toISOString())
           .order("starts_at");
