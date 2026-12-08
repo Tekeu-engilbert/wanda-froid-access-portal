@@ -1,0 +1,1 @@
+grant update (unit_sale_price_ht) on public.spare_parts to authenticated;
