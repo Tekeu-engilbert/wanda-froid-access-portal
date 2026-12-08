@@ -367,6 +367,38 @@ export type Database = {
           },
         ]
       }
+      user_notification_preferences: {
+        Row: { user_id: string; email_enabled: boolean; created_at: string; updated_at: string }
+        Insert: { user_id: string; email_enabled?: boolean; created_at?: string; updated_at?: string }
+        Update: { email_enabled?: boolean; updated_at?: string }
+        Relationships: [{
+          foreignKeyName: "user_notification_preferences_user_id_fkey"
+          columns: ["user_id"]
+          isOneToOne: true
+          referencedRelation: "profiles"
+          referencedColumns: ["id"]
+        }]
+      }
+      notification_email_outbox: {
+        Row: {
+          id: string; notification_id: string; recipient_id: string; status: string;
+          attempt_count: number; provider_message_id: string | null; last_error: string | null;
+          created_at: string; updated_at: string; sent_at: string | null
+        }
+        Insert: {
+          id?: string; notification_id: string; recipient_id: string; status?: string;
+          attempt_count?: number; provider_message_id?: string | null; last_error?: string | null;
+          created_at?: string; updated_at?: string; sent_at?: string | null
+        }
+        Update: {
+          status?: string; attempt_count?: number; provider_message_id?: string | null;
+          last_error?: string | null; updated_at?: string; sent_at?: string | null
+        }
+        Relationships: [
+          { foreignKeyName: "notification_email_outbox_notification_id_fkey"; columns: ["notification_id"]; isOneToOne: true; referencedRelation: "user_notifications"; referencedColumns: ["id"] },
+          { foreignKeyName: "notification_email_outbox_recipient_id_fkey"; columns: ["recipient_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }
+        ]
+      }
       user_notifications: {
         Row: {
           id: string
