@@ -111,8 +111,10 @@ export function RealInterventionDetail({ id }: { id: string }) {
       return data as Intervention;
     },
   });
+  const canViewHistory = roles.includes("admin") || roles.includes("secretaire") || roles.includes("technicien");
   const eventsQuery = useQuery({
     queryKey: ["business", "interventions", id, "events"],
+    enabled: canViewHistory,
     queryFn: async () => {
       const { data, error } = await supabase.from("intervention_events").select("*").eq("intervention_id", id).order("created_at", { ascending: false });
       if (error) throw error;
@@ -121,7 +123,7 @@ export function RealInterventionDetail({ id }: { id: string }) {
   });
   const eventActorsQuery = useQuery({
     queryKey: ["business", "interventions", id, "event-actors", eventsQuery.data?.map((event) => event.actor_id).filter(Boolean).join(",")],
-    enabled: Boolean(eventsQuery.data?.some((event) => event.actor_id) && roles.includes("admin")),
+    enabled: Boolean(eventsQuery.data?.some((event) => event.actor_id) && (roles.includes("admin") || roles.includes("secretaire"))),
     queryFn: async () => {
       const actorIds = [...new Set((eventsQuery.data ?? []).map((event) => event.actor_id).filter((value): value is string => Boolean(value)))];
       if (!actorIds.length) return [];
@@ -486,9 +488,10 @@ export function RealInterventionDetail({ id }: { id: string }) {
       technicianName={labels?.technician}
     />
     <InterventionPartsPanel interventionId={intervention.id} equipmentId={intervention.equipment_id} canRecord={roles.includes("admin") || roles.includes("secretaire") || (roles.includes("technicien") && intervention.assigned_technician_id === userQuery.data?.id)} canCancel={roles.includes("admin") || roles.includes("secretaire")} />
-    <Card><CardContent className="space-y-3 p-5"><div className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-muted-foreground" /><h2 className="font-semibold text-navy">Historique</h2></div>
+    {canViewHistory && <Card><CardContent className="space-y-3 p-5"><div className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-muted-foreground" /><h2 className="font-semibold text-navy">Historique interne</h2></div>
       {eventsQuery.isPending ? <p className="text-sm text-muted-foreground">Chargement de l'historique…</p> : eventsQuery.isError ? <p className="text-sm text-destructive">Impossible de charger l'historique.</p> : eventsQuery.data?.length ? <ol className="space-y-4">{eventsQuery.data.map((event) => {
-        const details = eventDetails(event, labels?.technicians ?? new Map<string, string>());
+        const technicianNames = new Map((techniciansQuery.data ?? []).map((technician) => [technician.id, [technician.prenom, technician.nom].filter(Boolean).join(" ") || "Technicien"]));
+        const details = eventDetails(event, technicianNames);
         const transition = event.old_status && event.new_status ? " : " + (statusLabels[event.old_status] ?? event.old_status) + " → " + (statusLabels[event.new_status] ?? event.new_status) : event.new_status ? " : " + (statusLabels[event.new_status] ?? event.new_status) : "";
         return <li key={event.id} className="relative border-l-2 border-border pb-1 pl-4 last:border-transparent">
           <span className="absolute -left-[5px] top-1 h-2 w-2 rounded-full bg-primary" />
@@ -497,6 +500,6 @@ export function RealInterventionDetail({ id }: { id: string }) {
           {details.length > 0 && <ul className="mt-2 space-y-1 text-sm text-muted-foreground">{details.map((line, index) => <li key={index}>• {line}</li>)}</ul>}
         </li>;
       })}</ol> : <p className="text-sm text-muted-foreground">Aucun événement enregistré.</p>}
-    </CardContent></Card>
+    </CardContent></Card>}
   </div>;
 }
