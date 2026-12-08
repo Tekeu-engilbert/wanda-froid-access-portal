@@ -82,6 +82,16 @@ export function RealInvoicesPage() {
     <div role="alert" className="rounded-lg border border-amber-400 bg-amber-50 p-3 text-sm text-amber-950">
       <strong>Important :</strong> ces documents sont des projets internes, pas des factures fiscales. Le numéro affiché est une référence interne. Aucune TVA, pénalité, transmission ou déclaration de paiement n’est présumée.
     </div>
+    {allowed && <Card><CardContent className="space-y-3 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">Informations à compléter avant émission</h2><p className="text-sm text-muted-foreground">État des informations actuellement enregistrées dans les paramètres de WANDA FROID.</p></div><Badge variant="outline">Préparation incomplète</Badge></div>
+      <ul className="grid gap-2 text-sm sm:grid-cols-2">
+        <li><strong>Siège social :</strong> {company.address && company.city ? "renseigné" : "adresse complète et ville à renseigner"}</li>
+        <li><strong>Forme juridique :</strong> {company.legal || "à confirmer"}</li>
+        <li><strong>Régime de TVA :</strong> {company.taxConfigured ? "configuré" : "à confirmer selon les opérations"}</li>
+        <li><strong>Conditions de paiement :</strong> à définir et valider</li>
+      </ul>
+      <p className="text-xs text-muted-foreground">Les identifiants SIREN, SIRET et TVA déjà communiqués sont affichés comme données déclarées. Cette liste est un aide-mémoire, pas une validation juridique ou fiscale.</p>
+    </CardContent></Card>}
     {allowed && !showArchived && <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Suivi des projets de factures">
       <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">Projets brouillons actifs</p><p className="mt-1 text-2xl font-bold">{invoices.isPending ? "…" : activeDrafts.length}</p><p className="text-xs text-muted-foreground">Documents internes non émis</p></CardContent></Card>
       <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">Échéance indicative dépassée</p><p className="mt-1 text-2xl font-bold">{invoices.isPending ? "…" : draftDueOverdue.length}</p><p className="text-xs text-muted-foreground">Projets à revoir, pas des impayés</p></CardContent></Card>
