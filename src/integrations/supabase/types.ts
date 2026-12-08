@@ -920,6 +920,17 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      claim_notification_email_batch: {
+        Args: { p_limit?: number }
+        Returns: {
+          outbox_id: string
+          notification_id: string
+          recipient_id: string
+          recipient_email: string
+          title: string
+          body: string
+        }[]
+      }
       confirm_quote_email_sent: {
         Args: { p_quote_id: string }
         Returns: Json
