@@ -1,0 +1,1 @@
+grant execute on function private.register_supplier_invoice(uuid,uuid,text,date,date,jsonb,text) to authenticated;
