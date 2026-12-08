@@ -92,11 +92,17 @@ try {
     );
 
     await page.goto(`${baseUrl}${scenario.path}`, { waitUntil: "domcontentloaded" });
-    await page.waitForFunction(
-      (expectedPath) => window.location.pathname === expectedPath,
-      scenario.expected,
-      { timeout: 15000 },
-    );
+    try {
+      await page.waitForFunction(
+        (expectedPath) => window.location.pathname === expectedPath,
+        scenario.expected,
+        { timeout: 5000 },
+      );
+    } catch {
+      const actualPath = new URL(page.url()).pathname;
+      const bodyText = (await page.locator("body").innerText()).slice(0, 240);
+      throw new Error(`${scenario.name}: attendu ${scenario.expected}, obtenu ${actualPath}. Page: ${bodyText}`);
+    }
 
     const actualPath = new URL(page.url()).pathname;
     if (actualPath !== scenario.expected) {
