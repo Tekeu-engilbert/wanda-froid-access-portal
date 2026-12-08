@@ -70,6 +70,59 @@ const displayTech = (tech?: Technician) => tech ? [tech.prenom, tech.nom].filter
 type WorkingHour = Tables<"technician_working_hours">;
 const weekdayLabels = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
 
+function calculateTechnicianFreeSlots(args: {
+  dateKey: string;
+  technicianId: string;
+  workingHour?: WorkingHour;
+  absences: TechnicianAbsence[];
+  interventions: Intervention[];
+}) {
+  const { dateKey, technicianId, workingHour, absences, interventions } = args;
+  if (!workingHour) return { state: "missing" as const, slots: [] as string[] };
+  if (!workingHour.is_working_day || !workingHour.starts_at || !workingHour.ends_at) {
+    return { state: "off" as const, slots: [] as string[] };
+  }
+  const dayStart = businessDateTimeToUtc(dateKey, workingHour.starts_at.slice(0, 5)).getTime();
+  const dayEnd = businessDateTimeToUtc(dateKey, workingHour.ends_at.slice(0, 5)).getTime();
+  const busy = [
+    ...absences.filter((absence) => absence.technician_id === technicianId).map((absence) => ({
+      start: new Date(absence.starts_at).getTime(), end: new Date(absence.ends_at).getTime(),
+    })),
+    ...interventions.filter((item) => item.assigned_technician_id === technicianId && !["terminee", "annulee"].includes(item.status)).map((item) => ({
+      start: new Date(item.planned_start).getTime(), end: new Date(item.planned_end).getTime(),
+    })),
+  ];
+  if (workingHour.break_starts_at && workingHour.break_ends_at) {
+    busy.push({
+      start: businessDateTimeToUtc(dateKey, workingHour.break_starts_at.slice(0, 5)).getTime(),
+      end: businessDateTimeToUtc(dateKey, workingHour.break_ends_at.slice(0, 5)).getTime(),
+    });
+  }
+  const clipped = busy
+    .map((slot) => ({ start: Math.max(dayStart, slot.start), end: Math.min(dayEnd, slot.end) }))
+    .filter((slot) => slot.end > slot.start)
+    .sort((a, b) => a.start - b.start);
+  const merged: { start: number; end: number }[] = [];
+  for (const slot of clipped) {
+    const previous = merged[merged.length - 1];
+    if (previous && slot.start <= previous.end) previous.end = Math.max(previous.end, slot.end);
+    else merged.push({ ...slot });
+  }
+  const free: { start: number; end: number }[] = [];
+  let cursor = dayStart;
+  for (const slot of merged) {
+    if (slot.start > cursor) free.push({ start: cursor, end: slot.start });
+    cursor = Math.max(cursor, slot.end);
+  }
+  if (cursor < dayEnd) free.push({ start: cursor, end: dayEnd });
+  return {
+    state: free.length ? "available" as const : "busy" as const,
+    slots: free.filter((slot) => slot.end - slot.start >= 15 * 60_000).map((slot) =>
+      `${timeLabel(new Date(slot.start).toISOString())}–${timeLabel(new Date(slot.end).toISOString())}`
+    ),
+  };
+}
+
 function TechnicianWorkingHoursPanel({ technicians }: { technicians: Technician[] }) {
   const queryClient = useQueryClient();
   const { role } = useRole();
@@ -426,6 +479,14 @@ export function RealPlanning() {
           return <Card key={tech.id}><CardContent className="space-y-3 p-4">
             <div className="flex items-center justify-between gap-2"><h3 className="font-semibold text-navy">{tech.label}</h3><span className="rounded-full bg-muted px-2 py-1 text-xs tabular-nums">{techItems.length} intervention{techItems.length > 1 ? "s" : ""}</span></div>
             {canViewTeamHours && tech.id !== "non-affecte" && <div className="rounded-md bg-muted/40 p-3"><p className="text-xs font-semibold text-muted-foreground">HORAIRES HABITUELS · HEURE DE PARIS</p><p className="mt-1 text-xs leading-relaxed">{scheduleLabel}</p></div>}
+            {canViewTeamHours && tech.id !== "non-affecte" && <div className="space-y-2 border-t pt-3"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Créneaux libres calculés</p>{view === "mois" ? <p className="text-xs text-muted-foreground">Passez en vue Jour ou Semaine pour consulter les créneaux disponibles.</p> : days.map((date) => {
+              const dateKey = toDateKey(date);
+              const weekday = date.getUTCDay() === 0 ? 7 : date.getUTCDay();
+              const workingHour = techHours.find((hour) => hour.weekday === weekday);
+              const availability = calculateTechnicianFreeSlots({ dateKey, technicianId: tech.id, workingHour, absences, interventions: interventionsQuery.data ?? [] });
+              const label = availability.state === "missing" ? "Horaires non configurés" : availability.state === "off" ? "Jour non travaillé" : availability.state === "busy" ? "Aucun créneau libre" : availability.slots.length ? availability.slots.join(" · ") : "Aucun créneau exploitable";
+              return <div key={dateKey} className="flex flex-wrap items-start justify-between gap-2 text-xs"><span className="font-medium capitalize">{dateLabel(date, { weekday: "short", day: "numeric", month: "short" })}</span><span className={availability.state === "available" && availability.slots.length ? "text-emerald-700" : "text-muted-foreground"}>{label}</span></div>;
+            })}</div>}
             {techItems.length ? <div className="space-y-2">{techItems.map(renderItem)}</div> : <p className="rounded-md bg-muted/40 p-3 text-center text-sm text-muted-foreground">Aucune intervention sur cette période</p>}
             {absences.filter((absence) => tech.id !== "non-affecte" && absence.technician_id === tech.id).length > 0 && <div className="space-y-2 border-t pt-3"><p className="text-xs font-semibold uppercase tracking-wide text-amber-700">Indisponibilités</p>{absences.filter((absence) => absence.technician_id === tech.id).map((absence) => <div key={absence.id} className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"><strong>{absenceLabels[absence.absence_type] ?? "Indisponibilité"}</strong><p className="text-xs">{dateTimeLabel(absence.starts_at)} → {dateTimeLabel(absence.ends_at)}</p></div>)}</div>}
           </CardContent></Card>;
