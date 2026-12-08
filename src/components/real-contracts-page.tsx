@@ -30,10 +30,10 @@ function dateLabel(value: string) {
   return format(parseISO(value), "dd MMM yyyy", { locale: fr });
 }
 function statusLabel(status: string) {
-  return ({ actif: "Actif", brouillon: "Brouillon", suspendu: "Suspendu", termine: "Terminé", resilie: "Résilié", planifiee: "Planifiée", realisee: "Réalisée", annulee: "Annulée" } as Record<string, string>)[status] ?? status;
+  return ({ actif: "Actif", brouillon: "Brouillon", suspendu: "Suspendu", termine: "Terminé", resilie: "Résilié", planifiee: "Planifiée", realisee: "Réalisée", annulee: "Annulée", en_retard: "En retard" } as Record<string, string>)[status] ?? status;
 }
 function StatusBadge({ status }: { status: string }) {
-  return <Badge variant={status === "actif" || status === "realisee" ? "default" : status === "resilie" || status === "annulee" ? "destructive" : "secondary"}>{statusLabel(status)}</Badge>;
+  return <Badge variant={status === "actif" || status === "realisee" ? "default" : status === "resilie" || status === "annulee" || status === "en_retard" ? "destructive" : "secondary"}>{statusLabel(status)}</Badge>;
 }
 
 export function RealContractsList() {
