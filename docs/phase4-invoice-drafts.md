@@ -54,3 +54,11 @@
 - Aucun module/table de paiements ou d’avoirs n’a été identifié dans le schéma audité. Les échéances de projets restent indicatives et ne doivent pas être assimilées à des créances émises ou à des impayés.
 - Aucune procédure d’émission définitive ne doit être ajoutée avant validation des mentions légales et fiscales applicables, des règles de TVA, de la numérotation chronologique, de l’archivage légal et du processus de correction par avoir.
 - Vérification de données : zéro facture, zéro ligne de facture et zéro snapshot de facture présents au moment de l’audit. Aucun jeu de données fictif n’a été créé.
+
+## Sécurisation de la fiche entreprise — 8 décembre 2026
+- La vue `company_document_profile` utilise désormais `security_invoker = true` : les droits et la RLS de l’appelant s’appliquent.
+- Les comptes actifs admin/secrétaire peuvent consulter les seules colonnes de profil nécessaires aux documents ; la lecture générale de `company_settings` a été retirée.
+- Les colonnes `bank_name`, `iban` et `bic` ne sont plus lisibles directement par le rôle `authenticated`.
+- L’écran administrateur lit les coordonnées bancaires via `get_company_bank_details`, wrapper `SECURITY INVOKER` appelant une fonction privée `SECURITY DEFINER` qui contrôle explicitement une session active et le rôle admin.
+- L’enregistrement de l’écran de paramètres utilise une mise à jour de la ligne singleton existante, sans `upsert` qui nécessiterait la lecture des colonnes bancaires.
+- La migration effective Supabase est `20261208165845_company_settings_view_security_and_bank_rpc`. Les coordonnées bancaires restent absentes du journal d’audit.
