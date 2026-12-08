@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
 type Intervention = Tables<"interventions">;
-type Report = Tables<"intervention_reports">;
+type Report = Tables<"intervention_reports"> & { break_minutes?: number; overtime_minutes?: number; billable_minutes?: number | null };
 type Measurements = Record<string, string>;
 type ChecklistItem = { id: string; label: string; required: boolean; checked: boolean; comment?: string };
 const emptyMeasurements: Measurements = {
@@ -31,7 +31,7 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
   const qc = useQueryClient();
   const [form, setForm] = useState({
     visit_date: formatBusinessDateTimeLocal(new Date()).date,
-    arrival_time: "", departure_time: "", technician_name: "",
+    arrival_time: "", departure_time: "", break_minutes: "0", overtime_minutes: "0", billable_minutes: "", technician_name: "",
     findings: "", work_done: "", measurements: emptyMeasurements,
     parts_used: "", refrigerant_added_kg: "0", refrigerant_recovered_kg: "0",
     follow_up: "Aucune", recommendations: "", client_contact_name: "", client_comment: "",
@@ -232,7 +232,7 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
         !Number.isFinite(payload.refrigerant_recovered_kg) || payload.refrigerant_recovered_kg < 0) {
         throw new Error("Vérifiez la date et les quantités de fluide.");
       }
-      if (submit && checklist.some((item) => item.required && !item.checked)) throw new Error("Cochez tous les contrôles obligatoires de la checklist avant de soumettre.");
+      if (submit && checklist.some((item) => item.required && !item.checked)) throw new Error("Cochez tous les contrôles obligatoires de la checklist avant de soumettre.");\n      if (submit) { const toMinutes = (value: string) => { const [h,m] = value.split(":").map(Number); return h * 60 + m; }; const gross = toMinutes(form.departure_time) - toMinutes(form.arrival_time); const breaks = Number(form.break_minutes || 0); const overtime = Number(form.overtime_minutes || 0); const billable = form.billable_minutes.trim() === "" ? gross - breaks : Number(form.billable_minutes); if (![breaks,overtime,billable].every(Number.isInteger) || breaks < 0 || overtime < 0 || billable < 0 || breaks > gross || overtime > gross - breaks || billable > gross - breaks) throw new Error("Vérifiez les pauses, heures supplémentaires et heures facturables : elles doivent rester cohérentes avec la durée de présence."); }
       if (submit && (!form.arrival_time || !form.departure_time || form.departure_time <= form.arrival_time ||
         form.technician_name.trim().length < 2 || form.findings.trim().length < 10 || form.work_done.trim().length < 10)) {
         throw new Error("Pour soumettre : renseignez les heures, le nom du technicien, un constat et les travaux (10 caractères minimum).");
