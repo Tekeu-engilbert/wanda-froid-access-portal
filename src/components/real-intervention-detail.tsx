@@ -37,8 +37,27 @@ const transitions: Record<string, string[]> = {
 };
 const technicianTransitions = new Set(["en_route", "en_cours", "en_attente", "terminee"]);
 const eventLabels: Record<string, string> = {
-  created: "Création", updated: "Modification", status_changed: "Changement de statut", assigned: "Affectation",
+  created: "Intervention créée",
+  updated: "Informations modifiées",
+  status_changed: "Changement de statut",
+  assigned: "Affectation du technicien modifiée",
+  rapport_brouillon_cree: "Rapport créé",
+  rapport_soumis: "Rapport soumis",
+  rapport_a_corriger: "Correction demandée",
+  rapport_valide: "Rapport validé",
 };
+
+function eventDetails(event: Event): string[] {
+  const details = event.details as Record<string, unknown>;
+  const lines: string[] = [];
+  if (typeof details.reference === "string") lines.push("Référence : " + details.reference);
+  if (typeof details.title === "string") lines.push("Objet : " + details.title);
+  if (details.title_changed === true) lines.push("Objet de l'intervention modifié");
+  if (details.schedule_changed === true) lines.push("Date ou horaires du rendez-vous modifiés");
+  if (details.assignment_changed === true) lines.push("Technicien affecté modifié");
+  if (typeof details.review_note === "string" && details.review_note.trim()) lines.push("Motif : " + details.review_note);
+  return lines;
+}
 
 function allowedTransitions(current: Intervention, roles: string[], userId?: string) {
   const adminOrSecretary = roles.includes("admin") || roles.includes("secretaire");
@@ -81,6 +100,19 @@ export function RealInterventionDetail({ id }: { id: string }) {
       return data as Event[];
     },
   });
+  const eventActorsQuery = useQuery({
+    queryKey: ["business", "interventions", id, "event-actors", eventsQuery.data?.map((event) => event.actor_id).filter(Boolean).join(",")],
+    enabled: Boolean(eventsQuery.data?.some((event) => event.actor_id)),
+    queryFn: async () => {
+      const actorIds = [...new Set((eventsQuery.data ?? []).map((event) => event.actor_id).filter((value): value is string => Boolean(value)))];
+      if (!actorIds.length) return [];
+      const { data, error } = await supabase.from("profiles").select("id,prenom,nom").in("id", actorIds);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const actorNames = new Map((eventActorsQuery.data ?? []).map((actor) => [actor.id, [actor.prenom, actor.nom].filter(Boolean).join(" ") || "Utilisateur"]));
+
   const labelsQuery = useQuery({
     queryKey: ["business", "interventions", "detail-labels", id],
     queryFn: async () => {
@@ -305,7 +337,16 @@ export function RealInterventionDetail({ id }: { id: string }) {
       technicianName={labels?.technician}
     />
     <Card><CardContent className="space-y-3 p-5"><div className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-muted-foreground" /><h2 className="font-semibold text-navy">Historique</h2></div>
-      {eventsQuery.isPending ? <p className="text-sm text-muted-foreground">Chargement de l'historique…</p> : eventsQuery.isError ? <p className="text-sm text-destructive">Impossible de charger l'historique.</p> : eventsQuery.data?.length ? <ol className="space-y-3">{eventsQuery.data.map((event) => <li key={event.id} className="border-l-2 border-border pl-3"><p className="text-sm font-medium">{eventLabels[event.event_type] ?? event.event_type}{event.old_status && event.new_status ? ` : ${statusLabels[event.old_status] ?? event.old_status} → ${statusLabels[event.new_status] ?? event.new_status}` : event.new_status ? ` : ${statusLabels[event.new_status] ?? event.new_status}` : ""}</p><p className="text-xs text-muted-foreground">{new Date(event.created_at).toLocaleString("fr-FR")}</p></li>)}</ol> : <p className="text-sm text-muted-foreground">Aucun événement enregistré.</p>}
+      {eventsQuery.isPending ? <p className="text-sm text-muted-foreground">Chargement de l'historique…</p> : eventsQuery.isError ? <p className="text-sm text-destructive">Impossible de charger l'historique.</p> : eventsQuery.data?.length ? <ol className="space-y-4">{eventsQuery.data.map((event) => {
+        const details = eventDetails(event);
+        const transition = event.old_status && event.new_status ? " : " + (statusLabels[event.old_status] ?? event.old_status) + " → " + (statusLabels[event.new_status] ?? event.new_status) : event.new_status ? " : " + (statusLabels[event.new_status] ?? event.new_status) : "";
+        return <li key={event.id} className="relative border-l-2 border-border pb-1 pl-4 last:border-transparent">
+          <span className="absolute -left-[5px] top-1 h-2 w-2 rounded-full bg-primary" />
+          <p className="text-sm font-semibold">{(eventLabels[event.event_type] ?? event.event_type) + transition}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{new Date(event.created_at).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })} · {event.actor_id ? actorNames.get(event.actor_id) ?? (eventActorsQuery.isPending ? "Chargement de l'auteur…" : "Utilisateur") : "Système"}</p>
+          {details.length > 0 && <ul className="mt-2 space-y-1 text-sm text-muted-foreground">{details.map((line, index) => <li key={index}>• {line}</li>)}</ul>}
+        </li>;
+      })}</ol> : <p className="text-sm text-muted-foreground">Aucun événement enregistré.</p>}
     </CardContent></Card>
   </div>;
 }
