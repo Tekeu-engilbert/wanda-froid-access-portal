@@ -36,6 +36,7 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
     follow_up: "Aucune", recommendations: "", client_contact_name: "", client_comment: "",
   });
   const [initialized, setInitialized] = useState(false);
+  const [reviewNote, setReviewNote] = useState("");
   const { data: user } = useQuery({
     queryKey: ["auth", "current-user"],
     queryFn: async () => {
@@ -135,7 +136,7 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
   }, [report, initialized]);
   const isReviewer = roles.includes("admin") || roles.includes("secretaire");
   const isAssignedTechnician = roles.includes("technicien") && intervention.assigned_technician_id === user?.id;
-  const canEditDraft = isAssignedTechnician && (!report || report.status === "brouillon");
+  const canEditDraft = isAssignedTechnician && (!report || ["brouillon", "a_corriger"].includes(report.status));
   const canSubmit = canEditDraft && ["en_route", "en_cours", "en_attente", "terminee"].includes(intervention.status);
   const canReview = isReviewer && report?.status === "soumis";
   const updateField = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((current) => ({ ...current, [key]: value }));
@@ -186,7 +187,7 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
   const review = useMutation({
     mutationFn: async () => {
       if (!report || !canReview || !user?.id) throw new Error("Vous ne pouvez pas valider ce rapport.");
-      const { error } = await supabase.from("intervention_reports").update({ status: "valide", reviewed_by: user.id }).eq("id", report.id);
+      const { error } = await supabase.from("intervention_reports").update({ status: "valide", reviewed_by: user.id, review_note: null }).eq("id", report.id);
       if (error) throw error;
     },
     onSuccess: async () => {
@@ -194,6 +195,20 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
       toast.success("Rapport validé.");
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "Validation impossible."),
+  });
+  const requestCorrection = useMutation({
+    mutationFn: async () => {
+      if (!report || !canReview || !user?.id) throw new Error("Vous ne pouvez pas demander une correction.");
+      if (reviewNote.trim().length < 5) throw new Error("Précisez les corrections attendues (5 caractères minimum).");
+      const { error } = await supabase.from("intervention_reports").update({ status: "a_corriger", reviewed_by: user.id, review_note: reviewNote.trim() }).eq("id", report.id);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["business", "interventions", intervention.id, "report"] });
+      setReviewNote("");
+      toast.success("Rapport retourné au technicien pour correction.");
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Demande de correction impossible."),
   });
 
   if (reportQuery.isPending) return <Card><CardContent className="p-5 text-sm text-muted-foreground">Chargement du rapport terrain…</CardContent></Card>;
@@ -219,7 +234,7 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
         <div className="flex items-center gap-2"><FileText className="h-5 w-5 text-primary" /><h2 className="font-semibold text-navy">Rapport terrain / bon d’intervention</h2></div>
         <div className="flex flex-wrap items-center gap-2">
-          {report && <Badge variant={report.status === "valide" ? "default" : report.status === "soumis" ? "secondary" : "outline"}>{report.status === "valide" ? "Validé" : report.status === "soumis" ? "Soumis" : "Brouillon"}</Badge>}
+          {report && <Badge variant={report.status === "valide" ? "default" : report.status === "soumis" ? "secondary" : report.status === "a_corriger" ? "destructive" : "outline"}>{report.status === "valide" ? "Validé" : report.status === "soumis" ? "Soumis" : report.status === "a_corriger" ? "À corriger" : "Brouillon"}</Badge>}
           {report?.reference && <Badge variant="outline">{report.reference}</Badge>}
         </div>
       </div>
@@ -265,12 +280,19 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
         </section>
         <div className="flex flex-wrap gap-2 print:hidden">
           {canEditDraft && <><Button type="button" variant="outline" disabled={save.isPending} onClick={() => save.mutate(false)}><Save className="mr-2 h-4 w-4" />Enregistrer brouillon</Button><Button type="button" disabled={save.isPending || !canSubmit} onClick={() => save.mutate(true)}><CheckCircle2 className="mr-2 h-4 w-4" />Soumettre le rapport</Button></>}
-          {canReview && <Button type="button" disabled={review.isPending} onClick={() => review.mutate()}><CheckCircle2 className="mr-2 h-4 w-4" />Valider le rapport</Button>}
+          {canReview && <div className="w-full space-y-2 rounded-md border p-3">
+            <label className="block space-y-1 text-sm"><span className="font-medium">Motif de correction (si nécessaire)</span><textarea className={fieldClass} rows={2} value={reviewNote} onChange={(e) => setReviewNote(e.target.value)} placeholder="Décrivez précisément les éléments à compléter ou corriger…" /></label>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" disabled={review.isPending || requestCorrection.isPending} onClick={() => review.mutate()}><CheckCircle2 className="mr-2 h-4 w-4" />Valider le rapport</Button>
+              <Button type="button" variant="outline" disabled={review.isPending || requestCorrection.isPending || reviewNote.trim().length < 5} onClick={() => requestCorrection.mutate()}>Demander une correction</Button>
+            </div>
+          </div>}
           {report && <Button type="button" variant="outline" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Imprimer</Button>}
         </div>
       </div>}
       {!isAssignedTechnician && !report && <p className="text-xs text-muted-foreground">La création du rapport est réservée au technicien affecté à cette intervention.</p>}
-      {report && report.status !== "brouillon" && <p className="text-xs text-muted-foreground">Ce rapport est verrouillé après soumission. La validation est réservée à l’administrateur ou au secrétariat.</p>}
+      {report && report.status === "soumis" && <p className="text-xs text-muted-foreground">Rapport en attente de traitement. Seuls l’administrateur ou le secrétariat peuvent le valider ou demander une correction.</p>}
+      {report && report.status === "valide" && <p className="text-xs text-muted-foreground">Rapport validé et verrouillé définitivement.</p>}
       <p className="text-xs text-muted-foreground print:hidden">Les pièces jointes sont conservées dans un espace privé et verrouillées après soumission. Le nom du représentant client et ses observations restent des champs textuels, sans valeur de signature électronique.</p>
       <p className="hidden border-t pt-3 text-[10px] text-muted-foreground print:block">Compte rendu technique interne. Les noms saisis ne constituent pas une signature électronique. Les pièces jointes restent consultables dans l’espace privé et ne sont pas intégrées automatiquement à cette impression.</p>
     </CardContent>
