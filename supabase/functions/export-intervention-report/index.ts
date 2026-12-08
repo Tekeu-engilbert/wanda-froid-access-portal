@@ -164,6 +164,15 @@ Deno.serve(async (request: Request) => {
   line("Type d'intervention", intervention.intervention_type);
   line("Technicien", report.technician_name);
 
+  section("Checklist technique");
+  const checklist = Array.isArray(report.checklist) ? report.checklist as Array<Record<string, unknown>> : [];
+  if (checklist.length === 0) line("Checklist", "Aucun contrôle enregistré.");
+  for (const item of checklist) {
+    const status = item.checked === true ? "Effectué" : "Non effectué";
+    line(status, item.label);
+    if (typeof item.comment === "string" && item.comment.trim()) paragraph("Observation", item.comment);
+  }
+
   section("Diagnostic et travaux");
   paragraph("Constat et diagnostic", report.findings);
   paragraph("Travaux réalisés", report.work_done);
