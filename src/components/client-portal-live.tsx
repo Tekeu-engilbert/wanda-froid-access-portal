@@ -102,6 +102,22 @@ type ClientContract = {
   visits: ClientContractVisit[];
 };
 
+type CatalogOffer = {
+  id: string;
+  slug: string;
+  name: string;
+  category: string;
+  audience: string[];
+  short_description: string;
+  description: string;
+  pricing_mode: "prix_fixe" | "a_partir_de" | "sur_devis";
+  price_amount: number | null;
+  currency: string;
+  price_unit: string | null;
+  duration_label: string | null;
+  is_featured: boolean;
+};
+
 type PortalData = {
   profile: { prenom: string | null; nom: string | null; telephone: string | null; actif: boolean; client_id: string | null };
   client: {
@@ -111,6 +127,7 @@ type PortalData = {
   };
   sites: Array<{ id: string; name: string; address: string; postal_code: string | null; city: string; contact_name: string | null; contact_phone: string | null; status: string }>;
   requests: Array<{ id: string; request_type: string; subject: string; message: string; urgency: string; status: string; created_at: string; updated_at: string }>;
+  offers: CatalogOffer[];
   interventions: ClientIntervention[];
   quotes: ClientQuote[];
   contracts: ClientContract[];
@@ -196,7 +213,7 @@ export function ClientPortalLivePage({ page }: { page: string }) {
         if (!profile || !profile.actif) throw new Error("Votre profil est inactif. Contactez Wanda Froid.");
         if (!profile.client_id) throw new Error("Votre compte n’est pas encore rattaché à une fiche client. Contactez Wanda Froid pour finaliser son activation.");
 
-        const [clientResult, sitesResult, equipmentResult, requestsResult, trackingResult, quoteTrackingResult, contractTrackingResult] = await Promise.all([
+        const [clientResult, sitesResult, equipmentResult, requestsResult, offersResult, trackingResult, quoteTrackingResult, contractTrackingResult] = await Promise.all([
           supabase.from("clients")
             .select("id,display_name,legal_name,contact_name,email,phone,billing_address,billing_postal_code,billing_city,status")
             .eq("id", profile.client_id).maybeSingle(),
@@ -209,6 +226,9 @@ export function ClientPortalLivePage({ page }: { page: string }) {
           supabase.from("client_service_requests")
             .select("id,request_type,subject,message,urgency,status,created_at,updated_at")
             .order("created_at", { ascending: false }).limit(50),
+          supabase.from("service_catalog")
+            .select("id,slug,name,category,audience,short_description,description,pricing_mode,price_amount,currency,price_unit,duration_label,is_featured")
+            .eq("is_published", true).order("display_order").order("name"),
           supabase.rpc("get_client_intervention_tracking"),
           supabase.rpc("get_client_quote_tracking"),
           supabase.rpc("get_client_contract_tracking"),
@@ -217,6 +237,7 @@ export function ClientPortalLivePage({ page }: { page: string }) {
         if (sitesResult.error) throw sitesResult.error;
         if (equipmentResult.error) throw equipmentResult.error;
         if (requestsResult.error) throw requestsResult.error;
+        if (offersResult.error) throw offersResult.error;
         if (trackingResult.error) throw trackingResult.error;
         if (quoteTrackingResult.error) throw quoteTrackingResult.error;
         if (contractTrackingResult.error) throw contractTrackingResult.error;
@@ -228,6 +249,7 @@ export function ClientPortalLivePage({ page }: { page: string }) {
           sites: sitesResult.data ?? [],
           equipments: equipmentResult.data ?? [],
           requests: requestsResult.data ?? [],
+          offers: (offersResult.data ?? []) as CatalogOffer[],
           interventions: ((trackingResult.data as unknown as { interventions?: ClientIntervention[] } | null)?.interventions ?? []),
           quotes: ((quoteTrackingResult.data as unknown as { quotes?: ClientQuote[] } | null)?.quotes ?? []),
           contracts: ((contractTrackingResult.data as unknown as { contracts?: ClientContract[] } | null)?.contracts ?? []),
@@ -482,6 +504,33 @@ export function ClientPortalLivePage({ page }: { page: string }) {
           </div>
         </CardContent>
       </Card>}
+
+      {!loading && !error && data && current === "nos-offres" && <section className="space-y-5">
+        <div className="rounded-xl border bg-sky-50/70 p-4 text-sm text-slate-700">
+          Découvrez les prestations proposées par WANDA FROID. Les modalités et le prix définitif sont confirmés après étude de votre besoin et établissement d’un devis lorsque nécessaire.
+        </div>
+        {data.offers.length === 0 ? <Card><CardContent className="p-6 text-center text-sm text-muted-foreground">Aucune offre n’est actuellement publiée. Contactez notre équipe pour présenter votre besoin.</CardContent></Card> : <>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {data.offers.map((offer) => <Card key={offer.id} className={offer.is_featured ? "border-primary/40 shadow-sm" : ""}>
+              <CardHeader className="space-y-2">
+                <div className="flex items-center justify-between gap-2"><Badge variant="secondary">{offer.category}</Badge>{offer.is_featured && <Badge>À découvrir</Badge>}</div>
+                <CardTitle className="text-lg text-navy">{offer.name}</CardTitle>
+                <p className="text-sm text-muted-foreground">{offer.short_description}</p>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-sm leading-relaxed">{offer.description}</p>
+                <div className="rounded-lg bg-muted/50 p-3">
+                  <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Tarification</p>
+                  <p className="mt-1 font-semibold text-navy">{offer.pricing_mode === "sur_devis" ? "Sur devis" : offer.pricing_mode === "a_partir_de" ? `À partir de ${moneyLabel(Number(offer.price_amount), offer.currency)}` : moneyLabel(Number(offer.price_amount), offer.currency)}{offer.price_unit ? ` / ${offer.price_unit}` : ""}</p>
+                  {offer.duration_label && <p className="mt-1 text-xs text-muted-foreground">Durée indicative : {offer.duration_label}</p>}
+                </div>
+                <a href="/app/mes-demandes" className="inline-flex w-full items-center justify-center rounded-md bg-[#0B2545] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#1D6FB8]">Demander des informations ou un devis</a>
+              </CardContent>
+            </Card>)}
+          </div>
+          <p className="text-xs text-muted-foreground">Les prix éventuellement affichés sont indicatifs. Le devis transmis par WANDA FROID précise les prestations, quantités, taxes applicables et conditions définitives.</p>
+        </>}
+      </section>}
 
       {!loading && !error && data && current === "mes-demandes" && <div className="grid gap-5 lg:grid-cols-[.9fr_1.1fr]">
         <Card>
