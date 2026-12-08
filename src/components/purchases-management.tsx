@@ -43,7 +43,7 @@ export function PurchasesManagementPage() {
   const [invoiceLineValues, setInvoiceLineValues] = useState<Record<string, { quantity: string; unit_price_ht: string; vat_rate: string }>>({});
   const [paymentFormValues, setPaymentFormValues] = useState<Record<string, { amount: string; payment_date: string; payment_method: string; payment_reference: string; notes: string }>>({});
   const [paymentReversalReasons, setPaymentReversalReasons] = useState<Record<string, string>>({});
-  const [creditNoteForms, setCreditNoteForms] = useState<Record<string, { number: string; date: string; reason: string; ht: string; vat: string; ttc: string }>>({});
+  const [creditNoteForms, setCreditNoteForms] = useState<Record<string, { number: string; date: string; reason: string; ht: string; vat: string; ttc: string; returnId: string }>>({});
   const [creditRefundForms, setCreditRefundForms] = useState<Record<string, { amount: string; date: string; method: string; reference: string; notes: string }>>({});
   const [financeFrom, setFinanceFrom] = useState("");
   const [financeTo, setFinanceTo] = useState("");
@@ -273,10 +273,10 @@ export function PurchasesManagementPage() {
   }, onError: (e: any) => toast.error(e.message || "Enregistrement du règlement impossible.") });
 
   const registerCreditNote = useMutation({ mutationFn: async (invoiceId: string) => {
-    const values = creditNoteForms[invoiceId] ?? { number: "", date: today(), reason: "", ht: "", vat: "", ttc: "" };
+    const values = creditNoteForms[invoiceId] ?? { number: "", date: today(), reason: "", ht: "", vat: "", ttc: "", returnId: "none" };
     const amounts = [values.ht, values.vat, values.ttc].map(Number);
     if (!values.number.trim() || values.reason.trim().length < 5 || !values.date || amounts.some(value => !Number.isFinite(value) || value < 0) || amounts[2] <= 0 || Math.abs(amounts[2] - amounts[0] - amounts[1]) > 0.02) throw new Error("Vérifiez la référence, le motif et les montants HT, TVA et TTC de l’avoir.");
-    const { error } = await db.rpc("register_supplier_credit_note", { p_invoice_id: invoiceId, p_credit_note_number: values.number.trim(), p_credit_note_date: values.date, p_reason: values.reason.trim(), p_total_ht: amounts[0], p_total_vat: amounts[1], p_total_ttc: amounts[2], p_supplier_return_id: null });
+    const { error } = await db.rpc("register_supplier_credit_note", { p_invoice_id: invoiceId, p_credit_note_number: values.number.trim(), p_credit_note_date: values.date, p_reason: values.reason.trim(), p_total_ht: amounts[0], p_total_vat: amounts[1], p_total_ttc: amounts[2], p_supplier_return_id: values.returnId !== "none" ? values.returnId : null });
     if (error) throw error;
   }, onSuccess: async (_data, invoiceId) => {
     await Promise.all([qc.invalidateQueries({ queryKey: ["business", "purchase-orders", selectedOrderId, "supplier-invoices"] }), qc.invalidateQueries({ queryKey: ["business", "supplier-invoice-finance"] })]);
@@ -481,13 +481,13 @@ export function PurchasesManagementPage() {
     </li>;
   })}</ul> : <p className="text-xs text-muted-foreground">Aucun avoir enregistré.</p>}
   <form className="grid gap-2 rounded-md bg-muted/40 p-3 sm:grid-cols-2" onSubmit={e=>{e.preventDefault();registerCreditNote.mutate(invoice.id);}}>
-    {(() => { const values=creditNoteForms[invoice.id] ?? {number:"",date:today(),reason:"",ht:"",vat:"",ttc:""}; return <>
+    {(() => { const values=creditNoteForms[invoice.id] ?? {number:"",date:today(),reason:"",ht:"",vat:"",ttc:"",returnId:"none"}; return <>
       <div className="space-y-1"><Label>Référence de l’avoir *</Label><Input required maxLength={100} value={values.number} onChange={e=>setCreditNoteForms(prev=>({...prev,[invoice.id]:{...values,number:e.target.value}}))}/></div>
       <div className="space-y-1"><Label>Date de l’avoir *</Label><Input required type="date" max={today()} value={values.date} onChange={e=>setCreditNoteForms(prev=>({...prev,[invoice.id]:{...values,date:e.target.value}}))}/></div>
       <div className="space-y-1"><Label>Montant HT (€) *</Label><Input required type="number" min="0" step="0.01" value={values.ht} onChange={e=>setCreditNoteForms(prev=>({...prev,[invoice.id]:{...values,ht:e.target.value}}))}/></div>
       <div className="space-y-1"><Label>TVA (€) *</Label><Input required type="number" min="0" step="0.01" value={values.vat} onChange={e=>setCreditNoteForms(prev=>({...prev,[invoice.id]:{...values,vat:e.target.value}}))}/></div>
       <div className="space-y-1"><Label>Total TTC (€) *</Label><Input required type="number" min="0.01" step="0.01" value={values.ttc} onChange={e=>setCreditNoteForms(prev=>({...prev,[invoice.id]:{...values,ttc:e.target.value}}))}/></div>
-      <div className="space-y-1 sm:col-span-2"><Label>Motif de l’avoir *</Label><Textarea required minLength={5} maxLength={1000} rows={2} value={values.reason} onChange={e=>setCreditNoteForms(prev=>({...prev,[invoice.id]:{...values,reason:e.target.value}}))} placeholder="Retour, remise, correction de prix…"/></div>
+      <div className="space-y-1"><Label>Retour fournisseur associé</Label><Select value={values.returnId} onValueChange={value=>setCreditNoteForms(prev=>({...prev,[invoice.id]:{...values,returnId:value}}))}><SelectTrigger><SelectValue placeholder="Aucun retour associé"/></SelectTrigger><SelectContent><SelectItem value="none">Aucun retour associé</SelectItem>{(returnsQuery.data ?? []).map((ret: any)=><SelectItem key={ret.id} value={ret.id}>{ret.reference}</SelectItem>)}</SelectContent></Select></div><div className="space-y-1 sm:col-span-2"><Label>Motif de l’avoir *</Label><Textarea required minLength={5} maxLength={1000} rows={2} value={values.reason} onChange={e=>setCreditNoteForms(prev=>({...prev,[invoice.id]:{...values,reason:e.target.value}}))} placeholder="Retour, remise, correction de prix…"/></div>
       <div className="sm:col-span-2"><Button type="submit" size="sm" variant="outline" disabled={registerCreditNote.isPending}>{registerCreditNote.isPending ? "Enregistrement…" : "Enregistrer l’avoir fournisseur"}</Button></div>
     </>; })()}
   </form>
