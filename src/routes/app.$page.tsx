@@ -9,6 +9,7 @@ import { AdminUsersPage } from "@/components/admin-users-page";
 import { AdminChecklistsPage } from "@/components/admin-checklists-page";
 import { SparePartsManagementPage } from "@/components/spare-parts-tracking";
 import { RealProfitabilityPage } from "@/components/real-profitability-page";
+import { ServiceCatalogAdminPage } from "@/components/service-catalog-admin";
 
 export const Route = createFileRoute("/app/$page")({
   loader: ({ params }) => {
@@ -44,6 +45,7 @@ function PageView() {
   if (page === "utilisateurs") return <AdminUsersPage />;
   if (page === "checklists") return <AdminChecklistsPage />;
   if (page === "pieces") return <SparePartsManagementPage />;
+  if (page === "catalogue-prestations" && (role === "admin" || role === "secretaire")) return <ServiceCatalogAdminPage />;
   if (page === "rentabilite" && role === "admin") return <RealProfitabilityPage />;
   const completedPages = ["devis", "factures", "rentabilite", "parametres", "envois", "mon-profil"];
   if (completedPages.includes(page)) return <WorkspacePage page={page} />;
