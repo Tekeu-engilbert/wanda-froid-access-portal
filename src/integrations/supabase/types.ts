@@ -367,6 +367,56 @@ export type Database = {
           },
         ]
       }
+      user_notifications: {
+        Row: {
+          id: string
+          recipient_id: string
+          intervention_id: string
+          event_id: number
+          notification_type: string
+          title: string
+          body: string
+          created_at: string
+          read_at: string | null
+        }
+        Insert: {
+          id?: string
+          recipient_id: string
+          intervention_id: string
+          event_id: number
+          notification_type: string
+          title: string
+          body: string
+          created_at?: string
+          read_at?: string | null
+        }
+        Update: {
+          read_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_notifications_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_notifications_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: false
+            referencedRelation: "interventions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_notifications_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "intervention_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       intervention_reports: {
         Row: {
           arrival_time: string | null
