@@ -39,6 +39,8 @@ export function PurchasesManagementPage() {
   const [receiptNotes, setReceiptNotes] = useState("");
   const [returnQuantities, setReturnQuantities] = useState<Record<string, string>>({});
   const [returnNotes, setReturnNotes] = useState("");
+  const [invoiceForm, setInvoiceForm] = useState({ invoice_number: "", invoice_date: today(), due_date: "", notes: "" });
+  const [invoiceLineValues, setInvoiceLineValues] = useState<Record<string, { quantity: string; unit_price_ht: string; vat_rate: string }>>({});
 
   const suppliersQuery = useQuery({ queryKey: ["business", "suppliers"], enabled: canManage, queryFn: async () => {
     const { data, error } = await db.from("suppliers").select("id,name,contact_name,email,phone,vat_number,active").eq("active", true).order("name");
@@ -49,7 +51,7 @@ export function PurchasesManagementPage() {
     if (error) throw error; return data ?? [];
   }});
   const ordersQuery = useQuery({ queryKey: ["business", "purchase-orders"], enabled: canManage, queryFn: async () => {
-    const { data, error } = await db.from("purchase_orders").select("id,reference,status,order_date,expected_date,created_at,suppliers(name)").order("created_at", { ascending: false }).limit(100);
+    const { data, error } = await db.from("purchase_orders").select("id,reference,status,order_date,expected_date,created_at,supplier_id,suppliers(name)").order("created_at", { ascending: false }).limit(100);
     if (error) throw error; return data ?? [];
   }});
   const itemsQuery = useQuery({ queryKey: ["business", "purchase-orders", selectedOrderId, "items"], enabled: canManage && !!selectedOrderId, queryFn: async () => {
@@ -65,6 +67,14 @@ export function PurchasesManagementPage() {
       .select("id,quantity_received,returned_quantity,unit_cost_ht_snapshot,purchase_receipts!inner(purchase_order_id),purchase_order_items(description,spare_parts(reference,unit))")
       .eq("purchase_receipts.purchase_order_id", selectedOrderId)
       .order("created_at");
+    if (error) throw error; return data ?? [];
+  }});
+  const invoiceItemsQuery = useQuery({ queryKey: ["business", "purchase-orders", selectedOrderId, "invoiced-items"], enabled: canManage && !!selectedOrderId, queryFn: async () => {
+    const { data, error } = await db.from("supplier_invoice_items").select("purchase_order_item_id,billed_quantity,supplier_invoices!inner(purchase_order_id)").eq("supplier_invoices.purchase_order_id", selectedOrderId);
+    if (error) throw error; return data ?? [];
+  }});
+  const invoicesQuery = useQuery({ queryKey: ["business", "purchase-orders", selectedOrderId, "supplier-invoices"], enabled: canManage && !!selectedOrderId, queryFn: async () => {
+    const { data, error } = await db.from("supplier_invoices").select("id,invoice_number,invoice_date,due_date,total_ht,total_vat,total_ttc,notes,created_at,supplier_invoice_items(description,billed_quantity,unit_price_ht,vat_rate,line_ht,line_vat,line_ttc)").eq("purchase_order_id", selectedOrderId).order("invoice_date", { ascending: false });
     if (error) throw error; return data ?? [];
   }});
   const returnsQuery = useQuery({ queryKey: ["business", "purchase-orders", selectedOrderId, "returns"], enabled: canManage && !!selectedOrderId, queryFn: async () => {
@@ -121,6 +131,34 @@ export function PurchasesManagementPage() {
     ]);
     setReceiveQuantities({}); setReceiptNotes(""); toast.success("Réception enregistrée. Le stock a été mis à jour.");
   }, onError: (e: any) => toast.error(e.message || "Réception impossible.") });
+
+  const registerInvoice = useMutation({ mutationFn: async () => {
+    const billedByItem = new Map<string, number>();
+    for (const row of invoiceItemsQuery.data ?? []) billedByItem.set(row.purchase_order_item_id, (billedByItem.get(row.purchase_order_item_id) ?? 0) + Number(row.billed_quantity));
+    const lines = (itemsQuery.data ?? []).map((item: any) => {
+      const remaining = Math.max(0, Number(item.received_quantity) - (billedByItem.get(item.id) ?? 0));
+      const values = invoiceLineValues[item.id] ?? { quantity: String(remaining), unit_price_ht: String(item.unit_cost_ht_snapshot), vat_rate: "20" };
+      return { order_item_id: item.id, description: item.description, quantity: Number(values.quantity), unit_price_ht: Number(values.unit_price_ht), vat_rate: Number(values.vat_rate), remaining };
+    }).filter(line => line.quantity > 0);
+    if (!invoiceForm.invoice_number.trim() || !lines.length || lines.some(line => !Number.isFinite(line.quantity) || line.quantity <= 0 || line.quantity > line.remaining || !Number.isFinite(line.unit_price_ht) || line.unit_price_ht < 0 || !Number.isFinite(line.vat_rate) || line.vat_rate < 0 || line.vat_rate > 100)) throw new Error("Vérifiez le numéro de facture et les quantités, prix HT et taux de TVA saisis.");
+    const { error } = await db.rpc("register_supplier_invoice", {
+      p_supplier_id: (selectedOrder as any).supplier_id,
+      p_purchase_order_id: selectedOrderId,
+      p_invoice_number: invoiceForm.invoice_number.trim(),
+      p_invoice_date: invoiceForm.invoice_date,
+      p_due_date: invoiceForm.due_date || null,
+      p_lines: lines.map(({ remaining, ...line }) => line),
+      p_notes: invoiceForm.notes.trim() || null,
+    });
+    if (error) throw error;
+  }, onSuccess: async () => {
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: ["business", "purchase-orders", selectedOrderId, "invoiced-items"] }),
+      qc.invalidateQueries({ queryKey: ["business", "purchase-orders", selectedOrderId, "supplier-invoices"] }),
+    ]);
+    setInvoiceForm({ invoice_number: "", invoice_date: today(), due_date: "", notes: "" }); setInvoiceLineValues({});
+    toast.success("Facture fournisseur enregistrée et rapprochée.");
+  }, onError: (e: any) => toast.error(e.message || "Enregistrement de la facture fournisseur impossible.") });
 
   const returnGoods = useMutation({ mutationFn: async () => {
     const lines = (returnableItemsQuery.data ?? []).map((item: any) => ({
@@ -207,6 +245,34 @@ export function PurchasesManagementPage() {
         <div className="space-y-1"><Label>Note de réception</Label><Input maxLength={500} value={receiptNotes} onChange={e=>setReceiptNotes(e.target.value)} placeholder="Bon de livraison, réserve, colis manquant…"/></div>
         <Button type="submit" disabled={receiveOrder.isPending}>{receiveOrder.isPending ? "Enregistrement…" : "Valider cette réception et mettre le stock à jour"}</Button>
       </form>}
+      <section className="space-y-3 rounded-lg border p-3">
+        <div><h3 className="font-semibold">Factures fournisseur & rapprochement</h3><p className="text-xs text-muted-foreground">Enregistrez les factures liées aux quantités réceptionnées. Les quantités déjà facturées sont déduites du solde disponible.</p></div>
+        {invoiceItemsQuery.isError || invoicesQuery.isError ? <p className="text-sm text-destructive">Impossible de charger les données de rapprochement des factures.</p> : null}
+        {selectedOrder.status !== "brouillon" && selectedOrder.status !== "annulee" && <form className="space-y-3" onSubmit={e => { e.preventDefault(); registerInvoice.mutate(); }}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1"><Label>Numéro de facture fournisseur *</Label><Input required maxLength={100} value={invoiceForm.invoice_number} onChange={e => setInvoiceForm({...invoiceForm,invoice_number:e.target.value})} placeholder="Référence figurant sur la facture"/></div>
+            <div className="space-y-1"><Label>Date de facture *</Label><Input required type="date" value={invoiceForm.invoice_date} onChange={e => setInvoiceForm({...invoiceForm,invoice_date:e.target.value})}/></div>
+            <div className="space-y-1"><Label>Date d’échéance</Label><Input type="date" min={invoiceForm.invoice_date} value={invoiceForm.due_date} onChange={e => setInvoiceForm({...invoiceForm,due_date:e.target.value})}/></div>
+          </div>
+          {itemsQuery.isPending || invoiceItemsQuery.isPending ? <p className="text-sm text-muted-foreground">Calcul des quantités facturables…</p> : (itemsQuery.data ?? []).map((item: any) => {
+            const billed = (invoiceItemsQuery.data ?? []).filter((row: any) => row.purchase_order_item_id === item.id).reduce((sum: number, row: any) => sum + Number(row.billed_quantity), 0);
+            const remaining = Math.max(0, Number(item.received_quantity) - billed);
+            if (remaining <= 0) return null;
+            const values = invoiceLineValues[item.id] ?? { quantity: String(remaining), unit_price_ht: String(item.unit_cost_ht_snapshot), vat_rate: "20" };
+            return <div key={item.id} className="grid gap-2 rounded-md bg-muted/40 p-3 sm:grid-cols-[minmax(0,1fr)_100px_130px_100px]">
+              <div className="text-sm"><p className="font-medium">{item.description}</p><p className="text-xs text-muted-foreground">Reçu : {qty(item.received_quantity)} · Déjà facturé : {qty(billed)} · Disponible : {qty(remaining)}</p></div>
+              <div className="space-y-1"><Label>Qté facturée</Label><Input type="number" min="0" max={remaining} step="0.001" value={values.quantity} onChange={e => setInvoiceLineValues(prev => ({...prev,[item.id]:{...values,quantity:e.target.value}}))}/></div>
+              <div className="space-y-1"><Label>Prix unitaire HT</Label><Input type="number" min="0" step="0.0001" value={values.unit_price_ht} onChange={e => setInvoiceLineValues(prev => ({...prev,[item.id]:{...values,unit_price_ht:e.target.value}}))}/></div>
+              <div className="space-y-1"><Label>TVA (%)</Label><Input type="number" min="0" max="100" step="0.01" value={values.vat_rate} onChange={e => setInvoiceLineValues(prev => ({...prev,[item.id]:{...values,vat_rate:e.target.value}}))}/></div>
+            </div>;
+          })}
+          <div className="space-y-1"><Label>Notes</Label><Input maxLength={1000} value={invoiceForm.notes} onChange={e => setInvoiceForm({...invoiceForm,notes:e.target.value})} placeholder="Écart de prix, frais annexes, référence du document…"/></div>
+          <Button type="submit" disabled={registerInvoice.isPending || itemsQuery.isPending || invoiceItemsQuery.isPending || !(itemsQuery.data ?? []).some((item: any) => Number(item.received_quantity) > (invoiceItemsQuery.data ?? []).filter((row: any) => row.purchase_order_item_id === item.id).reduce((sum: number,row: any)=>sum+Number(row.billed_quantity),0))}>{registerInvoice.isPending ? "Enregistrement…" : "Enregistrer la facture fournisseur"}</Button>
+        </form>}
+        <div><h4 className="mb-2 text-sm font-semibold">Factures enregistrées</h4>
+          {invoicesQuery.isPending ? <p className="text-sm text-muted-foreground">Chargement des factures…</p> : invoicesQuery.data?.length ? <div className="space-y-2">{invoicesQuery.data.map((invoice: any) => <div key={invoice.id} className="rounded-md border p-3"><div className="flex flex-wrap justify-between gap-2"><div><p className="font-medium">{invoice.invoice_number}</p><p className="text-xs text-muted-foreground">Facture du {new Date(invoice.invoice_date+"T12:00:00").toLocaleDateString("fr-FR")}{invoice.due_date ? " · Échéance "+new Date(invoice.due_date+"T12:00:00").toLocaleDateString("fr-FR") : ""}</p></div><div className="text-right text-sm"><p className="font-semibold">{money(invoice.total_ttc) TTC</p><p className="text-xs text-muted-foreground">{money(invoice.total_ht)} HT · TVA {money(invoice.total_vat)}</p></div></div>{invoice.notes && <p className="mt-1 text-xs text-muted-foreground">{invoice.notes}</p>}<ul className="mt-2 space-y-1 text-xs text-muted-foreground">{(invoice.supplier_invoice_items ?? []).map((line: any,i: number)=><li key={i}>{line.description} — {qty(line.billed_quantity)} × {money(line.unit_price_ht)} HT · TVA {line.vat_rate}%</li>)}</ul></div>)}</div> : <p className="text-sm text-muted-foreground">Aucune facture fournisseur enregistrée pour cette commande.</p>}
+        </div>
+      </section>
       {["recue","partiellement_recue"].includes(selectedOrder.status) && <form className="space-y-3 rounded-lg border p-3" onSubmit={e => { e.preventDefault(); returnGoods.mutate(); }}>
         <div className="flex items-center gap-2 font-semibold"><Truck className="h-4 w-4"/>Retourner des articles au fournisseur</div>
         {returnableItemsQuery.isPending ? <p className="text-sm text-muted-foreground">Chargement des articles reçus…</p> : returnableItemsQuery.isError ? <p className="text-sm text-destructive">Impossible de charger les articles reçus pour retour.</p> : (returnableItemsQuery.data ?? []).filter((item: any) => Number(item.quantity_received)>Number(item.returned_quantity)).length ? (returnableItemsQuery.data ?? []).filter((item: any) => Number(item.quantity_received)>Number(item.returned_quantity)).map((item: any) => {
