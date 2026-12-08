@@ -7,3 +7,7 @@ verify_jwt = false
 [functions.admin-user-management]
 # Authentification JWT requise ; le rôle admin actif est revérifié dans la fonction.
 verify_jwt = true
+
+[functions.export-intervention-report]
+# L'export PDF exige une session valide ; les droits métier sont revérifiés côté fonction.
+verify_jwt = true
