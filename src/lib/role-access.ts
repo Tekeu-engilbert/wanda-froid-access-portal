@@ -17,6 +17,7 @@ export function appPageFromPath(pathname: string): string | null {
   const tail = path.slice("/app/".length);
   if (tail === "tableau-de-bord") return "tableau-de-bord";
   if (tail === "ma-journee") return "ma-journee";
+  if (tail === "checklists") return "checklists";
   if (tail.startsWith("clients")) return "clients";
   if (tail.startsWith("equipements")) return "equipements";
   if (tail.startsWith("interventions")) return "interventions";
@@ -61,6 +62,7 @@ export function isRealWorkflowEnabled(pathname: string): boolean {
   return path === "/app/utilisateurs"
     || path === "/app/tableau-de-bord"
     || path === "/app/ma-journee"
+    || path === "/app/checklists"
     || path === "/app/demandes"
     || path === "/app/clients" || path.startsWith("/app/clients/")
     || path === "/app/equipements" || path.startsWith("/app/equipements/")
