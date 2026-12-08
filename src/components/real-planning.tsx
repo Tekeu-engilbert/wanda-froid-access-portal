@@ -265,6 +265,7 @@ export function RealPlanning() {
   const [anchor, setAnchor] = useState(() => calendarDate(new Date()));
   const [technicianFilter, setTechnicianFilter] = useState("tous");
   const [layout, setLayout] = useState<"calendrier" | "techniciens">("calendrier");
+  const [slotDuration, setSlotDuration] = useState("60");
 
   const range = useMemo(() => {
     if (view === "jour") {
@@ -358,6 +359,43 @@ export function RealPlanning() {
     .map((item) => ({ technician_id: item.assigned_technician_id!, starts_at: item.planned_start, ends_at: item.planned_end })),
   [interventionsQuery.data]);
   const canViewTeamHours = role === "admin" || role === "secretaire" || role === "employe";
+  const canFindTeamSlots = role === "admin" || role === "secretaire";
+  const slotSearchDate = toDateKey(anchor);
+  const slotRecommendations = useMemo(() => {
+    if (!canFindTeamSlots) return [];
+    const weekday = new Date(`${slotSearchDate}T12:00:00Z`).getUTCDay() || 7;
+    const durationMs = Number(slotDuration) * 60_000;
+    const busyAbsences = absencesQuery.data ?? [];
+    return [...(directoryQuery.data?.technicians.values() ?? [])].map((technician) => {
+      const schedule = (workingHoursByTechnician.get(technician.id) ?? [])
+        .find((row) => row.weekday === weekday);
+      const availability = calculateTechnicianFreeSlots({
+        date: slotSearchDate,
+        technicianId: technician.id,
+        schedule,
+        absences: busyAbsences,
+        interventions: activeInterventionIntervals,
+      });
+      const slot = availability.slots.find((candidate) =>
+        new Date(candidate.endsAt).getTime() - new Date(candidate.startsAt).getTime() >= durationMs
+      );
+      return slot ? {
+        id: technician.id,
+        label: displayTech(technician),
+        startsAt: slot.startsAt,
+        endsAt: new Date(new Date(slot.startsAt).getTime() + durationMs).toISOString(),
+      } : null;
+    }).filter((item): item is { id: string; label: string; startsAt: string; endsAt: string } => item !== null)
+      .sort((a, b) => a.startsAt.localeCompare(b.startsAt) || a.label.localeCompare(b.label));
+  }, [
+    canFindTeamSlots,
+    slotSearchDate,
+    slotDuration,
+    absencesQuery.data,
+    directoryQuery.data,
+    workingHoursByTechnician,
+    activeInterventionIntervals,
+  ]);
 
   const absencesForDay = (date: Date) => {
     const start = businessDayStart(date);
@@ -401,6 +439,28 @@ export function RealPlanning() {
       <div><h1 className="text-2xl font-bold text-navy sm:text-3xl">Planning</h1><p className="text-sm text-muted-foreground">Calendrier partagé des interventions enregistrées</p></div>
       <Button asChild><Link to="/app/interventions"><ListChecks className="mr-2 h-4 w-4" /> Gérer les interventions</Link></Button>
     </div>
+    {canFindTeamSlots && <Card><CardContent className="space-y-4 p-4 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div><h2 className="font-semibold text-navy">Trouver un créneau disponible</h2><p className="text-sm text-muted-foreground">Comparez les premiers créneaux compatibles de chaque technicien avant de créer ou déplacer une intervention. Heure de Paris.</p></div>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="space-y-1 text-xs text-muted-foreground"><span className="block font-medium">Date</span><input aria-label="Date de recherche des disponibilités" type="date" className="rounded-md border bg-background px-3 py-2 text-sm text-foreground" value={slotSearchDate} onChange={(event) => { if (event.target.value) { setAnchor(calendarDate(new Date(`${event.target.value}T12:00:00Z`))); setView("jour"); } }} /></label>
+          <label className="space-y-1 text-xs text-muted-foreground"><span className="block font-medium">Durée requise</span><select aria-label="Durée du créneau recherché" className="rounded-md border bg-background px-3 py-2 text-sm text-foreground" value={slotDuration} onChange={(event) => setSlotDuration(event.target.value)}><option value="30">30 minutes</option><option value="60">1 heure</option><option value="90">1 h 30</option><option value="120">2 heures</option><option value="180">3 heures</option><option value="240">4 heures</option></select></label>
+        </div>
+      </div>
+      {interventionsQuery.isPending || directoryQuery.isPending || absencesQuery.isPending || workingHoursQuery.isPending
+        ? <p className="py-3 text-center text-sm text-muted-foreground">Calcul des disponibilités de l'équipe…</p>
+        : interventionsQuery.isError || directoryQuery.isError || absencesQuery.isError || workingHoursQuery.isError
+          ? <p role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Impossible de confirmer les créneaux. Vérifiez les droits d'accès et réessayez depuis le planning.</p>
+          : slotRecommendations.length === 0
+            ? <p className="rounded-md bg-muted/40 p-3 text-sm text-muted-foreground">Aucun technicien ne dispose d'un créneau continu de {Number(slotDuration) >= 60 ? `${Number(slotDuration) / 60} h` : `${slotDuration} min`} le {dateLabel(anchor, { weekday: "long", day: "numeric", month: "long" })}. Essayez une autre date ou une durée plus courte.</p>
+            : <div className="divide-y rounded-md border">
+              {slotRecommendations.map((candidate, index) => <div key={candidate.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
+                <div className="min-w-0"><p className="font-medium text-navy">{candidate.label}</p><p className="text-sm text-emerald-700">{timeLabel(candidate.startsAt)}–{timeLabel(candidate.endsAt)} · premier créneau continu disponible</p></div>
+                <Button size="sm" variant="outline" onClick={() => { setTechnicianFilter(candidate.id); setLayout("techniciens"); setView("jour"); }}>Voir son planning</Button>
+              </div>)}
+            </div>}
+      <p className="text-xs text-muted-foreground">Les créneaux proposés tiennent compte des horaires habituels, des pauses, des absences et des interventions non terminées. La vérification serveur reste obligatoire lors de l'affectation.</p>
+    </CardContent></Card>}
     <div className="flex flex-wrap items-center justify-between gap-3">
       <Tabs value={view} onValueChange={(v) => setView(v as typeof view)}><TabsList><TabsTrigger value="jour">Jour</TabsTrigger><TabsTrigger value="semaine">Semaine</TabsTrigger><TabsTrigger value="mois">Mois</TabsTrigger></TabsList></Tabs>
       <div className="flex items-center gap-2"><Button variant="outline" size="icon" aria-label="Période précédente" onClick={() => move(-1)}><ChevronLeft className="h-4 w-4" /></Button><Button variant="outline" onClick={() => setAnchor(calendarDate(new Date()))}>Aujourd'hui</Button><Button variant="outline" size="icon" aria-label="Période suivante" onClick={() => move(1)}><ChevronRight className="h-4 w-4" /></Button></div>
