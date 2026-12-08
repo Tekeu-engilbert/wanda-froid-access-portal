@@ -202,10 +202,20 @@ export function RealInterventionsList() {
     const cancelled = count("annulee");
     const eligible = total - cancelled;
     const completed = count("terminee");
+    const now = Date.now();
+    const nextSevenDays = now + 7 * 24 * 60 * 60 * 1000;
+    const active = all.filter((item) => item.status !== "terminee" && item.status !== "annulee");
+    const overdue = active.filter((item) => new Date(item.planned_end).getTime() < now);
+    const upcoming = active.filter((item) => {
+      const start = new Date(item.planned_start).getTime();
+      return start >= now && start <= nextSevenDays;
+    });
+    const unassigned = active.filter((item) => !item.assigned_technician_id);
     return {
       total, planned: count("planifiee"), confirmed: count("confirmee"),
       onRoad: count("en_route"), inProgress: count("en_cours"),
       waiting: count("en_attente"), completed, cancelled,
+      overdue: overdue.length, upcoming: upcoming.length, unassigned: unassigned.length,
       completionRate: eligible > 0 ? Math.round((completed / eligible) * 100) : 0,
       eligible,
     };
@@ -236,6 +246,11 @@ export function RealInterventionsList() {
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><span className="font-medium">Taux de réalisation</span><span className="font-semibold tabular-nums">{statusSummary.completionRate}%</span></div>
             <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${statusSummary.completionRate}%` }} /></div>
             <p className="text-xs text-muted-foreground">{statusSummary.completed} terminée(s) sur {statusSummary.eligible} intervention(s) non annulée(s). Les annulations sont exclues du calcul.</p>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3"><p className="text-xs text-muted-foreground">En retard</p><p className="text-2xl font-semibold tabular-nums">{statusSummary.overdue}</p><p className="text-xs text-muted-foreground">Échéance dépassée, hors dossiers terminés ou annulés</p></div>
+            <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">À venir sous 7 jours</p><p className="text-2xl font-semibold tabular-nums">{statusSummary.upcoming}</p><p className="text-xs text-muted-foreground">Interventions planifiées dans les sept prochains jours</p></div>
+            <div className="rounded-lg border border-amber-300/60 bg-amber-50/40 p-3"><p className="text-xs text-muted-foreground">Sans technicien affecté</p><p className="text-2xl font-semibold tabular-nums">{statusSummary.unassigned}</p><p className="text-xs text-muted-foreground">Dossiers actifs nécessitant une affectation</p></div>
           </div>
           <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3 lg:grid-cols-6">
             <div className="flex justify-between gap-2"><span className="text-muted-foreground">Planifiées</span><strong>{statusSummary.planned}</strong></div>
