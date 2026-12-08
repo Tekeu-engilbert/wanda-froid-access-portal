@@ -228,6 +228,22 @@ export function RealProfitabilityPage() {
     return { totalsByCurrency, totalPartsCost, totalLaborCost, totalOvertimePremiumCost, totalOvertimeMinutes, totalBillableMinutes, totalTravelCost, totalOtherCost, interventionRows, technicianRows, clientsRows, weeklyRows, acceptedCount: data.quotes.length, linkedCount: acceptedEURByIntervention.size };
   }, [data]);
 
+
+  const globalPerformance = {
+    interventions: data?.interventions.length ?? 0,
+    clients: data?.clients.length ?? 0,
+    technicians: new Set((data?.interventions ?? []).map((row) => row.assigned_technician_id).filter(Boolean)).size,
+    acceptedQuotes: report?.acceptedCount ?? 0,
+    linkedInterventions: report?.linkedCount ?? 0,
+    acceptedEUR: (report?.interventionRows ?? []).reduce((sum, row) => sum + row.revenue, 0),
+    partsCost: report?.totalPartsCost ?? 0,
+    laborCost: report?.totalLaborCost ?? 0,
+    overtimeCost: report?.totalOvertimePremiumCost ?? 0,
+    directCosts: (report?.totalTravelCost ?? 0) + (report?.totalOtherCost ?? 0),
+    contributionEUR: (report?.interventionRows ?? []).reduce((sum, row) => sum + row.contribution, 0),
+    validatedReports: (data?.reports ?? []).length,
+  };
+
   const weeklyTechnicians = [...new Map((report?.weeklyRows ?? []).map((row) => [row.technicianId, row.technician])).entries()]
     .sort((a, b) => a[1].localeCompare(b[1], "fr"));
   const filteredWeeklyRows = (report?.weeklyRows ?? []).filter((row) =>
@@ -334,6 +350,8 @@ export function RealProfitabilityPage() {
       <Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`}/>Actualiser</Button>
     </div>
     {error && <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">{error}</div>}
+
+    <Card><CardHeader><CardTitle className="flex items-center gap-2"><TrendingUp className="h-5 w-5"/>Vue globale de performance — WANDA FROID</CardTitle><p className="text-sm text-muted-foreground">Synthèse des données opérationnelles et commerciales actuellement enregistrées. Les montants de contribution ne concernent que les devis acceptés en EUR liés à une intervention.</p></CardHeader><CardContent><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Interventions enregistrées</p><p className="mt-1 text-2xl font-semibold">{loading ? "…" : globalPerformance.interventions}</p></div><div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Clients enregistrés</p><p className="mt-1 text-2xl font-semibold">{loading ? "…" : globalPerformance.clients}</p></div><div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Techniciens affectés</p><p className="mt-1 text-2xl font-semibold">{loading ? "…" : globalPerformance.technicians}</p></div><div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Rapports validés</p><p className="mt-1 text-2xl font-semibold">{loading ? "…" : globalPerformance.validatedReports}</p></div><div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Devis acceptés</p><p className="mt-1 text-2xl font-semibold">{loading ? "…" : globalPerformance.acceptedQuotes}</p></div><div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Interventions avec devis accepté lié (EUR)</p><p className="mt-1 text-2xl font-semibold">{loading ? "…" : globalPerformance.linkedInterventions}</p></div><div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Montant commercial lié (HT)</p><p className="mt-1 text-2xl font-semibold">{loading ? "…" : money(globalPerformance.acceptedEUR,"EUR")}</p></div><div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Contribution estimée (EUR)</p><p className="mt-1 text-2xl font-semibold">{loading ? "…" : money(globalPerformance.contributionEUR,"EUR")}</p></div></div><div className="mt-4 rounded-lg bg-muted/40 p-3"><p className="mb-2 text-sm font-medium">Coûts directs enregistrés (EUR)</p><div className="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4"><div className="flex justify-between gap-2"><span className="text-muted-foreground">Pièces</span><strong>{loading ? "…" : money(globalPerformance.partsCost,"EUR")}</strong></div><div className="flex justify-between gap-2"><span className="text-muted-foreground">Main-d’œuvre</span><strong>{loading ? "…" : money(globalPerformance.laborCost,"EUR")}</strong></div><div className="flex justify-between gap-2"><span className="text-muted-foreground">Majoration HS</span><strong>{loading ? "…" : money(globalPerformance.overtimeCost,"EUR")}</strong></div><div className="flex justify-between gap-2"><span className="text-muted-foreground">Déplacements et autres frais</span><strong>{loading ? "…" : money(globalPerformance.directCosts,"EUR")}</strong></div></div></div><p className="mt-3 text-xs text-muted-foreground">La contribution estimée est calculée uniquement sur les interventions disposant d’un devis accepté en EUR associé. Elle ne représente pas le bénéfice net : les charges fixes, impôts et frais généraux ne sont pas inclus. Les montants dans d’autres devises restent visibles dans les indicateurs commerciaux ci-dessous, sans conversion artificielle.</p></CardContent></Card>
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Devis acceptés</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{loading ? "…" : report?.acceptedCount ?? 0}</div><p className="text-xs text-muted-foreground">Documents non archivés</p></CardContent></Card>
       {[...((report?.totalsByCurrency ?? new Map()).entries())].map(([currency,total])=><Card key={currency}><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Montant accepté — {currency}</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{money(total,currency)}</div><p className="text-xs text-muted-foreground">Montant commercial estimatif HT</p></CardContent></Card>)}
