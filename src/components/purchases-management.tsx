@@ -151,7 +151,7 @@ export function PurchasesManagementPage() {
 
   return <div className="space-y-5">
     <div className="flex flex-wrap items-end justify-between gap-3">
-      <div><h1 className="text-2xl font-bold text-navy sm:text-3xl">Achats & fournisseurs</h1><p className="mt-1 text-sm text-muted-foreground">Commandes, réceptions partielles et valorisation du stock.</p></div>
+      <div><h1 className="text-2xl font-bold text-navy sm:text-3xl">Achats & fournisseurs</h1><p className="mt-1 text-sm text-muted-foreground">Commandes, réceptions partielles, retours fournisseurs et valorisation du stock.</p></div>
       <Button variant="outline" onClick={() => { void suppliersQuery.refetch(); void partsQuery.refetch(); void ordersQuery.refetch(); }}><RefreshCw className="mr-2 h-4 w-4"/>Actualiser</Button>
     </div>
 
