@@ -11,6 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Tables } from "@/integrations/supabase/types";
 import { businessDateTimeToUtc, formatBusinessDateTimeLocal } from "@/lib/business-time";
+import { calculateTechnicianFreeSlots } from "@/lib/technician-capacity";
 
 type Intervention = Tables<"interventions">;
 type Technician = { id: string; prenom: string | null; nom: string | null };
@@ -69,69 +70,6 @@ const displayTech = (tech?: Technician) => tech ? [tech.prenom, tech.nom].filter
 
 type WorkingHour = Tables<"technician_working_hours">;
 const weekdayLabels = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
-
-function calculateTechnicianFreeSlots(args: {
-  dateKey: string;
-  technicianId: string;
-  workingHour?: WorkingHour;
-  absences: TechnicianAbsence[];
-  interventions: Intervention[];
-}) {
-  const { dateKey, technicianId, workingHour, absences, interventions } = args;
-  if (!workingHour) return { state: "missing" as const, slots: [] as string[] };
-  if (!workingHour.is_working_day || !workingHour.starts_at || !workingHour.ends_at) {
-    return { state: "off" as const, slots: [] as string[] };
-  }
-  let dayStart: number;
-  let dayEnd: number;
-  try {
-    dayStart = businessDateTimeToUtc(dateKey, workingHour.starts_at.slice(0, 5)).getTime();
-    dayEnd = businessDateTimeToUtc(dateKey, workingHour.ends_at.slice(0, 5)).getTime();
-  } catch {
-    return { state: "invalid-local-time" as const, slots: [] as string[] };
-  }
-  const busy = [
-    ...absences.filter((absence) => absence.technician_id === technicianId).map((absence) => ({
-      start: new Date(absence.starts_at).getTime(), end: new Date(absence.ends_at).getTime(),
-    })),
-    ...interventions.filter((item) => item.assigned_technician_id === technicianId && !["terminee", "annulee"].includes(item.status)).map((item) => ({
-      start: new Date(item.planned_start).getTime(), end: new Date(item.planned_end).getTime(),
-    })),
-  ];
-  if (workingHour.break_starts_at && workingHour.break_ends_at) {
-    try {
-      busy.push({
-        start: businessDateTimeToUtc(dateKey, workingHour.break_starts_at.slice(0, 5)).getTime(),
-        end: businessDateTimeToUtc(dateKey, workingHour.break_ends_at.slice(0, 5)).getTime(),
-      });
-    } catch {
-      return { state: "invalid-local-time" as const, slots: [] as string[] };
-    }
-  }
-  const clipped = busy
-    .map((slot) => ({ start: Math.max(dayStart, slot.start), end: Math.min(dayEnd, slot.end) }))
-    .filter((slot) => slot.end > slot.start)
-    .sort((a, b) => a.start - b.start);
-  const merged: { start: number; end: number }[] = [];
-  for (const slot of clipped) {
-    const previous = merged[merged.length - 1];
-    if (previous && slot.start <= previous.end) previous.end = Math.max(previous.end, slot.end);
-    else merged.push({ ...slot });
-  }
-  const free: { start: number; end: number }[] = [];
-  let cursor = dayStart;
-  for (const slot of merged) {
-    if (slot.start > cursor) free.push({ start: cursor, end: slot.start });
-    cursor = Math.max(cursor, slot.end);
-  }
-  if (cursor < dayEnd) free.push({ start: cursor, end: dayEnd });
-  return {
-    state: free.length ? "available" as const : "busy" as const,
-    slots: free.filter((slot) => slot.end - slot.start >= 15 * 60_000).map((slot) =>
-      `${timeLabel(new Date(slot.start).toISOString())}–${timeLabel(new Date(slot.end).toISOString())}`
-    ),
-  };
-}
 
 function TechnicianWorkingHoursPanel({ technicians }: { technicians: Technician[] }) {
   const queryClient = useQueryClient();
@@ -415,6 +353,10 @@ export function RealPlanning() {
     }
     return grouped;
   }, [workingHoursQuery.data]);
+  const activeInterventionIntervals = useMemo(() => (interventionsQuery.data ?? [])
+    .filter((item) => item.assigned_technician_id && !["terminee", "annulee"].includes(item.status))
+    .map((item) => ({ technician_id: item.assigned_technician_id!, starts_at: item.planned_start, ends_at: item.planned_end })),
+  [interventionsQuery.data]);
   const canViewTeamHours = role === "admin" || role === "secretaire" || role === "employe";
 
   const absencesForDay = (date: Date) => {
@@ -493,8 +435,8 @@ export function RealPlanning() {
               const dateKey = toDateKey(date);
               const weekday = date.getUTCDay() === 0 ? 7 : date.getUTCDay();
               const workingHour = techHours.find((hour) => hour.weekday === weekday);
-              const availability = calculateTechnicianFreeSlots({ dateKey, technicianId: tech.id, workingHour, absences, interventions: interventionsQuery.data ?? [] });
-              const label = availability.state === "missing" ? "Horaires non configurés" : availability.state === "off" ? "Jour non travaillé" : availability.state === "invalid-local-time" ? "Horaire local inexistant ce jour (changement d'heure)" : availability.state === "busy" ? "Aucun créneau libre" : availability.slots.length ? availability.slots.join(" · ") : "Aucun créneau exploitable";
+              const availability = calculateTechnicianFreeSlots({ date: dateKey, technicianId: tech.id, schedule: workingHour, absences, interventions: activeInterventionIntervals });
+              const label = availability.state === "missing" ? "Horaires non configurés" : availability.state === "off" ? "Jour non travaillé" : availability.state === "invalid-local-time" ? "Horaire local inexistant ce jour (changement d'heure)" : availability.state === "busy" ? "Aucun créneau libre" : availability.slots.length ? availability.slots.map((slot) => `${timeLabel(slot.startsAt)}–${timeLabel(slot.endsAt)}`).join(" · ") : "Aucun créneau exploitable";
               return <div key={dateKey} className="flex flex-wrap items-start justify-between gap-2 text-xs"><span className="font-medium capitalize">{dateLabel(date, { weekday: "short", day: "numeric", month: "short" })}</span><span className={availability.state === "available" && availability.slots.length ? "text-emerald-700" : "text-muted-foreground"}>{label}</span></div>;
             })}</div>}
             {techItems.length ? <div className="space-y-2">{techItems.map(renderItem)}</div> : <p className="rounded-md bg-muted/40 p-3 text-center text-sm text-muted-foreground">Aucune intervention sur cette période</p>}
