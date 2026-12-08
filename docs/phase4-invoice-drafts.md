@@ -72,3 +72,35 @@
 - La documentation Supabase indique que cette protection interroge l'API Pwned Passwords de Have I Been Pwned et qu'elle est disponible sur les projets Supabase Pro et supérieurs.
 - Aucun outil de cette session ne permet de modifier directement le paramétrage Auth hébergé. Ne pas prétendre que le réglage est activé : l'administrateur du projet doit ouvrir Authentication → Sign In / Providers → Email (Auth settings), puis activer « Leaked password protection » si l'offre du projet le permet.
 - Une fois le réglage effectué, relancer le contrôle de sécurité Supabase. Aucun mot de passe utilisateur n'a été lu ou modifié.
+
+## Préparation du registre des règlements et des avoirs — 8 décembre 2026
+### État constaté
+- Le schéma public contient les tables `invoices`, `invoice_items`, `quotes`, `quote_items` et `commercial_document_versions`.
+- Aucune table dédiée aux paiements, aux allocations de paiement ou aux avoirs n'existe actuellement.
+- La table `invoices` ne possède ni numéro fiscal, ni date d'émission, ni date de paiement, ni montant réglé, ni statut de solde.
+- La contrainte actuelle maintient chaque facture au statut `brouillon`. La référence `internal_reference` est une référence de projet et ne doit jamais être réutilisée comme numéro fiscal.
+- Les échéances des projets sont des dates de travail indicatives. Elles ne créent pas de créance comptable et ne permettent pas de calculer des impayés.
+- Aucun enregistrement de paiement ou d'avoir ne doit être simulé pour peupler les écrans ou tester les parcours en environnement de production.
+
+### Architecture cible, non déployée
+- Séparer les documents fiscaux émis des projets internes. Une facture émise doit conserver un instantané immuable de l'identité entreprise, du client, des lignes, des taux de TVA, des totaux, des mentions et de la date/heure d'émission.
+- Prévoir un registre de paiements indépendant du document, avec date effective, montant positif, devise, moyen, référence externe facultative, auteur et horodatage. Les références bancaires et justificatifs ne doivent pas être publiés par défaut.
+- Prévoir une table d'affectation des règlements afin de permettre plusieurs paiements pour une facture et, si les règles métier le valident, un règlement réparti entre plusieurs factures. Chaque affectation doit être bornée par le montant disponible du paiement et le solde restant du document.
+- Les statuts de règlement (non réglée, partiellement réglée, réglée, trop-perçu à traiter) doivent être dérivés des montants émis et des affectations validées, jamais modifiés manuellement dans le navigateur.
+- Un avoir doit être un document distinct, lié à la facture d'origine, avec ses propres lignes et totaux négatifs ou un modèle de montant de correction strictement défini. Il ne doit jamais réécrire ni supprimer la facture d'origine. La validation doit empêcher qu'un cumul d'avoirs dépasse le montant corrigible de la facture, selon les règles à confirmer.
+- Les écritures de paiement validées et les documents émis doivent être corrigés par une opération compensatrice traçable, pas par suppression ou modification silencieuse.
+- Les permissions doivent être distinctes : consultation, saisie d'un règlement, validation d'un règlement, création d'un avoir, validation d'un avoir et émission fiscale. Les rôles autorisés restent à confirmer avant migration.
+- Toutes les nouvelles tables exposées devront avoir RLS activée, des privilèges minimaux et des policies fondées sur le compte actif et le rôle métier. Les opérations sensibles devront passer par des fonctions contrôlées côté base.
+- Les snapshots documentaires et le journal d'audit devront conserver l'auteur et l'horodatage, sans inclure les IBAN/BIC ou données bancaires sensibles dans les journaux.
+
+### Conditions préalables à toute mise en œuvre
+- Validation des mentions fiscales et légales de WANDA FROID, de la configuration TVA et des conditions de paiement.
+- Validation du processus métier : paiement partiel, acompte, trop-perçu, remboursement, mode de règlement, rapprochement et autorité de validation.
+- Validation du traitement des avoirs : motif, référence à la facture, correction totale/partielle, avoir d'avoir et archivage.
+- Validation des rôles pouvant saisir, vérifier et valider ces opérations.
+- Tests automatisés des limites de montant, doubles soumissions, concurrence, arrondis, devises, droits RLS et traçabilité avant toute activation.
+
+### Décision de sécurité
+- Aucun schéma de paiement/avoir n'a été créé dans cette étape : les règles métier et fiscales ne sont pas encore confirmées.
+- Aucun écran ne doit afficher un montant « payé », « restant dû » ou « impayé » tant qu'il n'est pas calculé à partir d'une facture effectivement émise et de règlements validés.
+- L'émission fiscale reste bloquée par les garde-fous existants tant que les informations légales et fiscales ne sont pas complètes et confirmées.
