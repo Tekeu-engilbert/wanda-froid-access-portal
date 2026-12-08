@@ -155,6 +155,24 @@ Deno.serve(async (request: Request) => {
   line("Statut du rapport", report.status);
   line("Date de visite", report.visit_date);
   line("Horaires réels", `${report.arrival_time ?? "—"} à ${report.departure_time ?? "—"}`);
+  const clockMinutes = (value: string | null) => {
+    if (!value) return null;
+    const [hours, minutes] = value.split(":").map(Number);
+    return hours * 60 + minutes;
+  };
+  const arrivalMinutes = clockMinutes(report.arrival_time);
+  const departureMinutes = clockMinutes(report.departure_time);
+  const grossMinutes = arrivalMinutes !== null && departureMinutes !== null ? Math.max(0, departureMinutes - arrivalMinutes) : null;
+  const breakMinutes = Number(report.break_minutes ?? 0);
+  const netMinutes = grossMinutes === null ? null : Math.max(0, grossMinutes - breakMinutes);
+  const overtimeMinutes = Number(report.overtime_minutes ?? 0);
+  const billableMinutes = report.billable_minutes == null ? netMinutes : Number(report.billable_minutes);
+  const hoursLabel = (minutes: number | null) => minutes === null ? "Non renseigné" : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`;
+  line("Durée de présence", hoursLabel(grossMinutes));
+  line("Temps de pause", hoursLabel(breakMinutes));
+  line("Temps travaillé net", hoursLabel(netMinutes));
+  line("Heures supplémentaires (incluses dans le temps travaillé)", hoursLabel(overtimeMinutes));
+  line("Temps facturable", hoursLabel(billableMinutes));
   line("Créneau prévu", `${new Date(intervention.planned_start).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })} – ${new Date(intervention.planned_end).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}`);
 
   section("Client et site");
