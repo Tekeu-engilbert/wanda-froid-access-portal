@@ -3,6 +3,7 @@ import { businessDateTimeToUtc } from "@/lib/business-time";
 import {
   calculateTechnicianCapacityHours,
   calculateTechnicianFreeSlots,
+  evaluateTechnicianAssignment,
   type TechnicianAbsenceInterval,
   type TechnicianScheduleRow,
 } from "@/lib/technician-capacity";
@@ -203,5 +204,78 @@ describe("technician free slots", () => {
       interventions: [],
     });
     expect(result).toEqual({ state: "invalid-local-time", slots: [] });
+  });
+});
+
+
+describe("technician assignment availability", () => {
+  const date = "2026-12-07";
+  const start = businessDateTimeToUtc(date, "09:00").toISOString();
+  const end = businessDateTimeToUtc(date, "10:30").toISOString();
+  const now = businessDateTimeToUtc(date, "08:00").getTime();
+  const schedule: TechnicianScheduleRow = {
+    technician_id: technicianId,
+    weekday: 1,
+    is_working_day: true,
+    starts_at: "08:00:00",
+    ends_at: "17:00:00",
+    break_starts_at: "12:00:00",
+    break_ends_at: "13:00:00",
+  };
+  const base = {
+    technicianId,
+    plannedStart: start,
+    plannedEnd: end,
+    schedule,
+    absences: [],
+    interventions: [],
+    now,
+  };
+
+  it("marks a technician available when the full requested interval is free", () => {
+    expect(evaluateTechnicianAssignment(base).state).toBe("available");
+  });
+
+  it("explains missing schedules and non-working days", () => {
+    expect(evaluateTechnicianAssignment({ ...base, schedule: undefined }).state).toBe("missing");
+    expect(evaluateTechnicianAssignment({
+      ...base, schedule: { ...schedule, is_working_day: false },
+    }).state).toBe("off");
+  });
+
+  it("explains assignments outside working hours and during breaks", () => {
+    expect(evaluateTechnicianAssignment({
+      ...base,
+      plannedStart: businessDateTimeToUtc(date, "07:00").toISOString(),
+      plannedEnd: businessDateTimeToUtc(date, "08:30").toISOString(),
+    }).state).toBe("outside-hours");
+    expect(evaluateTechnicianAssignment({
+      ...base,
+      plannedStart: businessDateTimeToUtc(date, "12:15").toISOString(),
+      plannedEnd: businessDateTimeToUtc(date, "12:45").toISOString(),
+    }).state).toBe("break");
+  });
+
+  it("explains absences and overlapping interventions", () => {
+    const interval = {
+      technician_id: technicianId,
+      starts_at: businessDateTimeToUtc(date, "09:30").toISOString(),
+      ends_at: businessDateTimeToUtc(date, "10:00").toISOString(),
+    };
+    expect(evaluateTechnicianAssignment({ ...base, absences: [interval] }).state).toBe("absence");
+    expect(evaluateTechnicianAssignment({ ...base, interventions: [interval] }).state).toBe("intervention");
+  });
+
+  it("rejects past and multi-day slots from the preview", () => {
+    expect(evaluateTechnicianAssignment({
+      ...base,
+      plannedStart: businessDateTimeToUtc(date, "07:00").toISOString(),
+      plannedEnd: businessDateTimeToUtc(date, "07:30").toISOString(),
+      now: businessDateTimeToUtc(date, "08:00").getTime(),
+    }).state).toBe("past");
+    expect(evaluateTechnicianAssignment({
+      ...base,
+      plannedEnd: businessDateTimeToUtc("2026-12-08", "10:30").toISOString(),
+    }).state).toBe("multi-day");
   });
 });
