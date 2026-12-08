@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertCircle, Building2, CalendarDays, Cpu, RefreshCw, UserRound } from "lucide-react";
+import { AlertCircle, Building2, CalendarDays, Cpu, FileText, RefreshCw, UserRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -38,6 +38,39 @@ type ClientIntervention = {
   reports: ClientInterventionReport[];
 };
 
+type ClientQuoteItem = {
+  id: string;
+  position: number;
+  description: string;
+  quantity: number;
+  unit: string;
+  unit_price: number;
+  discount_percent: number;
+  tax_rate: number | null;
+  line_total_ht: number;
+  line_tax_amount: number;
+  line_total_ttc: number;
+};
+
+type ClientQuote = {
+  id: string;
+  reference: string;
+  subject: string;
+  description: string | null;
+  status: string;
+  issue_date: string;
+  valid_until: string | null;
+  currency: string;
+  payment_terms: string | null;
+  delivery_terms: string | null;
+  sent_at: string | null;
+  decided_at: string | null;
+  items: ClientQuoteItem[];
+  total_ht: number;
+  total_tax: number;
+  total_ttc: number;
+};
+
 type PortalData = {
   profile: { prenom: string | null; nom: string | null; telephone: string | null; actif: boolean; client_id: string | null };
   client: {
@@ -48,12 +81,24 @@ type PortalData = {
   sites: Array<{ id: string; name: string; address: string; postal_code: string | null; city: string; contact_name: string | null; contact_phone: string | null; status: string }>;
   requests: Array<{ id: string; request_type: string; subject: string; message: string; urgency: string; status: string; created_at: string; updated_at: string }>;
   interventions: ClientIntervention[];
+  quotes: ClientQuote[];
   equipments: Array<{
     id: string; asset_code: string; category: string; designation: string; brand: string | null;
     model: string | null; serial_number: string | null; capacity_kw: number | null;
     installation_date: string | null; status: string; site_id: string | null;
   }>;
 };
+
+const quoteStatusLabels: Record<string, string> = {
+  envoye: "En attente de votre réponse",
+  accepte: "Accepté",
+  refuse: "Refusé",
+  expire: "Expiré",
+  annule: "Annulé",
+};
+
+const moneyLabel = (value: number, currency: string) =>
+  new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(Number(value) || 0);
 
 const titles: Record<ClientPage, string> = {
   "mon-tableau-de-bord": "Mon tableau de bord",
@@ -106,7 +151,7 @@ export function ClientPortalLivePage({ page }: { page: string }) {
         if (!profile || !profile.actif) throw new Error("Votre profil est inactif. Contactez Wanda Froid.");
         if (!profile.client_id) throw new Error("Votre compte n’est pas encore rattaché à une fiche client. Contactez Wanda Froid pour finaliser son activation.");
 
-        const [clientResult, sitesResult, equipmentResult, requestsResult, trackingResult] = await Promise.all([
+        const [clientResult, sitesResult, equipmentResult, requestsResult, trackingResult, quoteTrackingResult] = await Promise.all([
           supabase.from("clients")
             .select("id,display_name,legal_name,contact_name,email,phone,billing_address,billing_postal_code,billing_city,status")
             .eq("id", profile.client_id).maybeSingle(),
@@ -120,12 +165,14 @@ export function ClientPortalLivePage({ page }: { page: string }) {
             .select("id,request_type,subject,message,urgency,status,created_at,updated_at")
             .order("created_at", { ascending: false }).limit(50),
           supabase.rpc("get_client_intervention_tracking"),
+          supabase.rpc("get_client_quote_tracking"),
         ]);
         if (clientResult.error) throw clientResult.error;
         if (sitesResult.error) throw sitesResult.error;
         if (equipmentResult.error) throw equipmentResult.error;
         if (requestsResult.error) throw requestsResult.error;
         if (trackingResult.error) throw trackingResult.error;
+        if (quoteTrackingResult.error) throw quoteTrackingResult.error;
         if (!clientResult.data) throw new Error("La fiche client associée à votre compte est introuvable.");
 
         if (!cancelled) setData({
@@ -135,6 +182,7 @@ export function ClientPortalLivePage({ page }: { page: string }) {
           equipments: equipmentResult.data ?? [],
           requests: requestsResult.data ?? [],
           interventions: ((trackingResult.data as unknown as { interventions?: ClientIntervention[] } | null)?.interventions ?? []),
+          quotes: ((quoteTrackingResult.data as unknown as { quotes?: ClientQuote[] } | null)?.quotes ?? []),
         });
       } catch (cause) {
         if (!cancelled) setError(cause instanceof Error ? cause.message : "Impossible de charger votre espace client.");
@@ -282,6 +330,56 @@ export function ClientPortalLivePage({ page }: { page: string }) {
         </CardContent>
       </Card>}
 
+      {!loading && !error && data && current === "mes-devis" && <Card>
+        <CardHeader>
+          <CardTitle className="text-navy">Mes devis</CardTitle>
+          <p className="text-sm text-muted-foreground">Consultez les propositions commerciales qui vous ont été transmises par Wanda Froid.</p>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {data.quotes.length === 0 ? <div className="rounded-lg border border-dashed p-6 text-center">
+            <FileText className="mx-auto mb-2 h-8 w-8 text-muted-foreground" />
+            <p className="font-medium text-navy">Aucun devis disponible</p>
+            <p className="mt-1 text-sm text-muted-foreground">Les devis apparaîtront ici lorsqu’ils auront été transmis et associés à votre dossier client.</p>
+          </div> : data.quotes.map((quote) => <article key={quote.id} className="rounded-xl border p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div><p className="font-semibold text-navy">{quote.subject}</p><p className="mt-1 text-xs text-muted-foreground">{quote.reference}</p></div>
+              <Badge variant={quote.status === "accepte" ? "default" : "secondary"}>{quoteStatusLabels[quote.status] ?? quote.status}</Badge>
+            </div>
+            {quote.description && <p className="mt-3 whitespace-pre-wrap text-sm text-muted-foreground">{quote.description}</p>}
+            <div className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+              <p><span className="text-muted-foreground">Date du devis : </span>{dateLabel(quote.issue_date)}</p>
+              <p><span className="text-muted-foreground">Valable jusqu’au : </span>{dateLabel(quote.valid_until)}</p>
+              {quote.sent_at && <p><span className="text-muted-foreground">Transmis le : </span>{dateTimeLabel(quote.sent_at)}</p>}
+              {quote.decided_at && <p><span className="text-muted-foreground">Décision enregistrée le : </span>{dateTimeLabel(quote.decided_at)}</p>}
+            </div>
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full min-w-[520px] text-sm">
+                <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="py-2 pr-3 font-medium">Désignation</th><th className="px-2 py-2 text-right font-medium">Qté</th><th className="px-2 py-2 text-right font-medium">Prix unitaire</th><th className="px-2 py-2 text-right font-medium">TVA</th><th className="py-2 pl-2 text-right font-medium">Total TTC</th></tr></thead>
+                <tbody>
+                  {quote.items.map((item) => <tr key={item.id} className="border-b last:border-0">
+                    <td className="py-3 pr-3"><p className="font-medium">{item.description}</p>{item.discount_percent > 0 && <p className="text-xs text-muted-foreground">Remise : {item.discount_percent}%</p>}</td>
+                    <td className="px-2 py-3 text-right tabular-nums">{item.quantity} {item.unit}</td>
+                    <td className="px-2 py-3 text-right tabular-nums">{moneyLabel(item.unit_price, quote.currency)}</td>
+                    <td className="px-2 py-3 text-right tabular-nums">{item.tax_rate === null ? "—" : `${item.tax_rate}%`}</td>
+                    <td className="py-3 pl-2 text-right font-medium tabular-nums">{moneyLabel(item.line_total_ttc, quote.currency)}</td>
+                  </tr>)}
+                </tbody>
+              </table>
+            </div>
+            <div className="mt-4 ml-auto grid max-w-xs gap-1 border-t pt-3 text-sm">
+              <div className="flex justify-between"><span className="text-muted-foreground">Total HT</span><span className="tabular-nums">{moneyLabel(quote.total_ht, quote.currency)}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">TVA</span><span className="tabular-nums">{moneyLabel(quote.total_tax, quote.currency)}</span></div>
+              <div className="flex justify-between border-t pt-2 text-base font-semibold text-navy"><span>Total TTC</span><span className="tabular-nums">{moneyLabel(quote.total_ttc, quote.currency)}</span></div>
+            </div>
+            {(quote.payment_terms || quote.delivery_terms) && <div className="mt-4 grid gap-3 border-t pt-3 text-sm sm:grid-cols-2">
+              {quote.payment_terms && <div><p className="font-medium">Conditions de paiement</p><p className="mt-1 whitespace-pre-wrap text-muted-foreground">{quote.payment_terms}</p></div>}
+              {quote.delivery_terms && <div><p className="font-medium">Conditions d’exécution</p><p className="mt-1 whitespace-pre-wrap text-muted-foreground">{quote.delivery_terms}</p></div>}
+            </div>}
+            {quote.status === "envoye" && <p className="mt-4 rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">Ce devis est en attente de traitement. Pour donner votre accord ou demander une précision, contactez directement l’équipe Wanda Froid. La décision sera enregistrée par l’entreprise.</p>}
+          </article>)}
+        </CardContent>
+      </Card>}
+
       {!loading && !error && data && current === "mes-demandes" && <div className="grid gap-5 lg:grid-cols-[.9fr_1.1fr]">
         <Card>
           <CardHeader><CardTitle className="text-navy">Nouvelle demande</CardTitle><p className="text-sm text-muted-foreground">Votre message sera transmis à l’équipe administrative de Wanda Froid.</p></CardHeader>
@@ -319,7 +417,7 @@ export function ClientPortalLivePage({ page }: { page: string }) {
         </CardContent>
       </Card>}
 
-      {!loading && !error && data && !["mon-tableau-de-bord", "mes-appareils", "mon-profil"].includes(current) && <Card>
+      {!loading && !error && data && !["mon-tableau-de-bord", "mes-appareils", "suivi-travaux", "mes-devis", "mes-demandes", "mon-profil"].includes(current) && <Card>
         <CardContent className="p-6"><div className="flex items-start gap-3"><CalendarDays className="mt-0.5 h-5 w-5 text-primary" /><div><p className="font-semibold text-navy">{titles[current]}</p><p className="mt-1 text-sm text-muted-foreground">Cette rubrique sera activée après connexion de ses données et actions au système métier. Aucune information fictive ni décision locale n’est affichée ici.</p></div></div></CardContent>
       </Card>}
     </div>
