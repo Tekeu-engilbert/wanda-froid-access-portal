@@ -29,6 +29,16 @@ const fieldClass = "w-full rounded-md border border-input bg-background px-3 py-
 export function RealInterventionReport({ intervention, clientName, siteName, siteAddress, equipmentName, equipmentCategory = "Autre", technicianName }: { intervention: Intervention; clientName?: string; siteName?: string; siteAddress?: string; equipmentName?: string; equipmentCategory?: string; technicianName?: string }) {
   const { roles } = useRole();
   const qc = useQueryClient();
+  const companyProfileQuery = useQuery({
+    queryKey: ["company", "document-profile"],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("company_document_profile").select("*").maybeSingle();
+      if (error) throw error;
+      return data as Record<string, any> | null;
+    },
+    staleTime: 60_000,
+  });
+  const companyProfile = companyProfileQuery.data ?? {};
   const [form, setForm] = useState({
     visit_date: formatBusinessDateTimeLocal(new Date()).date,
     arrival_time: "", departure_time: "", break_minutes: "0", overtime_minutes: "0", billable_minutes: "", technician_name: "",
@@ -305,7 +315,14 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
     <CardContent className="space-y-4 p-5">
       <div className="hidden border-b-2 border-navy pb-3 print:block">
         <div className="flex items-start justify-between gap-4">
-          <div><h1 className="text-xl font-bold text-navy">{company.name}</h1><p className="text-xs text-muted-foreground">SIREN : {company.siren} · SIRET : {company.siret}</p><p className="text-xs text-muted-foreground">TVA : {company.vatNumber} · NAF : {company.activityCode}</p></div>
+          <div>
+            <h1 className="text-xl font-bold text-navy">{companyProfile.company_name || company.name}</h1>
+            {(companyProfile.registered_address || companyProfile.city) && <p className="text-xs text-muted-foreground">{[companyProfile.registered_address, companyProfile.postal_code, companyProfile.city, companyProfile.country].filter(Boolean).join(", ")}</p>}
+            <p className="text-xs text-muted-foreground">SIREN : {companyProfile.siren || company.siren} · SIRET : {companyProfile.siret || company.siret}</p>
+            <p className="text-xs text-muted-foreground">TVA : {companyProfile.vat_number || company.vatNumber} · NAF : {companyProfile.activity_code || company.activityCode}</p>
+            {(companyProfile.contact_phone || companyProfile.contact_email) && <p className="text-xs text-muted-foreground">{[companyProfile.contact_phone, companyProfile.contact_email].filter(Boolean).join(" · ")}</p>}
+            {(companyProfile.legal_form || companyProfile.share_capital) && <p className="text-xs text-muted-foreground">{[companyProfile.legal_form, companyProfile.share_capital].filter(Boolean).join(" · ")}</p>}
+          </div>
           <div className="text-right"><h2 className="font-bold">BON D’INTERVENTION</h2><p className="text-sm">{intervention.reference}</p><p className="text-xs text-muted-foreground">Édité le {new Date().toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}</p></div>
         </div>
         <p className="mt-3 text-sm font-semibold">{intervention.title}</p>
