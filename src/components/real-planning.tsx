@@ -306,6 +306,16 @@ export function RealPlanning() {
     },
   });
 
+  const workingHoursQuery = useQuery({
+    queryKey: ["business", "planning", "technician-working-hours"],
+    enabled: role === "admin" || role === "secretaire" || role === "employe",
+    queryFn: async () => {
+      const { data, error } = await supabase.from("technician_working_hours").select("*").order("technician_id").order("weekday");
+      if (error) throw error;
+      return data as WorkingHour[];
+    },
+  });
+
   const directoryQuery = useQuery({
     queryKey: ["business", "planning", "directory"],
     queryFn: async () => {
@@ -330,6 +340,17 @@ export function RealPlanning() {
   const absences = useMemo(() => (absencesQuery.data ?? []).filter((absence) =>
     technicianFilter === "tous" || absence.technician_id === technicianFilter
   ), [absencesQuery.data, technicianFilter]);
+  const workingHoursByTechnician = useMemo(() => {
+    const grouped = new Map<string, WorkingHour[]>();
+    for (const row of workingHoursQuery.data ?? []) {
+      const current = grouped.get(row.technician_id) ?? [];
+      current.push(row);
+      grouped.set(row.technician_id, current);
+    }
+    return grouped;
+  }, [workingHoursQuery.data]);
+  const canViewTeamHours = role === "admin" || role === "secretaire" || role === "employe";
+
   const absencesForDay = (date: Date) => {
     const start = businessDayStart(date);
     const end = businessDayStart(addDays(date, 1));
@@ -385,17 +406,23 @@ export function RealPlanning() {
         </select>
       </div>
     </div>
-    {interventionsQuery.isPending || directoryQuery.isPending || absencesQuery.isPending ? <Card><CardContent className="p-8 text-center text-muted-foreground">Chargement du planning…</CardContent></Card>
-      : interventionsQuery.isError || directoryQuery.isError || absencesQuery.isError ? <Card><CardContent className="space-y-3 p-8 text-center"><p className="font-semibold">Impossible de charger le planning.</p><p className="text-sm text-muted-foreground">Vérifiez votre session et vos droits d'accès aux interventions.</p><Button variant="outline" onClick={() => { void interventionsQuery.refetch(); void directoryQuery.refetch(); void absencesQuery.refetch(); }}>Réessayer</Button></CardContent></Card>
-      : items.length === 0 && absences.length === 0 ? <Card><CardContent className="space-y-2 p-8 text-center"><CalendarDays className="mx-auto h-8 w-8 text-muted-foreground" /><p className="font-medium">Aucune intervention ni absence sur cette période.</p><p className="text-sm text-muted-foreground">Les éléments enregistrés apparaîtront ici automatiquement.</p></CardContent></Card>
-      : layout === "techniciens" ? <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    {interventionsQuery.isPending || directoryQuery.isPending || absencesQuery.isPending || (canViewTeamHours && workingHoursQuery.isPending) ? <Card><CardContent className="p-8 text-center text-muted-foreground">Chargement du planning…</CardContent></Card>
+      : interventionsQuery.isError || directoryQuery.isError || absencesQuery.isError || (canViewTeamHours && workingHoursQuery.isError) ? <Card><CardContent className="space-y-3 p-8 text-center"><p className="font-semibold">Impossible de charger le planning.</p><p className="text-sm text-muted-foreground">Vérifiez votre session et vos droits d'accès aux interventions.</p><Button variant="outline" onClick={() => { void interventionsQuery.refetch(); void directoryQuery.refetch(); void absencesQuery.refetch(); }}>Réessayer</Button></CardContent></Card>
+      : items.length === 0 && absences.length === 0 && layout !== "techniciens" ? <Card><CardContent className="space-y-2 p-8 text-center"><CalendarDays className="mx-auto h-8 w-8 text-muted-foreground" /><p className="font-medium">Aucune intervention ni absence sur cette période.</p><p className="text-sm text-muted-foreground">Les éléments enregistrés apparaîtront ici automatiquement.</p></CardContent></Card>
+      : layout === "techniciens" ? directoryQuery.data?.technicians.size === 0 ? <Card><CardContent className="space-y-2 p-8 text-center"><Users className="mx-auto h-8 w-8 text-muted-foreground" /><p className="font-medium">Aucun technicien actif</p><p className="text-sm text-muted-foreground">Activez ou créez un compte technicien dans la gestion des utilisateurs pour commencer à organiser les disponibilités.</p></CardContent></Card> : <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {[
           ...(directoryQuery.data ? [...directoryQuery.data.technicians.values()].filter((tech) => technicianFilter === "tous" || tech.id === technicianFilter).map((tech) => ({ id: tech.id, label: displayTech(tech) })) : []),
           ...(technicianFilter === "tous" && items.some((item) => !item.assigned_technician_id) ? [{ id: "non-affecte", label: "Interventions non affectées" }] : []),
         ].map((tech) => {
           const techItems = items.filter((item) => tech.id === "non-affecte" ? !item.assigned_technician_id : item.assigned_technician_id === tech.id);
+          const techHours = workingHoursByTechnician.get(tech.id) ?? [];
+          const activeDays = techHours.filter((hour) => hour.is_working_day && hour.starts_at && hour.ends_at);
+          const scheduleLabel = activeDays.length
+            ? activeDays.map((hour) => `${weekdayLabels[hour.weekday - 1]?.slice(0, 3)} ${hour.starts_at?.slice(0, 5)}–${hour.ends_at?.slice(0, 5)}${hour.break_starts_at && hour.break_ends_at ? ` (pause ${hour.break_starts_at.slice(0, 5)}–${hour.break_ends_at.slice(0, 5)})` : ""}`).join(" · ")
+            : "Horaires non configurés";
           return <Card key={tech.id}><CardContent className="space-y-3 p-4">
             <div className="flex items-center justify-between gap-2"><h3 className="font-semibold text-navy">{tech.label}</h3><span className="rounded-full bg-muted px-2 py-1 text-xs tabular-nums">{techItems.length} intervention{techItems.length > 1 ? "s" : ""}</span></div>
+            {canViewTeamHours && tech.id !== "non-affecte" && <div className="rounded-md bg-muted/40 p-3"><p className="text-xs font-semibold text-muted-foreground">HORAIRES HABITUELS · HEURE DE PARIS</p><p className="mt-1 text-xs leading-relaxed">{scheduleLabel}</p></div>}
             {techItems.length ? <div className="space-y-2">{techItems.map(renderItem)}</div> : <p className="rounded-md bg-muted/40 p-3 text-center text-sm text-muted-foreground">Aucune intervention sur cette période</p>}
             {absences.filter((absence) => tech.id !== "non-affecte" && absence.technician_id === tech.id).length > 0 && <div className="space-y-2 border-t pt-3"><p className="text-xs font-semibold uppercase tracking-wide text-amber-700">Indisponibilités</p>{absences.filter((absence) => absence.technician_id === tech.id).map((absence) => <div key={absence.id} className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"><strong>{absenceLabels[absence.absence_type] ?? "Indisponibilité"}</strong><p className="text-xs">{dateTimeLabel(absence.starts_at)} → {dateTimeLabel(absence.ends_at)}</p></div>)}</div>}
           </CardContent></Card>;
