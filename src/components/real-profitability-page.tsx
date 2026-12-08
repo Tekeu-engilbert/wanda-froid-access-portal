@@ -15,6 +15,7 @@ type ReportRow = { intervention_id: string; visit_date: string; arrival_time: st
 type RateRow = { technician_id: string; hourly_cost_ht: number; effective_from: string; effective_to: string | null };
 type OvertimePremiumRow = { technician_id: string; premium_percent: number; effective_from: string; effective_to: string | null };
 type OperationalCostRow = { intervention_id: string; travel_minutes: number; travel_cost_ht: number; other_cost_ht: number };
+type WeeklyTechnicianSummary = { key: string; technicianId: string; technician: string; weekStart: string; grossMinutes: number; breakMinutes: number; netMinutes: number; overtimeMinutes: number; billableMinutes: number; laborCost: number; overtimePremiumCost: number };
 type QuoteItemRow = { quote_id: string; line_total_ht: number | null; quantity: number; unit_price: number; discount_percent: number; unit_cost_ht_snapshot: number | null };
 type Dataset = { quotes: QuoteRow[]; items: QuoteItemRow[]; interventions: InterventionRow[]; usages: UsageRow[]; clients: ClientRow[]; profiles: ProfileRow[]; reports: ReportRow[]; rates: RateRow[]; overtimePremiums: OvertimePremiumRow[]; operationalCosts: OperationalCostRow[] };
 
@@ -63,6 +64,7 @@ export function RealProfitabilityPage() {
     const laborByTechnician = new Map<string, number>();
     const overtimePremiumByIntervention = new Map<string, number>();
     const overtimePremiumByTechnician = new Map<string, number>();
+    const weeklySummary = new Map<string, WeeklyTechnicianSummary>();
     const rateHistoryByTechnician = new Map<string, RateRow[]>();
     const overtimeHistoryByTechnician = new Map<string, OvertimePremiumRow[]>();
     for (const rate of data.rates) rateHistoryByTechnician.set(rate.technician_id, [...(rateHistoryByTechnician.get(rate.technician_id) ?? []), rate]);
@@ -95,12 +97,27 @@ export function RealProfitabilityPage() {
       totalBillableMinutes += report.billable_minutes == null ? duration : Math.min(duration, Math.max(0, number(report.billable_minutes)));
       const technicianId = interventions.get(report.intervention_id)?.assigned_technician_id;
       if (!technicianId) continue;
+      const [year, month, day] = report.visit_date.split("-").map(Number);
+      const visitDay = new Date(Date.UTC(year, month - 1, day));
+      const weekday = visitDay.getUTCDay() || 7;
+      visitDay.setUTCDate(visitDay.getUTCDate() - weekday + 1);
+      const weekStart = visitDay.toISOString().slice(0, 10);
+      const weeklyKey = `${technicianId}:${weekStart}`;
+      const weekly = weeklySummary.get(weeklyKey) ?? { key: weeklyKey, technicianId, technician: profileNames.get(technicianId) ?? "Technicien", weekStart, grossMinutes: 0, breakMinutes: 0, netMinutes: 0, overtimeMinutes: 0, billableMinutes: 0, laborCost: 0, overtimePremiumCost: 0 };
+      weekly.grossMinutes += grossDuration;
+      weekly.breakMinutes += breakMinutes;
+      weekly.netMinutes += duration;
+      weekly.overtimeMinutes += Math.min(duration, Math.max(0, number(report.overtime_minutes)));
+      weekly.billableMinutes += report.billable_minutes == null ? duration : Math.min(duration, Math.max(0, number(report.billable_minutes)));
+      weeklySummary.set(weeklyKey, weekly);
       const applicableRate = (rateHistoryByTechnician.get(technicianId) ?? []).filter((rate) => rate.effective_from <= report.visit_date && (!rate.effective_to || rate.effective_to >= report.visit_date)).sort((a,b) => b.effective_from.localeCompare(a.effective_from))[0];
       if (!applicableRate) continue;
       const labor = Math.round(duration / 60 * number(applicableRate.hourly_cost_ht) * 100) / 100;
+      weekly.laborCost += labor;
       const overtimeMinutes = Math.min(duration, Math.max(0, number(report.overtime_minutes)));
       const applicablePremium = (overtimeHistoryByTechnician.get(technicianId) ?? []).filter((rate) => rate.effective_from <= report.visit_date && (!rate.effective_to || rate.effective_to >= report.visit_date)).sort((a,b) => b.effective_from.localeCompare(a.effective_from))[0];
       const overtimePremium = applicablePremium ? Math.round(overtimeMinutes / 60 * number(applicableRate.hourly_cost_ht) * number(applicablePremium.premium_percent) / 100 * 100) / 100 : 0;
+      weekly.overtimePremiumCost += overtimePremium;
       if (overtimePremium) { overtimePremiumByIntervention.set(report.intervention_id, (overtimePremiumByIntervention.get(report.intervention_id) ?? 0) + overtimePremium); overtimePremiumByTechnician.set(technicianId, (overtimePremiumByTechnician.get(technicianId) ?? 0) + overtimePremium); totalOvertimePremiumCost += overtimePremium; }
       laborByIntervention.set(report.intervention_id, (laborByIntervention.get(report.intervention_id) ?? 0) + labor);
       laborByTechnician.set(technicianId, (laborByTechnician.get(technicianId) ?? 0) + labor);
@@ -143,10 +160,12 @@ export function RealProfitabilityPage() {
       const linkedPartsCost = linked.reduce((sum, row) => sum + row.partsCost, 0);
       const laborCost = laborByTechnician.get(id) ?? 0;
       const directCosts = linked.reduce((sum,row)=>sum+row.travelCost+row.otherCost,0);
-      return { id, name: profileNames.get(id) ?? "Technicien", cost, acceptedRevenue, linkedPartsCost, laborCost, directCosts, contribution: acceptedRevenue - linkedPartsCost - laborCost - directCosts };
+      const overtimePremiumCost = overtimePremiumByTechnician.get(id) ?? 0;
+      return { id, name: profileNames.get(id) ?? "Technicien", cost, acceptedRevenue, linkedPartsCost, laborCost, overtimePremiumCost, directCosts, contribution: acceptedRevenue - linkedPartsCost - laborCost - overtimePremiumCost - directCosts };
     }).sort((a,b)=>b.contribution-a.contribution);
     const clientsRows = [...clientRows.entries()].map(([id,row])=>({id,...row})).sort((a,b)=>b.eurQuotes-a.eurQuotes);
-    return { totalsByCurrency, totalPartsCost, totalLaborCost, totalOvertimePremiumCost, totalOvertimeMinutes, totalBillableMinutes, totalTravelCost, totalOtherCost, interventionRows, technicianRows, clientsRows, acceptedCount: data.quotes.length, linkedCount: acceptedEURByIntervention.size };
+    const weeklyRows = [...weeklySummary.values()].sort((a,b) => b.weekStart.localeCompare(a.weekStart) || a.technician.localeCompare(b.technician));
+    return { totalsByCurrency, totalPartsCost, totalLaborCost, totalOvertimePremiumCost, totalOvertimeMinutes, totalBillableMinutes, totalTravelCost, totalOtherCost, interventionRows, technicianRows, clientsRows, weeklyRows, acceptedCount: data.quotes.length, linkedCount: acceptedEURByIntervention.size };
   }, [data]);
 
   return <div className="space-y-6">
@@ -165,6 +184,7 @@ export function RealProfitabilityPage() {
       <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Coût des majorations HS</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{loading ? "…" : money(report?.totalOvertimePremiumCost ?? 0,"EUR")}</div><p className="text-xs text-muted-foreground">Selon les taux internes configurés</p></CardContent></Card>
       <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Temps facturable suivi</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{loading ? "…" : `${((report?.totalBillableMinutes ?? 0)/60).toLocaleString("fr-FR",{maximumFractionDigits:1})} h`}</div><p className="text-xs text-muted-foreground">Vide dans le rapport = durée nette automatique</p></CardContent></Card>
     </div>
+    <Card><CardHeader><CardTitle className="flex items-center gap-2"><Users className="h-5 w-5"/>Récapitulatif hebdomadaire des heures par technicien</CardTitle><p className="text-sm text-muted-foreground">Rapports validés regroupés du lundi au dimanche, selon la date de visite. Les coûts sont calculés uniquement lorsque le coût horaire applicable est configuré.</p></CardHeader><CardContent>{loading ? <p className="text-sm text-muted-foreground">Chargement…</p> : !report?.weeklyRows.length ? <p className="text-sm text-muted-foreground">Aucun rapport d’intervention validé avec un technicien affecté.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[1050px] text-sm"><thead><tr className="border-b text-left text-muted-foreground"><th className="p-2">Semaine (lundi)</th><th className="p-2">Technicien</th><th className="p-2 text-right">Présence</th><th className="p-2 text-right">Pauses</th><th className="p-2 text-right">Travail net</th><th className="p-2 text-right">Heures sup.</th><th className="p-2 text-right">Facturable</th><th className="p-2 text-right">Coût normal</th><th className="p-2 text-right">Majoration HS</th></tr></thead><tbody>{report.weeklyRows.map((r)=><tr key={r.key} className="border-b"><td className="p-2">{new Date(r.weekStart+"T12:00:00").toLocaleDateString("fr-FR")}</td><td className="p-2 font-medium">{r.technician}</td><td className="p-2 text-right">{(r.grossMinutes/60).toLocaleString("fr-FR",{maximumFractionDigits:2})} h</td><td className="p-2 text-right">{(r.breakMinutes/60).toLocaleString("fr-FR",{maximumFractionDigits:2})} h</td><td className="p-2 text-right">{(r.netMinutes/60).toLocaleString("fr-FR",{maximumFractionDigits:2})} h</td><td className="p-2 text-right">{(r.overtimeMinutes/60).toLocaleString("fr-FR",{maximumFractionDigits:2})} h</td><td className="p-2 text-right">{(r.billableMinutes/60).toLocaleString("fr-FR",{maximumFractionDigits:2})} h</td><td className="p-2 text-right">{money(r.laborCost,"EUR")}</td><td className="p-2 text-right">{money(r.overtimePremiumCost,"EUR")}</td></tr>)}</tbody></table></div>}</CardContent></Card>
     <Card><CardHeader><CardTitle className="flex items-center gap-2"><TrendingUp className="h-5 w-5"/>Contribution estimée par intervention (EUR)</CardTitle></CardHeader><CardContent>
       <p className="mb-4 text-xs text-muted-foreground">Calcul : devis accepté lié à l’intervention moins pièces, main-d’œuvre calculée, déplacements et autres frais directs. Ce montant n’est pas le bénéfice net : charges fixes et frais généraux restent exclus.</p>
       {loading ? <p className="text-sm text-muted-foreground">Chargement…</p> : !report?.interventionRows.length ? <p className="text-sm text-muted-foreground">Aucun devis accepté en EUR lié à une intervention.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b text-left text-muted-foreground"><th className="p-2">Intervention</th><th className="p-2">Client</th><th className="p-2">Technicien</th><th className="p-2 text-right">Devis HT</th><th className="p-2 text-right">Pièces HT</th><th className="p-2 text-right">Main-d’œuvre</th><th className="p-2 text-right">Majoration HS</th><th className="p-2 text-right">Déplacement + frais</th><th className="p-2 text-right">Solde</th></tr></thead><tbody>{report.interventionRows.map((r)=><tr key={r.id} className="border-b"><td className="p-2 font-medium">{r.reference}</td><td className="p-2">{r.client}</td><td className="p-2">{r.technician}</td><td className="p-2 text-right">{money(r.revenue,"EUR")}</td><td className="p-2 text-right">{money(r.partsCost,"EUR")}</td><td className="p-2 text-right">{money(r.laborCost,"EUR")}</td><td className="p-2 text-right">{money(r.overtimePremiumCost,"EUR")}</td><td className="p-2 text-right">{money(r.travelCost+r.otherCost,"EUR")}</td><td className="p-2 text-right font-semibold">{money(r.contribution,"EUR")}</td></tr>)}</tbody></table></div>}
