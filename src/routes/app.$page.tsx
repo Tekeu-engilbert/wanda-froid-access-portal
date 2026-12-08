@@ -1,7 +1,6 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { pages } from "@/lib/menus";
 import { useRole } from "@/lib/role-context";
-import { ClientPortalPage } from "@/components/client-portal";
 import { ClientPortalLivePage } from "@/components/client-portal-live";
 import { WorkspacePage } from "@/components/workspace-pages";
 import { PublicIntakeInbox } from "@/components/public-intake-inbox";
@@ -27,12 +26,10 @@ export const Route = createFileRoute("/app/$page")({
 
 function PageView() {
   const { title } = Route.useLoaderData();
-  const { role, isDemo } = useRole();
+  const { role } = useRole();
   const page = Route.useParams().page;
   const clientPages = ["mon-tableau-de-bord", "mes-appareils", "suivi-travaux", "mes-devis", "mes-factures", "mes-contrats", "nos-offres", "mes-demandes", "mon-profil"];
-  if (role === "client" && clientPages.includes(page)) return isDemo
-    ? <ClientPortalPage page={page} />
-    : <ClientPortalLivePage page={page} />;
+  if (role === "client" && clientPages.includes(page)) return <ClientPortalLivePage page={page} />;
   if (page === "demandes" && role !== "admin" && role !== "secretaire") {
     return (
       <div className="rounded-xl border bg-card p-8 text-center">
@@ -49,12 +46,12 @@ function PageView() {
   if (page === "rentabilite" && role === "admin") return <RealProfitabilityPage />;
   const completedPages = ["devis", "factures", "rentabilite", "parametres", "envois", "mon-profil"];
   if (completedPages.includes(page)) return <WorkspacePage page={page} />;
-  if (clientPages.includes(page)) return <div className="rounded-xl border bg-card p-8 text-center"><h1 className="text-xl font-bold text-navy">Espace réservé aux clients</h1><p className="mt-2 text-muted-foreground">Choisissez le rôle Client dans « Voir en tant que » pour afficher cette maquette.</p></div>;
+  if (clientPages.includes(page)) return <div className="rounded-xl border bg-card p-8 text-center"><h1 className="text-xl font-bold text-navy">Espace réservé aux clients</h1><p className="mt-2 text-muted-foreground">Cette rubrique est réservée aux comptes clients associés à un dossier client actif.</p></div>;
   return (
     <div>
       <h1 className="text-2xl font-bold text-navy sm:text-3xl">{title}</h1>
       <div className="mt-6 rounded-xl border border-dashed bg-card p-10 text-center text-muted-foreground">
-        Page en construction (maquette).
+        Cette rubrique est en cours de développement et n’est pas encore disponible.
       </div>
     </div>
   );
