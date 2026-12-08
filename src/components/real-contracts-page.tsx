@@ -89,6 +89,10 @@ export function RealContractsList() {
   const overdueVisits = (visitOverview.data ?? []).filter((visit: any) => visit.scheduled_date < parisToday);
   const upcomingVisits = (visitOverview.data ?? []).filter((visit: any) => visit.scheduled_date >= parisToday && visit.scheduled_date <= horizon);
   const highlightedVisits = [...overdueVisits, ...upcomingVisits].slice(0, 6);
+  const contractHorizon = format(addDays(parseISO(parisToday), 60), "yyyy-MM-dd");
+  const expiredContracts = (rows.data ?? []).filter((contract: any) => contract.status === "actif" && contract.end_date < parisToday);
+  const endingSoonContracts = (rows.data ?? []).filter((contract: any) => contract.status === "actif" && contract.end_date >= parisToday && contract.end_date <= contractHorizon);
+  const highlightedContracts = [...expiredContracts, ...endingSoonContracts].sort((a: any, b: any) => a.end_date.localeCompare(b.end_date)).slice(0, 6);
 
   const create = useMutation({
     mutationFn: async () => {
@@ -158,6 +162,29 @@ export function RealContractsList() {
           </Link>)}
         </div> : <p className="text-sm text-muted-foreground">Aucune visite en retard ou prévue dans les 30 prochains jours.</p>}
         {highlightedVisits.length > 6 && <p className="text-xs text-muted-foreground">Affichage des 6 premières visites à traiter.</p>}
+      </CardContent>
+    </Card>
+    <Card>
+      <CardHeader><CardTitle className="flex items-center gap-2"><AlertTriangle className="h-5 w-5" />Échéances et renouvellements</CardTitle></CardHeader>
+      <CardContent className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-lg border p-3">
+            <p className="text-sm text-muted-foreground">Contrats actifs arrivés à échéance</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums">{rows.isPending ? "…" : expiredContracts.length}</p>
+          </div>
+          <div className="rounded-lg border p-3">
+            <p className="text-sm text-muted-foreground">À renouveler ou clôturer sous 60 jours</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums">{rows.isPending ? "…" : endingSoonContracts.length}</p>
+          </div>
+        </div>
+        {rows.isError ? <p className="text-sm text-destructive">Impossible de calculer les échéances des contrats.</p> : highlightedContracts.length ? <div className="divide-y">
+          {highlightedContracts.map((contract: any) => <Link key={contract.id} to="/app/contrats/$id" params={{ id: contract.id }} className="flex flex-wrap items-center justify-between gap-2 py-2 hover:text-primary">
+            <div><p className="font-medium">{contract.reference} · {contract.clients?.display_name ?? "Client"}</p><p className="text-sm text-muted-foreground">Fin prévue : {dateLabel(contract.end_date)}</p></div>
+            <Badge variant={contract.end_date < parisToday ? "destructive" : "secondary"}>{contract.end_date < parisToday ? "Échu — décision requise" : "Échéance proche"}</Badge>
+          </Link>)}
+        </div> : <p className="text-sm text-muted-foreground">Aucun contrat actif à échéance ou à renouveler dans les 60 prochains jours.</p>}
+        {highlightedContracts.length > 6 && <p className="text-xs text-muted-foreground">Affichage des 6 premières échéances.</p>}
+        <p className="text-xs text-muted-foreground">Ce suivi signale les échéances ; il ne renouvelle ni ne clôture automatiquement un contrat.</p>
       </CardContent>
     </Card>
     <div className="relative"><Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input className="bg-card pl-8" value={search} onChange={event => setSearch(event.target.value)} placeholder="Rechercher un contrat ou un client…" /></div>
