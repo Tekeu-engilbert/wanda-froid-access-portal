@@ -81,7 +81,12 @@ export function RealProfitabilityPage() {
       const cost = costsByIntervention.get(id) ?? 0;
       return { id, reference: intervention?.reference ?? "Intervention", client: intervention ? clientNames.get(intervention.client_id) ?? "Client" : "Client", revenue, cost, contribution: revenue - cost, technicianId: intervention?.assigned_technician_id ?? null, technician: intervention?.assigned_technician_id ? profileNames.get(intervention.assigned_technician_id) ?? "Technicien" : "Non affecté" };
     }).sort((a,b) => b.contribution-a.contribution);
-    const technicianRows = [...costsByTechnician.entries()].map(([id,cost]) => {\n      const linked = interventionRows.filter((row) => row.technicianId === id);\n      const acceptedRevenue = linked.reduce((sum, row) => sum + row.revenue, 0);\n      const linkedPartsCost = linked.reduce((sum, row) => sum + row.cost, 0);\n      return { id, name: profileNames.get(id) ?? "Technicien", cost, acceptedRevenue, linkedPartsCost, contribution: acceptedRevenue - linkedPartsCost };\n    }).sort((a,b)=>b.contribution-a.contribution);
+    const technicianRows = [...costsByTechnician.entries()].map(([id,cost]) => {
+      const linked = interventionRows.filter((row) => row.technicianId === id);
+      const acceptedRevenue = linked.reduce((sum, row) => sum + row.revenue, 0);
+      const linkedPartsCost = linked.reduce((sum, row) => sum + row.cost, 0);
+      return { id, name: profileNames.get(id) ?? "Technicien", cost, acceptedRevenue, linkedPartsCost, contribution: acceptedRevenue - linkedPartsCost };
+    }).sort((a,b)=>b.contribution-a.contribution);
     const clientsRows = [...clientRows.entries()].map(([id,row])=>({id,...row})).sort((a,b)=>b.eurQuotes-a.eurQuotes);
     return { totalsByCurrency, totalPartsCost, interventionRows, technicianRows, clientsRows, acceptedCount: data.quotes.length, linkedCount: acceptedEURByIntervention.size };
   }, [data]);
