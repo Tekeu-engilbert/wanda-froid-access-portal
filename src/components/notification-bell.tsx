@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, CheckCheck } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
@@ -43,6 +44,7 @@ export function NotificationBell() {
       if (listResult.error) throw listResult.error;
       if (unreadResult.error) throw unreadResult.error;
       return {
+        userId: authData.user.id,
         items: (listResult.data ?? []) as UserNotification[],
         unreadCount: unreadResult.count ?? 0,
       };
@@ -50,6 +52,25 @@ export function NotificationBell() {
     staleTime: 15_000,
     refetchOnWindowFocus: true,
   });
+
+  useEffect(() => {
+    const userId = notificationsQuery.data?.userId;
+    if (!userId) return;
+    const channel = supabase
+      .channel(`user-notifications:${userId}`)
+      .on("postgres_changes", {
+        event: "*",
+        schema: "public",
+        table: "user_notifications",
+        filter: `recipient_id=eq.${userId}`,
+      }, () => {
+        void queryClient.invalidateQueries({ queryKey: ["user-notifications"] });
+      })
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [notificationsQuery.data?.userId, queryClient]);
 
   const markRead = useMutation({
     mutationFn: async (notificationId: string) => {
