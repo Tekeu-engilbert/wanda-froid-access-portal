@@ -62,3 +62,4 @@
 - L’écran administrateur lit les coordonnées bancaires via `get_company_bank_details`, wrapper `SECURITY INVOKER` appelant une fonction privée `SECURITY DEFINER` qui contrôle explicitement une session active et le rôle admin.
 - L’enregistrement de l’écran de paramètres utilise une mise à jour de la ligne singleton existante, sans `upsert` qui nécessiterait la lecture des colonnes bancaires.
 - La migration effective Supabase est `20261208165845_company_settings_view_security_and_bank_rpc`. Les coordonnées bancaires restent absentes du journal d’audit.
+- Les tables privées `equipment_fluid_change_log` et `public_intake_rate_limits` conservent leurs privilèges SQL réservés à `postgres` et disposent maintenant de policies explicites de refus pour `anon` et `authenticated`. Les fonctions internes propriétaires restent le seul chemin d’accès applicatif prévu.
