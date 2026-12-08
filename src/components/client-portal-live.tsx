@@ -88,14 +88,16 @@ export function ClientPortalLivePage({ page }: { page: string }) {
         ]);
         if (clientResult.error) throw clientResult.error;
         if (sitesResult.error) throw sitesResult.error;
-        if (equipmentResult.error) throw equipmentResult.error;\n        if (requestsResult.error) throw requestsResult.error;
+        if (equipmentResult.error) throw equipmentResult.error;
+        if (requestsResult.error) throw requestsResult.error;
         if (!clientResult.data) throw new Error("La fiche client associée à votre compte est introuvable.");
 
         if (!cancelled) setData({
           profile,
           client: clientResult.data,
           sites: sitesResult.data ?? [],
-          equipments: equipmentResult.data ?? [],\n          requests: requestsResult.data ?? [],
+          equipments: equipmentResult.data ?? [],
+          requests: requestsResult.data ?? [],
         });
       } catch (cause) {
         if (!cancelled) setError(cause instanceof Error ? cause.message : "Impossible de charger votre espace client.");
