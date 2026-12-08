@@ -20,8 +20,7 @@ export const Route = createFileRoute("/app/equipements/")({
 });
 
 function EquipmentList() {
-  const { isDemo } = useRole();
-  return isDemo ? <DemoEquipmentList /> : <RealEquipmentsList />;
+  return <RealEquipmentsList />;
 }
 
 function DemoEquipmentList() {
