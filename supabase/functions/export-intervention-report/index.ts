@@ -208,13 +208,18 @@ Deno.serve(async (request: Request) => {
   let totalBytes = 0;
   let mergedPdfs = 0;
   let embeddedImages = 0;
-  for (const file of (files ?? []).filter((item) => item.name && !item.name.startsWith("."))) {
-    if (totalBytes > 24 * 1024 * 1024) break;
+  const omittedAttachments: string[] = [];
+  const visibleFiles = (files ?? []).filter((item) => item.name && !item.name.startsWith("."));
+  for (const [index, file] of visibleFiles.entries()) {
     const path = `${report.id}/${file.name}`;
     const { data: blob, error: downloadError } = await admin.storage.from("intervention-attachments").download(path);
-    if (downloadError || !blob) continue;
+    if (downloadError || !blob) { omittedAttachments.push(file.name + " (lecture impossible)"); continue; }
+    if (totalBytes + blob.size > 24 * 1024 * 1024) {
+      omittedAttachments.push(file.name + " (limite de 24 Mo atteinte)");
+      omittedAttachments.push(...visibleFiles.slice(index + 1).map((item) => item.name + " (non traité : limite de taille)"));
+      break;
+    }
     totalBytes += blob.size;
-    if (totalBytes > 24 * 1024 * 1024) break;
     const bytes = new Uint8Array(await blob.arrayBuffer());
     const mime = file.metadata?.mimetype ?? "";
     try {
@@ -234,9 +239,28 @@ Deno.serve(async (request: Request) => {
         const height = image.height * scale;
         imagePage.drawImage(image, { x: (pageSize[0] - width) / 2, y: (pageSize[1] - height) / 2 - 10, width, height });
         embeddedImages += 1;
+      } else {
+        omittedAttachments.push(file.name + " (format non pris en charge pour la fusion)");
       }
     } catch (error) {
       console.warn("Attachment omitted from merged PDF:", file.name, error instanceof Error ? error.message : "invalid file");
+      omittedAttachments.push(file.name + " (fichier illisible ou endommagé)");
+    }
+  }
+  if (visibleFiles.length >= 30) omittedAttachments.push("D’autres fichiers peuvent exister : la liste est limitée à 30 pièces jointes.");
+  if (omittedAttachments.length) {
+    const notePage = pdf.addPage(pageSize);
+    let noteY = pageSize[1] - margin;
+    notePage.drawText("ANNEXES NON INTÉGRÉES", { x: margin, y: noteY, size: 13, font: bold, color: rgb(0.65, 0.25, 0.08) });
+    noteY -= 28;
+    notePage.drawText("Les fichiers suivants restent dans l’espace privé et doivent être transmis séparément :", { x: margin, y: noteY, size: 9, font: regular });
+    noteY -= 24;
+    for (const item of omittedAttachments) {
+      for (const itemLine of wrap("• " + item, regular, 8, pageSize[0] - margin * 2)) {
+        if (noteY < margin + 20) break;
+        notePage.drawText(itemLine, { x: margin, y: noteY, size: 8, font: regular });
+        noteY -= 12;
+      }
     }
   }
 
