@@ -6,7 +6,6 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { AuthCard } from "@/components/auth/auth-card";
 import { authErrorMessage } from "@/lib/auth-messages";
-import { DEMO_EMAIL, isDemoCredentials, startDemoSession } from "@/lib/demo-auth";
 import { defaultRoleFor, landingPathFor } from "@/lib/role-access";
 import type { Role } from "@/lib/menus";
 
@@ -37,16 +36,6 @@ function LoginPage() {
     setError("");
     setLoading(true);
     try {
-      if (import.meta.env.DEV && email.trim().toLowerCase() === DEMO_EMAIL) {
-        if (!(await isDemoCredentials(email, password))) {
-          setError("Mot de passe de démonstration incorrect. Utilisez les identifiants affichés ci-dessous.");
-          return;
-        }
-        startDemoSession();
-        await navigate({ to: "/app/$page", params: { page: "tableau-de-bord" }, replace: true });
-        return;
-      }
-
       const { data: signInData, error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (err) {
         setError(authErrorMessage(err.message));
@@ -89,17 +78,6 @@ function LoginPage() {
   return (
     <AuthCard title="Se connecter">
       <form onSubmit={onSubmit} className="space-y-4">
-        {import.meta.env.DEV && (
-        <div className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950">
-          <p className="font-semibold">Accès de démonstration</p>
-          <p className="mt-1">E-mail : <strong>{DEMO_EMAIL}</strong></p>
-          <p>Mot de passe : <strong>WandaDemo2026!</strong></p>
-          <p className="mt-2 text-xs text-sky-800">Données fictives enregistrées uniquement dans ce navigateur. Aucun compte Supabase n'est créé.</p>
-          <Button type="button" variant="outline" size="sm" className="mt-3 w-full border-sky-300 bg-white" onClick={() => { setEmail(DEMO_EMAIL); setPassword("WandaDemo2026!"); setError(""); }}>
-            Remplir les identifiants de démonstration
-          </Button>
-        </div>
-        )}
         <div className="space-y-1.5">
           <Label htmlFor="email">Adresse e-mail</Label>
           <Input id="email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
