@@ -4,6 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
 import { supabase } from "@/integrations/supabase/client";
+import { useRole } from "@/lib/role-context";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
@@ -21,6 +22,7 @@ type UserNotification = {
 
 export function NotificationBell() {
   const navigate = useNavigate();
+  const { role } = useRole();
   const queryClient = useQueryClient();
 
   const notificationsQuery = useQuery({
@@ -29,13 +31,21 @@ export function NotificationBell() {
       const { data: authData, error: authError } = await supabase.auth.getUser();
       if (authError) throw authError;
       if (!authData.user) throw new Error("Session expirée.");
-      const { data, error } = await supabase
-        .from("user_notifications")
-        .select("id,intervention_id,title,body,created_at,read_at")
-        .order("created_at", { ascending: false })
-        .limit(10);
-      if (error) throw error;
-      return (data ?? []) as UserNotification[];
+      const [listResult, unreadResult] = await Promise.all([
+        supabase.from("user_notifications")
+          .select("id,intervention_id,title,body,created_at,read_at")
+          .order("created_at", { ascending: false })
+          .limit(10),
+        supabase.from("user_notifications")
+          .select("id", { count: "exact", head: true })
+          .is("read_at", null),
+      ]);
+      if (listResult.error) throw listResult.error;
+      if (unreadResult.error) throw unreadResult.error;
+      return {
+        items: (listResult.data ?? []) as UserNotification[],
+        unreadCount: unreadResult.count ?? 0,
+      };
     },
     staleTime: 15_000,
     refetchOnWindowFocus: true,
@@ -64,12 +74,16 @@ export function NotificationBell() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["user-notifications"] }),
   });
 
-  const notifications = notificationsQuery.data ?? [];
-  const unreadCount = notifications.filter((item) => !item.read_at).length;
+  const notifications = notificationsQuery.data?.items ?? [];
+  const unreadCount = notificationsQuery.data?.unreadCount ?? 0;
 
   function openNotification(notification: UserNotification) {
     if (!notification.read_at) markRead.mutate(notification.id);
-    void navigate({ to: "/app/interventions/$id", params: { id: notification.intervention_id } });
+    if (role === "client") {
+      void navigate({ to: "/app/$page", params: { page: "suivi-travaux" } });
+    } else {
+      void navigate({ to: "/app/interventions/$id", params: { id: notification.intervention_id } });
+    }
   }
 
   return (
