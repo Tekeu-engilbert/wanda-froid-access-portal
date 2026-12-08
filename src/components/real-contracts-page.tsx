@@ -221,12 +221,13 @@ export function RealContractDetail({ contractId }: { contractId: string }) {
   const query = useQuery({
     queryKey: [...contractsKey, contractId],
     queryFn: async () => {
-      const { data, error } = await db.from("contracts").select("*,clients(display_name,phone,email,billing_address,billing_city),contract_equipment(equipment_id,equipments(asset_code,designation,brand,model)),contract_visits(id,scheduled_date,status,completed_at,report,intervention_id,interventions(id,reference,status),contract_visit_interventions(id,scheduled_date,planned_start,planned_end,created_at,interventions(reference,status)))").eq("id", contractId).single();
+      const { data, error } = await db.from("contracts").select(`*,clients(display_name,phone,email,billing_address,billing_city),contract_equipment(equipment_id,equipments(asset_code,designation,brand,model)),contract_visits(id,scheduled_date,status,completed_at,report,intervention_id,interventions(id,reference,status),contract_visit_interventions(id,scheduled_date,planned_start,planned_end,created_at,interventions(reference,status)))${canManage ? ",contract_status_history(id,old_status,new_status,reason,created_at)" : ""}`).eq("id", contractId).single();
       if (error) throw error;
       return data;
     },
   });
   const [report, setReport] = useState("");
+  const [transitionReason, setTransitionReason] = useState("");
   const [creatingForVisit, setCreatingForVisit] = useState<string | null>(null);
   const [visitForm, setVisitForm] = useState({ siteId: "", equipmentId: "", technicianId: "", date: "", start: "08:00", end: "09:00" });
   const generateVisits = useMutation({
@@ -319,6 +320,24 @@ export function RealContractDetail({ contractId }: { contractId: string }) {
       toast.error(e.code === "23P01" ? "Conflit de planning : le technicien ou l’équipement est déjà réservé sur ce créneau." : e.message || "Impossible de créer l’intervention.");
     },
   });
+  const transitionContract = useMutation({
+    mutationFn: async ({ status, reason }: { status: string; reason: string }) => {
+      if (!canManage) throw new Error("Seuls l’administration et le secrétariat peuvent modifier le statut d’un contrat.");
+      const { error } = await db.rpc("transition_contract_status", {
+        p_contract_id: contractId,
+        p_new_status: status,
+        p_reason: reason.trim() || null,
+      });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      setTransitionReason("");
+      await queryClient.invalidateQueries({ queryKey: contractsKey });
+      await queryClient.invalidateQueries({ queryKey: [...contractsKey, contractId] });
+      toast.success("Décision enregistrée et ajoutée à l’historique du contrat.");
+    },
+    onError: error => toast.error(error instanceof Error ? error.message : "Impossible de modifier le statut du contrat."),
+  });
   const completeVisit = useMutation({
     mutationFn: async (visitId: string) => {
       if (!canManage) throw new Error("Seuls l’administration et le secrétariat peuvent clôturer manuellement une visite.");
@@ -336,6 +355,27 @@ export function RealContractDetail({ contractId }: { contractId: string }) {
   return <div className="space-y-5">
     <Link to="/app/contrats" className="inline-flex items-center gap-2 text-sm text-primary hover:underline"><ArrowLeft className="h-4 w-4" /> Retour aux contrats</Link>
     <div className="flex flex-wrap items-center gap-3"><div><h1 className="text-2xl font-bold text-navy sm:text-3xl">{contract.reference}</h1><p className="text-sm text-muted-foreground">{contract.clients?.display_name}</p></div><StatusBadge status={contract.status} /></div>
+    {canManage && (() => {
+      const transitions: Record<string, string[]> = {
+        brouillon: ["actif"],
+        actif: ["suspendu", "termine", "resilie"],
+        suspendu: ["actif", "termine", "resilie"],
+      };
+      const options = transitions[contract.status] ?? [];
+      return options.length > 0 ? <Card><CardHeader><CardTitle>Gestion du contrat</CardTitle></CardHeader><CardContent className="grid gap-3 sm:grid-cols-[1fr_2fr_auto]">
+        <div className="space-y-1"><Label>Décision</Label><Select value={options[0]} onValueChange={value => setTransitionReason(current => current)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{options.map(status => <SelectItem key={status} value={status}>{statusLabel(status)}</SelectItem>)}</SelectContent></Select></div>
+        <div className="space-y-1"><Label>Motif (obligatoire pour suspension, clôture ou résiliation)</Label><Input value={transitionReason} onChange={event => setTransitionReason(event.target.value)} maxLength={1000} placeholder="Motif de la décision…" /></div>
+        <div className="flex items-end"><Button onClick={() => {
+          const target = options[0];
+          if (["suspendu", "termine", "resilie"].includes(target) && transitionReason.trim().length < 5) {
+            toast.error("Indiquez un motif d’au moins 5 caractères.");
+            return;
+          }
+          if (window.confirm(`Confirmer le changement du contrat vers « ${statusLabel(target)} » ?`)) transitionContract.mutate({ status: target, reason: transitionReason });
+        }} disabled={transitionContract.isPending}>{transitionContract.isPending ? "Enregistrement…" : "Confirmer la décision"}</Button></div>
+      </CardContent></Card> : <p className="text-sm text-muted-foreground">Ce contrat est clôturé. Son statut est définitif ; créez un nouveau contrat en cas de renouvellement.</p>;
+    })()}
+    {canManage && (contract.contract_status_history ?? []).length > 0 && <Card><CardHeader><CardTitle>Historique des décisions</CardTitle></CardHeader><CardContent className="divide-y">{[...(contract.contract_status_history ?? [])].sort((a: any,b: any) => b.created_at.localeCompare(a.created_at)).map((entry: any) => <div key={entry.id} className="py-2 text-sm"><div className="flex flex-wrap items-center justify-between gap-2"><span className="font-medium">{statusLabel(entry.old_status)} → {statusLabel(entry.new_status)}</span><span className="text-muted-foreground">{format(new Date(entry.created_at), "dd/MM/yyyy HH:mm", { locale: fr })}</span></div>{entry.reason && <p className="mt-1 text-muted-foreground">{entry.reason}</p>}</div>)}</CardContent></Card>}
     <div className="grid gap-4 md:grid-cols-2">
       <Card><CardHeader><CardTitle>Informations du contrat</CardTitle></CardHeader><CardContent className="space-y-3 text-sm">
         <div><p className="text-muted-foreground">Période</p><p className="font-medium">{dateLabel(contract.start_date)} au {dateLabel(contract.end_date)}</p></div>
