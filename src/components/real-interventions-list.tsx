@@ -144,8 +144,8 @@ export function RealInterventionsList() {
       const { data, error } = await supabase.from("technician_absences")
         .select("id,absence_type,starts_at,ends_at")
         .eq("technician_id", effectiveTechnicianId)
-        .lte("starts_at", slotEnd)
-        .gte("ends_at", slotStart)
+        .lt("starts_at", slotEnd)
+        .gt("ends_at", slotStart)
         .order("starts_at", { ascending: true });
       if (error) throw error;
       return data ?? [];
@@ -474,7 +474,7 @@ export function RealInterventionsList() {
         <div className="space-y-1 sm:col-span-2"><Label>Description</Label><Input maxLength={2000} value={form.description} onChange={(e) => updateForm({ description: e.target.value })} placeholder="Précisions utiles pour l'intervention" /></div>
         <div className="space-y-1 sm:col-span-2"><Label>Notes internes</Label><Input maxLength={2000} value={form.internal_notes} onChange={(e) => updateForm({ internal_notes: e.target.value })} placeholder="Visible uniquement par le personnel habilité" /></div>
         {availabilityWarning && <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 sm:col-span-2">{availabilityWarning} Fuseau horaire : Europe/Paris. Cet avertissement n’empêche pas l’enregistrement ; les conflits réels et les absences restent bloqués par la base de données.</p>}
-        <div className="flex flex-wrap gap-2 sm:col-span-2"><Button type="submit" disabled={createIntervention.isPending || clientsQuery.isPending || sitesQuery.isPending || (!isTechnicianOnly && techniciansQuery.isPending) || selectedTechnicianHoursQuery.isPending}>{createIntervention.isPending ? "Enregistrement…" : "Créer l'intervention"}</Button><Button type="button" variant="outline" disabled={createIntervention.isPending} onClick={() => setShowForm(false)}>Annuler</Button></div>
+        <div className="flex flex-wrap gap-2 sm:col-span-2"><Button type="submit" disabled={createIntervention.isPending || clientsQuery.isPending || sitesQuery.isPending || (!isTechnicianOnly && techniciansQuery.isPending) || selectedTechnicianHoursQuery.isPending || selectedTechnicianAbsencesQuery.isPending || (canViewWorkload && (selectedTechnicianConflictsQuery.isPending || selectedTechnicianConflictsQuery.isError || (selectedTechnicianConflictsQuery.data?.length ?? 0) > 0))}>{createIntervention.isPending ? "Enregistrement…" : "Créer l'intervention"}</Button><Button type="button" variant="outline" disabled={createIntervention.isPending} onClick={() => setShowForm(false)}>Annuler</Button></div>
       </form>
     </CardContent></Card>}
 
