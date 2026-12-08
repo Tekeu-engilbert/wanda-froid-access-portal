@@ -160,6 +160,24 @@ export function RealContractDetail({ contractId }: { contractId: string }) {
     onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: [...contractsKey, contractId] }); toast.success("Calendrier des visites généré."); },
     onError: error => toast.error(error instanceof Error ? error.message : "Impossible de générer les visites."),
   });
+  const changeVisitStatus = useMutation({
+    mutationFn: async ({ visitId, status }: { visitId: string; status: "planifiee" | "annulee" }) => {
+      if (!canManage) throw new Error("Seuls l’administration et le secrétariat peuvent annuler ou réactiver une visite.");
+      const { data, error } = await db.from("contract_visits")
+        .update({ status, completed_at: status === "annulee" ? null : null })
+        .eq("id", visitId)
+        .in("status", status === "annulee" ? ["planifiee"] : ["annulee"])
+        .select("id")
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("Cette visite a déjà été modifiée. Actualisez la page.");
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: [...contractsKey, contractId] });
+      toast.success("Statut de la visite mis à jour.");
+    },
+    onError: error => toast.error(error instanceof Error ? error.message : "Mise à jour impossible."),
+  });
   const completeVisit = useMutation({
     mutationFn: async (visitId: string) => {
       const { error } = await db.from("contract_visits").update({ status: "realisee", completed_at: new Date().toISOString(), report: report.trim() || null }).eq("id", visitId);
@@ -190,7 +208,7 @@ export function RealContractDetail({ contractId }: { contractId: string }) {
       </CardContent></Card>
     </div>
     <Card><CardHeader><div className="flex flex-wrap items-center justify-between gap-3"><CardTitle>Calendrier des visites</CardTitle>{canManage && <Button onClick={() => generateVisits.mutate()} disabled={generateVisits.isPending}><CalendarDays className="h-4 w-4" />{generateVisits.isPending ? "Génération…" : "Générer les visites prévues"}</Button>}</div></CardHeader><CardContent>
-      {visits.length === 0 ? <p className="py-5 text-center text-sm text-muted-foreground">Aucune visite enregistrée. Générez le calendrier selon la fréquence du contrat.</p> : <div className="divide-y">{visits.map((visit: any,index: number) => <div key={visit.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="text-xs text-muted-foreground">Visite {index+1}</p><p className="font-medium">{dateLabel(visit.scheduled_date)}</p>{visit.report && <p className="mt-1 max-w-xl text-sm text-muted-foreground">{visit.report}</p>}</div><div className="flex flex-wrap items-center gap-2"><StatusBadge status={visit.status} />{visit.status === "planifiee" && <>{roles.includes("technicien") || canManage ? <><Input aria-label="Compte rendu de visite" className="w-48" placeholder="Compte rendu (facultatif)" value={report} onChange={event => setReport(event.target.value)} /><Button size="sm" onClick={() => completeVisit.mutate(visit.id)} disabled={completeVisit.isPending}>Marquer réalisée</Button></> : null}</>}</div></div>)}</div>}
+      {visits.length === 0 ? <p className="py-5 text-center text-sm text-muted-foreground">Aucune visite enregistrée. Générez le calendrier selon la fréquence du contrat.</p> : <div className="divide-y">{visits.map((visit: any,index: number) => <div key={visit.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="text-xs text-muted-foreground">Visite {index+1}</p><p className="font-medium">{dateLabel(visit.scheduled_date)}</p>{visit.report && <p className="mt-1 max-w-xl text-sm text-muted-foreground">{visit.report}</p>}</div><div className="flex flex-wrap items-center gap-2"><StatusBadge status={visit.status} />{visit.status === "planifiee" && <>{roles.includes("technicien") || canManage ? <><Input aria-label="Compte rendu de visite" className="w-48" placeholder="Compte rendu (facultatif)" value={report} onChange={event => setReport(event.target.value)} /><Button size="sm" onClick={() => completeVisit.mutate(visit.id)} disabled={completeVisit.isPending}>Marquer réalisée</Button></> : null}{canManage && <Button size="sm" variant="outline" onClick={() => changeVisitStatus.mutate({ visitId: visit.id, status: "annulee" })} disabled={changeVisitStatus.isPending}>Annuler la visite</Button>}</>}{visit.status === "annulee" && canManage && <Button size="sm" variant="outline" onClick={() => changeVisitStatus.mutate({ visitId: visit.id, status: "planifiee" })} disabled={changeVisitStatus.isPending}>Réactiver</Button>}</div></div>)}</div>}
     </CardContent></Card>
   </div>;
 }
