@@ -14,7 +14,14 @@ import { businessDateTimeToUtc, formatBusinessDateTimeLocal } from "@/lib/busine
 
 type Intervention = Tables<"interventions">;
 type Technician = { id: string; prenom: string | null; nom: string | null };
-type TechnicianAbsence = Tables<"technician_absences">;
+type TechnicianAbsence = {
+  id: string;
+  technician_id: string;
+  starts_at: string;
+  ends_at: string;
+  absence_type?: string;
+  note?: string | null;
+};
 const absenceLabels: Record<string, string> = { conge: "Congé", absence: "Absence", formation: "Formation", indisponibilite: "Indisponibilité" };
 
 const statusLabels: Record<string, string> = {
@@ -177,6 +184,11 @@ function TechnicianAbsencesPanel({ technicians }: { technicians: Technician[] })
   const absencesQuery = useQuery({
     queryKey: ["business", "technician-absences"],
     queryFn: async () => {
+      if (role === "employe") {
+        const { data, error } = await supabase.from("technician_absence_availability").select("*").order("starts_at");
+        if (error) throw error;
+        return data as TechnicianAbsence[];
+      }
       const { data, error } = await supabase.from("technician_absences").select("*").order("starts_at");
       if (error) throw error;
       return data as TechnicianAbsence[];
@@ -237,13 +249,14 @@ function TechnicianAbsencesPanel({ technicians }: { technicians: Technician[] })
       : absencesQuery.isError ? <p className="text-sm text-destructive">Impossible de charger les absences. <Button variant="outline" size="sm" onClick={() => void absencesQuery.refetch()}>Réessayer</Button></p>
       : (absencesQuery.data ?? []).length === 0 ? <p className="rounded-md bg-muted/40 p-4 text-center text-sm text-muted-foreground">Aucune absence enregistrée.</p>
       : <div className="divide-y rounded-md border">{(absencesQuery.data ?? []).map((absence) => <div key={absence.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
-        <div className="min-w-0"><p className="font-medium text-navy">{names.get(absence.technician_id) ?? "Technicien"} · {absenceLabels[absence.absence_type] ?? absence.absence_type}</p><p className="text-sm text-muted-foreground">{dateTimeLabel(absence.starts_at)} → {dateTimeLabel(absence.ends_at)}</p>{absence.note && <p className="text-xs text-muted-foreground">{absence.note}</p>}</div>
+        <div className="min-w-0"><p className="font-medium text-navy">{names.get(absence.technician_id) ?? "Technicien"} · {absenceLabels[absence.absence_type ?? ""] ?? "Indisponibilité"}</p><p className="text-sm text-muted-foreground">{dateTimeLabel(absence.starts_at)} → {dateTimeLabel(absence.ends_at)}</p>{absence.note && <p className="text-xs text-muted-foreground">{absence.note}</p>}</div>
         {canManage && <Button variant="ghost" size="icon" aria-label="Supprimer cette absence" disabled={deleteAbsence.isPending} onClick={() => { if (window.confirm("Supprimer cette indisponibilité ?")) deleteAbsence.mutate(absence.id); }}><Trash2 className="h-4 w-4" /></Button>}
       </div>)}</div>}
   </CardContent></Card>;
 }
 
 export function RealPlanning() {
+  const { role } = useRole();
   const [view, setView] = useState<"jour" | "semaine" | "mois">("semaine");
   const [anchor, setAnchor] = useState(() => calendarDate(new Date()));
   const [technicianFilter, setTechnicianFilter] = useState("tous");
@@ -276,6 +289,14 @@ export function RealPlanning() {
   const absencesQuery = useQuery({
     queryKey: ["business", "technician-absences", formatBusinessDateTimeLocal(range.start).date, formatBusinessDateTimeLocal(range.end).date],
     queryFn: async () => {
+      if (role === "employe") {
+        const { data, error } = await supabase.from("technician_absence_availability").select("*")
+          .lt("starts_at", range.end.toISOString())
+          .gt("ends_at", range.start.toISOString())
+          .order("starts_at");
+        if (error) throw error;
+        return data as TechnicianAbsence[];
+      }
       const { data, error } = await supabase.from("technician_absences").select("*")
         .lt("starts_at", range.end.toISOString())
         .gt("ends_at", range.start.toISOString())
