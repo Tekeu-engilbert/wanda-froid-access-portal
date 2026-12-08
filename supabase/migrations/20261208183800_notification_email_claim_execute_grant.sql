@@ -1,0 +1,1 @@
+grant execute on function private.claim_notification_email_batch(integer) to authenticated;
