@@ -6,6 +6,7 @@ import { PublicIntakeInbox } from "@/components/public-intake-inbox";
 import { AdminUsersPage } from "@/components/admin-users-page";
 import { AdminChecklistsPage } from "@/components/admin-checklists-page";
 import { SparePartsManagementPage } from "@/components/spare-parts-tracking";
+import { PurchasesManagementPage } from "@/components/purchases-management";
 import { RealProfitabilityPage } from "@/components/real-profitability-page";
 import { ServiceCatalogAdminPage } from "@/components/service-catalog-admin";
 import { AdminSettingsPage } from "@/components/admin-settings-page";
@@ -44,6 +45,7 @@ function PageView() {
   if (page === "utilisateurs") return <AdminUsersPage />;
   if (page === "checklists") return <AdminChecklistsPage />;
   if (page === "pieces") return <SparePartsManagementPage />;
+  if (page === "achats") return <PurchasesManagementPage />;
   if (page === "catalogue-prestations" && (role === "admin" || role === "secretaire")) return <ServiceCatalogAdminPage />;
   if (page === "rentabilite" && role === "admin") return <RealProfitabilityPage />;
   if (page === "parametres" && role === "admin") return <AdminSettingsPage />;
