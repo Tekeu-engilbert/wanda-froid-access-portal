@@ -25,8 +25,7 @@ export const Route = createFileRoute("/app/contrats/")({
 
 
 function ContractsList() {
-  const { isDemo } = useRole();
-  return isDemo ? <DemoContractsList /> : <RealContractsList />;
+  return <RealContractsList />;
 }
 
 function DemoContractsList() {
