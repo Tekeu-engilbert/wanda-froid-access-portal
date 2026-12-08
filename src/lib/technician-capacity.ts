@@ -1,4 +1,4 @@
-import { businessDateTimeToUtc, businessWeekday } from "@/lib/business-time";
+import { businessDateTimeToUtc, businessWeekday, formatBusinessDateTimeLocal } from "@/lib/business-time";
 
 export type TechnicianScheduleRow = {
   technician_id: string;
@@ -249,12 +249,8 @@ export function evaluateTechnicianAssignment(input: {
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
     return { state: "invalid-local-time", reason: "Le créneau de l'intervention est invalide." };
   }
-  const localStart = new Intl.DateTimeFormat("fr-CA", {
-    timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit",
-  }).format(new Date(start));
-  const localEnd = new Intl.DateTimeFormat("fr-CA", {
-    timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit",
-  }).format(new Date(end - 1));
+  const localStart = formatBusinessDateTimeLocal(new Date(start)).date;
+  const localEnd = formatBusinessDateTimeLocal(new Date(end - 1)).date;
   if (localStart !== localEnd) {
     return { state: "multi-day", reason: "Intervention sur plusieurs jours : vérification détaillée requise." };
   }
