@@ -117,3 +117,104 @@ export function calculateTechnicianCapacityHours(input: {
 
   return complete ? capacityMilliseconds / 3_600_000 : null;
 }
+
+
+export type TechnicianBusyInterval = {
+  technician_id: string;
+  starts_at: string;
+  ends_at: string;
+};
+
+export type TechnicianFreeSlotResult = {
+  state: "missing" | "off" | "invalid-local-time" | "busy" | "available";
+  slots: Array<{ startsAt: string; endsAt: string }>;
+};
+
+/** Calculates free working intervals for one technician on one Paris-local date. */
+export function calculateTechnicianFreeSlots(input: {
+  technicianId: string;
+  date: string;
+  schedule?: TechnicianScheduleRow;
+  absences: TechnicianBusyInterval[];
+  interventions: TechnicianBusyInterval[];
+}): TechnicianFreeSlotResult {
+  const { technicianId, date, schedule } = input;
+  if (!schedule || schedule.technician_id !== technicianId) {
+    return { state: "missing", slots: [] };
+  }
+  if (!schedule.is_working_day || !schedule.starts_at || !schedule.ends_at) {
+    return { state: "off", slots: [] };
+  }
+
+  const start = toBusinessTimestamp(date, schedule.starts_at);
+  const end = toBusinessTimestamp(date, schedule.ends_at);
+  if (start === null || end === null || end <= start) {
+    return { state: "invalid-local-time", slots: [] };
+  }
+
+  const hasBreakStart = Boolean(schedule.break_starts_at);
+  const hasBreakEnd = Boolean(schedule.break_ends_at);
+  if (hasBreakStart !== hasBreakEnd) {
+    return { state: "invalid-local-time", slots: [] };
+  }
+
+  const busy: Array<[number, number]> = [
+    ...input.absences,
+    ...input.interventions,
+  ]
+    .filter((interval) => interval.technician_id === technicianId)
+    .map((interval) => [
+      new Date(interval.starts_at).getTime(),
+      new Date(interval.ends_at).getTime(),
+    ]);
+
+  if (hasBreakStart && hasBreakEnd) {
+    const breakStart = toBusinessTimestamp(date, schedule.break_starts_at!);
+    const breakEnd = toBusinessTimestamp(date, schedule.break_ends_at!);
+    if (
+      breakStart === null
+      || breakEnd === null
+      || breakStart < start
+      || breakEnd <= breakStart
+      || breakEnd > end
+    ) {
+      return { state: "invalid-local-time", slots: [] };
+    }
+    busy.push([breakStart, breakEnd]);
+  }
+
+  const clipped = busy
+    .map(([busyStart, busyEnd]) => [
+      Math.max(start, busyStart),
+      Math.min(end, busyEnd),
+    ] as [number, number])
+    .filter(([busyStart, busyEnd]) => busyEnd > busyStart)
+    .sort((a, b) => a[0] - b[0]);
+
+  const merged: Array<[number, number]> = [];
+  for (const interval of clipped) {
+    const previous = merged[merged.length - 1];
+    if (previous && interval[0] <= previous[1]) {
+      previous[1] = Math.max(previous[1], interval[1]);
+    } else {
+      merged.push([...interval]);
+    }
+  }
+
+  const free: Array<[number, number]> = [];
+  let cursor = start;
+  for (const [busyStart, busyEnd] of merged) {
+    if (busyStart > cursor) free.push([cursor, busyStart]);
+    cursor = Math.max(cursor, busyEnd);
+  }
+  if (cursor < end) free.push([cursor, end]);
+
+  const slots = free
+    .filter(([freeStart, freeEnd]) => freeEnd - freeStart >= 15 * 60_000)
+    .map(([freeStart, freeEnd]) => ({
+      startsAt: new Date(freeStart).toISOString(),
+      endsAt: new Date(freeEnd).toISOString(),
+    }));
+
+  return { state: slots.length ? "available" : "busy", slots };
+}
