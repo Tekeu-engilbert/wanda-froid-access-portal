@@ -50,13 +50,14 @@ export const pages: Record<string, PageDef> = {
   "mes-factures": { title: "Mes factures", icon: Receipt },
   "mes-contrats": { title: "Mes contrats", icon: FileSignature },
   "nos-offres": { title: "Nos offres", icon: Tag },
+  "catalogue-prestations": { title: "Catalogue des prestations", icon: Tag },
   "mes-demandes": { title: "Mes demandes", icon: MessageSquare },
 };
 
 export const menus: Record<Role, string[]> = {
-  admin: ["tableau-de-bord", "clients", "equipements", "planning", "interventions", "contrats", "devis", "factures", "demandes", "rentabilite", "utilisateurs", "checklists", "pieces", "parametres"],
+  admin: ["tableau-de-bord", "clients", "equipements", "planning", "interventions", "contrats", "devis", "factures", "demandes", "rentabilite", "utilisateurs", "checklists", "pieces", "catalogue-prestations", "parametres"],
   technicien: ["ma-journee", "interventions", "equipements", "mon-profil"],
-  secretaire: ["tableau-de-bord", "clients", "equipements", "planning", "contrats", "demandes", "devis", "factures", "envois", "checklists", "pieces"],
+  secretaire: ["tableau-de-bord", "clients", "equipements", "planning", "contrats", "demandes", "devis", "factures", "envois", "checklists", "pieces", "catalogue-prestations"],
   employe: ["clients", "equipements", "planning"],
   client: ["mon-tableau-de-bord", "mes-appareils", "suivi-travaux", "mes-devis", "mes-factures", "mes-contrats", "nos-offres", "mes-demandes", "mon-profil"],
 };
