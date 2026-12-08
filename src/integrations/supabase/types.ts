@@ -14,6 +14,26 @@ export type Database = {
   }
   public: {
     Tables: {
+      client_service_requests: {
+        Row: {
+          id: string; requester_id: string; client_id: string; request_type: string;
+          subject: string; message: string; urgency: string; status: string;
+          assigned_to: string | null; internal_note: string | null; created_at: string; updated_at: string;
+        }
+        Insert: {
+          id?: string; requester_id: string; client_id: string; request_type: string;
+          subject: string; message: string; urgency?: string; status?: string;
+          assigned_to?: string | null; internal_note?: string | null; created_at?: string; updated_at?: string;
+        }
+        Update: {
+          id?: string; requester_id?: string; client_id?: string; request_type?: string;
+          subject?: string; message?: string; urgency?: string; status?: string;
+          assigned_to?: string | null; internal_note?: string | null; created_at?: string; updated_at?: string;
+        }
+        Relationships: [
+          { foreignKeyName: "client_service_requests_client_id_fkey"; columns: ["client_id"]; isOneToOne: false; referencedRelation: "clients"; referencedColumns: ["id"] },
+        ]
+      }
       audit_log: {
         Row: {
           action: string
