@@ -217,7 +217,7 @@ begin
     raise exception 'Ajoutez au moins une ligne avant de valider la commande.' using errcode='23514';
   end if;
   update public.purchase_orders set status='commandee',updated_at=now() where id=p_order_id;
-  insert into public.audit_log (actor_id, action, entity_type, entity_id, details)
+  insert into public.audit_log (actor_id, action, table_name, record_id, details)
   values (auth.uid(),'purchase_order_submitted','purchase_order',p_order_id,
           jsonb_build_object('reference',v_order.reference));
 end;
@@ -294,8 +294,8 @@ begin
     into v_fully_received;
   update public.purchase_orders set status=case when v_fully_received then 'recue' else 'partiellement_recue' end,updated_at=now()
     where id=p_order_id;
-  insert into public.audit_log (actor_id, action, entity_type, entity_id, details)
-  values (auth.uid(),'purchase_order_received','purchase_order',p_order_id,
+  insert into public.audit_log (actor_id, action, table_name, record_id, details)
+  values (auth.uid(),'purchase_order_received','purchase_orders',p_order_id::text,
           jsonb_build_object('receipt_id',v_receipt_id,'reference',v_order.reference,'line_count',jsonb_array_length(p_lines)));
   return v_receipt_id;
 end;
