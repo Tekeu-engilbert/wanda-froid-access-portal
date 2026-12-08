@@ -36,13 +36,13 @@ export function RealQuotesList() {
  const parisToday = new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
  const activeQuotes = (quotes.data??[]).filter(q=>!q.archived_at);
  const awaitingResponse = activeQuotes.filter(q=>q.status==="envoye");
- const dueReminders = awaitingResponse.filter(q=>!!q.next_reminder_at&&(q as any).next_reminder_at<=parisToday);
+ const dueReminders = awaitingResponse.filter(q=>!!q.next_reminder_at&&q.next_reminder_at<=parisToday);
  const expiredValidity = awaitingResponse.filter(q=>!!q.valid_until&&q.valid_until<parisToday);
- const needsAction = (q:Quote)=>q.status==="envoye"&&(
+ const needsAction = (q:QuoteWithFollowUp)=>q.status==="envoye"&&(
   (!!(q as any).next_reminder_at&&(q as any).next_reminder_at<=parisToday)||
   (!!q.valid_until&&q.valid_until<parisToday)
  );
- const rows = (quotes.data??[]).filter(q=>Boolean((q as any).archived_at)===showArchived&&(status==="tous"||q.status===status)&&(!showReminders||needsAction(q))&&[q.reference,q.subject,clientsMap.get(q.client_id)??""].some(v=>v.toLowerCase().includes(search.toLowerCase())));
+ const rows = (quotes.data??[]).filter(q=>Boolean(q.archived_at)===showArchived&&(status==="tous"||q.status===status)&&(!showReminders||needsAction(q))&&[q.reference,q.subject,clientsMap.get(q.client_id)??""].some(v=>v.toLowerCase().includes(search.toLowerCase())));
  return <div className="space-y-5">
   <div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold text-navy">Devis</h1><p className="text-sm text-muted-foreground">Création, chiffrage et suivi des propositions commerciales.</p></div>{allowed&&<Button onClick={()=>setShowForm(v=>!v)}><FilePlus2 className="mr-2 h-4 w-4"/>Nouveau devis</Button>}</div>
   {!showArchived&&allowed&&<div className="grid gap-3 sm:grid-cols-3">
