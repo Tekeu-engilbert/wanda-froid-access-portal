@@ -74,7 +74,7 @@ export function RealInterventionDetail({ id }: { id: string }) {
   const { roles } = useRole();
   const canEdit = canManageBusinessRecords(roles) && (roles.includes("admin") || roles.includes("secretaire"));
   const [editing, setEditing] = useState(false);
-  const [editForm, setEditForm] = useState({ title: "", description: "", urgency: "normale", plannedDate: "", startTime: "", endTime: "", internalNotes: "" });
+  const [editForm, setEditForm] = useState({ title: "", description: "", urgency: "normale", plannedDate: "", startTime: "", endTime: "", assignedTechnicianId: "", internalNotes: "" });
   const qc = useQueryClient();
   const userQuery = useQuery({
     queryKey: ["auth", "current-user"],
@@ -201,7 +201,14 @@ export function RealInterventionDetail({ id }: { id: string }) {
     staleTime: 60_000,
   });
 
-  const assignmentWindow = interventionQuery.data;
+  const assignmentWindow = useMemo(() => {
+    const current = interventionQuery.data;
+    if (!current || !editing || !editForm.plannedDate || !editForm.startTime || !editForm.endTime) return current;
+    const start = businessDateTimeToUtc(editForm.plannedDate, editForm.startTime);
+    const end = businessDateTimeToUtc(editForm.plannedDate, editForm.endTime);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) return current;
+    return { ...current, planned_start: start.toISOString(), planned_end: end.toISOString() };
+  }, [interventionQuery.data, editing, editForm.plannedDate, editForm.startTime, editForm.endTime]);
   const assignmentSchedulesQuery = useQuery({
     queryKey: ["business", "assignment-schedules", id, assignmentWindow?.planned_start],
     enabled: Boolean(canEdit && assignmentWindow?.planned_start),
@@ -352,6 +359,7 @@ export function RealInterventionDetail({ id }: { id: string }) {
         urgency: editForm.urgency,
         planned_start: start.toISOString(),
         planned_end: end.toISOString(),
+        assigned_technician_id: editForm.assignedTechnicianId === "none" ? null : editForm.assignedTechnicianId || null,
         internal_notes: editForm.internalNotes.trim() || null,
       }).eq("id", id);
       if (error) throw error;
@@ -381,6 +389,7 @@ export function RealInterventionDetail({ id }: { id: string }) {
       plannedDate: localStart.date,
       startTime: localStart.time,
       endTime: localEnd.time,
+      assignedTechnicianId: intervention.assigned_technician_id ?? "none",
       internalNotes: intervention.internal_notes ?? "",
     });
     setEditing(true);
@@ -412,10 +421,12 @@ export function RealInterventionDetail({ id }: { id: string }) {
         <label className="space-y-1 text-sm"><span className="font-medium">Date prévue</span><input type="date" required className="w-full rounded-md border bg-background px-3 py-2" value={editForm.plannedDate} onChange={(e) => setEditForm((v) => ({ ...v, plannedDate: e.target.value }))} /></label>
         <label className="space-y-1 text-sm"><span className="font-medium">Début</span><input type="time" required className="w-full rounded-md border bg-background px-3 py-2" value={editForm.startTime} onChange={(e) => setEditForm((v) => ({ ...v, startTime: e.target.value }))} /></label>
         <label className="space-y-1 text-sm"><span className="font-medium">Fin</span><input type="time" required className="w-full rounded-md border bg-background px-3 py-2" value={editForm.endTime} onChange={(e) => setEditForm((v) => ({ ...v, endTime: e.target.value }))} /></label>
+        <label className="space-y-1 text-sm sm:col-span-2"><span className="font-medium">Technicien affecté</span><select className="w-full rounded-md border bg-background px-3 py-2" value={editForm.assignedTechnicianId} onChange={(e) => setEditForm((v) => ({ ...v, assignedTechnicianId: e.target.value }))}><option value="none">Aucun technicien</option>{(techniciansQuery.data ?? []).map((technician) => <option key={technician.id} value={technician.id}>{[technician.prenom, technician.nom].filter(Boolean).join(" ") || "Technicien"}</option>)}</select>{techniciansQuery.isError && <span className="text-xs text-destructive">Impossible de charger les techniciens actifs.</span>}</label>
+        {editForm.assignedTechnicianId && editForm.assignedTechnicianId !== "none" && <div className="rounded-md border p-3 text-sm sm:col-span-2"><p className="font-medium">Disponibilité sur le nouveau créneau</p>{assignmentChecksPending ? <p className="mt-1 text-xs text-muted-foreground">Vérification des horaires, absences et interventions…</p> : assignmentChecksError ? <p role="alert" className="mt-1 text-xs text-destructive">Vérification impossible. L'enregistrement est désactivé par précaution.</p> : <p className={assignmentAvailability.find((item) => item.id === editForm.assignedTechnicianId)?.availability.state === "available" ? "mt-1 text-xs text-emerald-700" : "mt-1 text-xs text-destructive"}>{assignmentAvailability.find((item) => item.id === editForm.assignedTechnicianId)?.availability.reason ?? "Technicien non disponible pour ce créneau."}</p>}</div>}
         <label className="space-y-1 text-sm sm:col-span-2"><span className="font-medium">Description</span><textarea rows={3} maxLength={2000} className="w-full rounded-md border bg-background px-3 py-2" value={editForm.description} onChange={(e) => setEditForm((v) => ({ ...v, description: e.target.value }))} /></label>
         {editScheduleWarning && <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 sm:col-span-2">{editScheduleWarning} Cet avertissement n’empêche pas l’enregistrement ; les conflits réels et les absences restent bloqués par la base de données.</p>}
         <label className="space-y-1 text-sm sm:col-span-2"><span className="font-medium">Notes internes</span><textarea rows={3} maxLength={2000} className="w-full rounded-md border bg-background px-3 py-2" value={editForm.internalNotes} onChange={(e) => setEditForm((v) => ({ ...v, internalNotes: e.target.value }))} /></label>
-        <div className="flex flex-wrap gap-2 sm:col-span-2"><Button type="submit" disabled={saveDetails.isPending}>{saveDetails.isPending ? "Enregistrement…" : "Enregistrer les modifications"}</Button><Button type="button" variant="outline" disabled={saveDetails.isPending} onClick={() => setEditing(false)}>Annuler</Button></div>
+        <div className="flex flex-wrap gap-2 sm:col-span-2"><Button type="submit" disabled={saveDetails.isPending || techniciansQuery.isPending || techniciansQuery.isError || (editForm.assignedTechnicianId !== "none" && Boolean(editForm.assignedTechnicianId) && (assignmentChecksPending || assignmentChecksError || assignmentAvailability.find((item) => item.id === editForm.assignedTechnicianId)?.availability.state !== "available"))}>{saveDetails.isPending ? "Enregistrement…" : "Enregistrer les modifications"}</Button><Button type="button" variant="outline" disabled={saveDetails.isPending} onClick={() => setEditing(false)}>Annuler</Button></div>
       </form>}
       <div><p className="text-sm text-muted-foreground">Objet</p><h2 className="text-xl font-semibold text-navy">{intervention.title}</h2>{intervention.description && <p className="mt-2 whitespace-pre-wrap text-sm">{intervention.description}</p>}</div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
