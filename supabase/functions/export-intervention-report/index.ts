@@ -1,0 +1,256 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { PDFDocument, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+function json(status: number, payload: Record<string, unknown>) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8" },
+  });
+}
+
+function safeText(value: unknown): string {
+  if (value === null || value === undefined || value === "") return "Non renseigné";
+  return String(value).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, " ").trim();
+}
+
+function wrap(text: string, font: any, size: number, maxWidth: number): string[] {
+  const words = text.split(/\s+/);
+  const lines: string[] = [];
+  let line = "";
+  for (const word of words) {
+    const candidate = line ? line + " " + word : word;
+    if (font.widthOfTextAtSize(candidate, size) > maxWidth && line) {
+      lines.push(line);
+      line = word;
+    } else line = candidate;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+Deno.serve(async (request: Request) => {
+  if (request.method === "OPTIONS") return new Response("ok", { status: 204, headers: corsHeaders });
+  if (request.method !== "POST") return json(405, { error: "Méthode non autorisée." });
+
+  const token = (request.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!token) return json(401, { error: "Connexion requise." });
+
+  const url = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !serviceKey) return json(503, { error: "Service d'export non configuré." });
+
+  const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: auth, error: authError } = await admin.auth.getUser(token);
+  if (authError || !auth.user) return json(401, { error: "Session invalide." });
+
+  let body: Record<string, unknown>;
+  try {
+    const raw = await request.text();
+    if (new TextEncoder().encode(raw).byteLength > 2048) return json(413, { error: "Demande trop volumineuse." });
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Invalid body");
+    body = parsed as Record<string, unknown>;
+  } catch {
+    return json(400, { error: "Demande invalide." });
+  }
+  const reportId = typeof body.report_id === "string" ? body.report_id : "";
+  if (!/^[0-9a-f-]{36}$/i.test(reportId)) return json(400, { error: "Identifiant de rapport invalide." });
+
+  const [{ data: profile, error: profileError }, { data: roles, error: rolesError }] = await Promise.all([
+    admin.from("profiles").select("actif").eq("id", auth.user.id).maybeSingle(),
+    admin.from("user_roles").select("role").eq("user_id", auth.user.id),
+  ]);
+  if (profileError || rolesError) return json(503, { error: "Vérification des autorisations impossible." });
+  const roleNames = (roles ?? []).map((item) => item.role);
+  if (profile?.actif !== true) return json(403, { error: "Compte inactif." });
+
+  const { data: report, error: reportError } = await admin
+    .from("intervention_reports").select("*").eq("id", reportId).maybeSingle();
+  if (reportError || !report) return json(404, { error: "Rapport introuvable." });
+
+  const { data: intervention, error: interventionError } = await admin
+    .from("interventions")
+    .select("id,reference,title,description,intervention_type,status,planned_start,planned_end,assigned_technician_id,client_id,site_id,equipment_id")
+    .eq("id", report.intervention_id).maybeSingle();
+  if (interventionError || !intervention) return json(404, { error: "Intervention introuvable." });
+
+  const officeRole = roleNames.some((role) => ["admin", "secretaire", "employe"].includes(role));
+  const assignedTech = roleNames.includes("technicien") && intervention.assigned_technician_id === auth.user.id;
+  if (!officeRole && !assignedTech) return json(403, { error: "Vous n'êtes pas autorisé à exporter ce rapport." });
+
+  const [{ data: client }, { data: site }, { data: equipment }] = await Promise.all([
+    intervention.client_id ? admin.from("clients").select("display_name,legal_name").eq("id", intervention.client_id).maybeSingle() : Promise.resolve({ data: null }),
+    intervention.site_id ? admin.from("client_sites").select("name,address,postal_code,city").eq("id", intervention.site_id).maybeSingle() : Promise.resolve({ data: null }),
+    intervention.equipment_id ? admin.from("equipments").select("asset_code,designation,brand,model,serial_number").eq("id", intervention.equipment_id).maybeSingle() : Promise.resolve({ data: null }),
+  ]);
+
+  const pdf = await PDFDocument.create();
+  pdf.setTitle(`Bon d'intervention ${report.reference ?? intervention.reference ?? ""}`);
+  pdf.setAuthor("WANDA FROID");
+  pdf.setSubject("Rapport technique d'intervention");
+  const regular = await pdf.embedFont(StandardFonts.Helvetica);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const pageSize: [number, number] = [595.28, 841.89];
+  const margin = 42;
+  let page = pdf.addPage(pageSize);
+  let y = pageSize[1] - margin;
+
+  const ensureSpace = (height: number) => {
+    if (y - height < margin + 24) {
+      page = pdf.addPage(pageSize);
+      y = pageSize[1] - margin;
+    }
+  };
+  const line = (label: string, value: unknown) => {
+    const text = `${label} : ${safeText(value)}`;
+    const lines = wrap(text, regular, 9, pageSize[0] - margin * 2);
+    ensureSpace(lines.length * 13 + 4);
+    for (const item of lines) {
+      page.drawText(item, { x: margin, y, size: 9, font: regular, color: rgb(0.16, 0.2, 0.25) });
+      y -= 13;
+    }
+  };
+  const section = (title: string) => {
+    ensureSpace(32);
+    y -= 8;
+    page.drawText(title.toUpperCase(), { x: margin, y, size: 10, font: bold, color: rgb(0.05, 0.2, 0.35) });
+    y -= 7;
+    page.drawLine({ start: { x: margin, y }, end: { x: pageSize[0] - margin, y }, thickness: 0.7, color: rgb(0.78, 0.82, 0.86) });
+    y -= 17;
+  };
+  const paragraph = (label: string, value: unknown) => {
+    const content = safeText(value);
+    ensureSpace(28);
+    page.drawText(label, { x: margin, y, size: 9, font: bold, color: rgb(0.12, 0.16, 0.2) });
+    y -= 13;
+    for (const item of wrap(content, regular, 9, pageSize[0] - margin * 2)) {
+      ensureSpace(14);
+      page.drawText(item, { x: margin, y, size: 9, font: regular, color: rgb(0.16, 0.2, 0.25) });
+      y -= 13;
+    }
+    y -= 5;
+  };
+
+  page.drawText("WANDA FROID", { x: margin, y, size: 19, font: bold, color: rgb(0.04, 0.16, 0.3) });
+  page.drawText("BON D'INTERVENTION", { x: 360, y: y + 2, size: 11, font: bold, color: rgb(0.04, 0.16, 0.3) });
+  y -= 20;
+  page.drawText("SIREN 130953920 · SIRET 13095392000019 · TVA FR35130953920 · NAF 43.22B", { x: margin, y, size: 7, font: regular, color: rgb(0.35, 0.39, 0.43) });
+  y -= 25;
+  line("Référence rapport", report.reference);
+  line("Référence intervention", intervention.reference);
+  line("Titre", intervention.title);
+  line("Statut du rapport", report.status);
+  line("Date de visite", report.visit_date);
+  line("Horaires réels", `${report.arrival_time ?? "—"} à ${report.departure_time ?? "—"}`);
+  line("Créneau prévu", `${new Date(intervention.planned_start).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })} – ${new Date(intervention.planned_end).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}`);
+
+  section("Client et site");
+  line("Client", client?.display_name ?? client?.legal_name);
+  line("Site", site?.name);
+  line("Adresse", [site?.address, site?.postal_code, site?.city].filter(Boolean).join(", "));
+  line("Contact client", report.client_contact_name);
+
+  section("Équipement et intervenant");
+  line("Équipement", equipment?.designation);
+  line("Code matériel", equipment?.asset_code);
+  line("Marque / modèle", [equipment?.brand, equipment?.model].filter(Boolean).join(" / "));
+  line("N° de série", equipment?.serial_number);
+  line("Type d'intervention", intervention.intervention_type);
+  line("Technicien", report.technician_name);
+
+  section("Diagnostic et travaux");
+  paragraph("Constat et diagnostic", report.findings);
+  paragraph("Travaux réalisés", report.work_done);
+  paragraph("Pièces utilisées et quantités", report.parts_used);
+
+  section("Mesures techniques");
+  const measurements = report.measurements && typeof report.measurements === "object" ? report.measurements as Record<string, unknown> : {};
+  const measurementNames: Record<string, string> = {
+    high_pressure: "Haute pression (bar)", low_pressure: "Basse pression (bar)",
+    room_temperature: "Température chambre (°C)", supply_temperature: "Température soufflage (°C)",
+    compressor_amps: "Intensité compresseur (A)", other: "Autres mesures",
+  };
+  for (const [key, label] of Object.entries(measurementNames)) {
+    if (measurements[key] !== undefined && measurements[key] !== "") line(label, measurements[key]);
+  }
+  line("Fluide frigorigène ajouté (kg)", report.refrigerant_added_kg);
+  line("Fluide frigorigène récupéré (kg)", report.refrigerant_recovered_kg);
+  line("Suite à donner", report.follow_up);
+  paragraph("Recommandations", report.recommendations);
+  paragraph("Observations / réserves client", report.client_comment);
+  if (report.review_note) paragraph("Demande de correction", report.review_note);
+
+  ensureSpace(95);
+  y -= 10;
+  page.drawLine({ start: { x: margin, y }, end: { x: pageSize[0] - margin, y }, thickness: 0.7, color: rgb(0.65, 0.69, 0.73) });
+  y -= 22;
+  page.drawText("Technicien intervenant", { x: margin, y, size: 9, font: bold });
+  page.drawText("Représentant du client", { x: 310, y, size: 9, font: bold });
+  y -= 48;
+  page.drawLine({ start: { x: margin, y }, end: { x: 245, y }, thickness: 0.7, color: rgb(0.3, 0.3, 0.3) });
+  page.drawLine({ start: { x: 310, y }, end: { x: 553, y }, thickness: 0.7, color: rgb(0.3, 0.3, 0.3) });
+  y -= 14;
+  page.drawText(safeText(report.technician_name), { x: margin, y, size: 8, font: regular });
+  page.drawText(safeText(report.client_contact_name), { x: 310, y, size: 8, font: regular });
+  y -= 22;
+  page.drawText("Document généré depuis l'espace WANDA FROID. Les noms saisis ne constituent pas une signature électronique.", {
+    x: margin, y, size: 7, font: regular, color: rgb(0.4, 0.4, 0.4),
+  });
+
+  const { data: files, error: listError } = await admin.storage.from("intervention-attachments").list(report.id, { limit: 30, sortBy: { column: "created_at", order: "asc" } });
+  if (listError) return json(502, { error: "Impossible de récupérer les annexes privées." });
+  let totalBytes = 0;
+  let mergedPdfs = 0;
+  let embeddedImages = 0;
+  for (const file of (files ?? []).filter((item) => item.name && !item.name.startsWith("."))) {
+    if (totalBytes > 24 * 1024 * 1024) break;
+    const path = `${report.id}/${file.name}`;
+    const { data: blob, error: downloadError } = await admin.storage.from("intervention-attachments").download(path);
+    if (downloadError || !blob) continue;
+    totalBytes += blob.size;
+    if (totalBytes > 24 * 1024 * 1024) break;
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const mime = file.metadata?.mimetype ?? "";
+    try {
+      if (mime === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+        const source = await PDFDocument.load(bytes, { updateMetadata: false });
+        const copied = await pdf.copyPages(source, source.getPageIndices());
+        for (const copiedPage of copied) pdf.addPage(copiedPage);
+        mergedPdfs += 1;
+      } else if (mime === "image/jpeg" || /\.jpe?g$/i.test(file.name) || mime === "image/png" || /\.png$/i.test(file.name)) {
+        const image = mime === "image/png" || /\.png$/i.test(file.name) ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes);
+        const imagePage = pdf.addPage(pageSize);
+        imagePage.drawText(file.name.split("__")[0].toUpperCase() + " · PHOTOGRAPHIE", {
+          x: margin, y: pageSize[1] - margin, size: 9, font: bold, color: rgb(0.05, 0.2, 0.35),
+        });
+        const scale = Math.min((pageSize[0] - margin * 2) / image.width, (pageSize[1] - margin * 2 - 28) / image.height);
+        const width = image.width * scale;
+        const height = image.height * scale;
+        imagePage.drawImage(image, { x: (pageSize[0] - width) / 2, y: (pageSize[1] - height) / 2 - 10, width, height });
+        embeddedImages += 1;
+      }
+    } catch (error) {
+      console.warn("Attachment omitted from merged PDF:", file.name, error instanceof Error ? error.message : "invalid file");
+    }
+  }
+
+  const output = await pdf.save();
+  const filename = `WANDA-FROID-${String(report.reference ?? intervention.reference ?? "rapport").replace(/[^a-zA-Z0-9_-]/g, "-")}.pdf`;
+  return new Response(output, {
+    status: 200,
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `attachment; filename="${filename}"`,
+      "Cache-Control": "private, no-store",
+      "X-Merged-Pdf-Annexes": String(mergedPdfs),
+      "X-Embedded-Photos": String(embeddedImages),
+    },
+  });
+});
