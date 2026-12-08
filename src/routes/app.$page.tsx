@@ -2,7 +2,6 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { pages } from "@/lib/menus";
 import { useRole } from "@/lib/role-context";
 import { ClientPortalLivePage } from "@/components/client-portal-live";
-import { WorkspacePage } from "@/components/workspace-pages";
 import { PublicIntakeInbox } from "@/components/public-intake-inbox";
 import { AdminUsersPage } from "@/components/admin-users-page";
 import { AdminChecklistsPage } from "@/components/admin-checklists-page";
@@ -44,8 +43,6 @@ function PageView() {
   if (page === "pieces") return <SparePartsManagementPage />;
   if (page === "catalogue-prestations" && (role === "admin" || role === "secretaire")) return <ServiceCatalogAdminPage />;
   if (page === "rentabilite" && role === "admin") return <RealProfitabilityPage />;
-  const completedPages = ["devis", "factures", "rentabilite", "parametres", "envois", "mon-profil"];
-  if (completedPages.includes(page)) return <WorkspacePage page={page} />;
   if (clientPages.includes(page)) return <div className="rounded-xl border bg-card p-8 text-center"><h1 className="text-xl font-bold text-navy">Espace réservé aux clients</h1><p className="mt-2 text-muted-foreground">Cette rubrique est réservée aux comptes clients associés à un dossier client actif.</p></div>;
   return (
     <div>
