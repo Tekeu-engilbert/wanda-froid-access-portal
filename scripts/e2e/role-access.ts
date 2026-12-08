@@ -29,6 +29,7 @@ try {
   for (const scenario of scenarios) {
     const context = await browser.newContext();
     const page = await context.newPage();
+    page.on("pageerror", (error) => console.log(`pageerror [${scenario.name}]: ${error.message}`));
     const user = {
       id: userId,
       aud: "authenticated",
@@ -52,6 +53,7 @@ try {
       const request = route.request();
       const url = new URL(request.url());
       const method = request.method();
+      console.log(`mock [${scenario.roles.join("+")}] ${method} ${url.pathname}`);
 
       if (method === "OPTIONS") {
         await route.fulfill({ status: 204, headers: corsHeaders });
