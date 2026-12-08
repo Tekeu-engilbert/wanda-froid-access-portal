@@ -108,10 +108,27 @@ export function RealInterventionsList() {
       return data;
     },
   });
+  const selectedTechnicianAbsencesQuery = useQuery({
+    queryKey: ["business", "technician-absences", effectiveTechnicianId, form.planned_date, form.start_time, form.end_time],
+    enabled: showForm && Boolean(effectiveTechnicianId) && Boolean(form.planned_date) && Boolean(form.start_time) && Boolean(form.end_time),
+    queryFn: async () => {
+      const slotStart = businessDateTimeToUtc(form.planned_date, form.start_time).toISOString();
+      const slotEnd = businessDateTimeToUtc(form.planned_date, form.end_time).toISOString();
+      const { data, error } = await supabase.from("technician_absences")
+        .select("id,absence_type,starts_at,ends_at")
+        .eq("technician_id", effectiveTechnicianId)
+        .lte("starts_at", slotEnd)
+        .gte("ends_at", slotStart)
+        .order("starts_at", { ascending: true });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
   const availabilityWarning = useMemo(() => {
     if (!effectiveTechnicianId || !form.planned_date || !form.start_time || !form.end_time) return null;
-    if (selectedTechnicianHoursQuery.isPending) return "Vérification des horaires habituels du technicien…";
+    if (selectedTechnicianHoursQuery.isPending || selectedTechnicianAbsencesQuery.isPending) return "Vérification des horaires et des absences du technicien…";
     if (selectedTechnicianHoursQuery.isError) return "Les horaires habituels n'ont pas pu être vérifiés. Contrôlez manuellement la disponibilité.";
+    if (selectedTechnicianAbsencesQuery.isError) return "Les absences du technicien n'ont pas pu être vérifiées. Contrôlez manuellement la disponibilité.";
     const weekday = businessWeekday(form.planned_date);
     const schedule = selectedTechnicianHoursQuery.data?.find((row) => row.weekday === weekday);
     if (!schedule) return "Aucun horaire habituel n'est défini pour ce jour. Vérifiez la disponibilité du technicien.";
@@ -124,8 +141,15 @@ export function RealInterventionsList() {
       && form.end_time > schedule.break_starts_at.slice(0, 5)) {
       return `Attention : le créneau chevauche la pause (${schedule.break_starts_at.slice(0, 5)}–${schedule.break_ends_at.slice(0, 5)}).`;
     }
+    const overlappingAbsence = selectedTechnicianAbsencesQuery.data?.[0];
+    if (overlappingAbsence) {
+      const start = new Date(overlappingAbsence.starts_at).toLocaleString("fr-FR", { timeZone: "Europe/Paris" });
+      const end = new Date(overlappingAbsence.ends_at).toLocaleString("fr-FR", { timeZone: "Europe/Paris" });
+      const absenceType = overlappingAbsence.absence_type.replaceAll("_", " ");
+      return `Attention : une absence (${absenceType}) est enregistrée du ${start} au ${end} sur ce créneau.`;
+    }
     return null;
-  }, [effectiveTechnicianId, form.planned_date, form.start_time, form.end_time, selectedTechnicianHoursQuery.data, selectedTechnicianHoursQuery.isPending, selectedTechnicianHoursQuery.isError]);
+  }, [effectiveTechnicianId, form.planned_date, form.start_time, form.end_time, selectedTechnicianHoursQuery.data, selectedTechnicianHoursQuery.isPending, selectedTechnicianHoursQuery.isError, selectedTechnicianAbsencesQuery.data, selectedTechnicianAbsencesQuery.isPending, selectedTechnicianAbsencesQuery.isError]);
 
   const interventionsQuery = useQuery({
     queryKey: ["business", "interventions"],
