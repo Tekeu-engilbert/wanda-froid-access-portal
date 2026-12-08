@@ -912,6 +912,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      list_equipment_status_history: {
+        Args: { p_equipment_id: string }
+        Returns: { id: number; old_status: string; new_status: string; actor_id: string | null; changed_at: string }[]
+      }
       get_client_contract_tracking: {
         Args: Record<PropertyKey, never>
         Returns: Json
