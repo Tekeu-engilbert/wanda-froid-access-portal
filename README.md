@@ -42,6 +42,9 @@ Les pages privées suivantes utilisent les modules métier raccordés au backend
 - Gestion des pièces, stocks et consommations d'intervention.
 - Données de coûts des techniciens et rentabilité.
 - Gestion des utilisateurs et des rôles.
+- Profil personnel du technicien (prénom, nom et téléphone, limité à son propre compte).
+- Registre central des communications et envois consignés sur les devis (consultation secrétariat).
+- Paramètres administrateur : identité d’entreprise communiquée, fuseau horaire et état de complétude du dossier (consultation, sans modification des mentions légales non confirmées).
 - Demandes publiques et demandes du portail client.
 - Projets de factures issus des devis acceptés.
 
@@ -54,6 +57,7 @@ Les rubriques qui ne sont pas encore entièrement raccordées doivent rester sig
 - **Envoi des devis :** l'application prépare le document et l'e-mail ; l'envoi réel est manuel. La confirmation dans le journal ne doit être effectuée qu'après l'envoi effectif et la pièce jointe du PDF.
 - **Paiements :** ne pas présenter un projet de facture comme une facture émise ou comme un paiement encaissé.
 - **Notifications automatiques :** ne pas annoncer un envoi automatique tant qu'un service d'envoi réel et sa configuration n'ont pas été mis en place et testés.
+- **Paramètres de l'entreprise :** l'écran actuel présente les informations disponibles et leur état de complétude ; il ne permet pas de modifier les données juridiques et fiscales non vérifiées.
 
 Informations d'entreprise déjà renseignées dans `src/lib/company.ts` :
 - WANDA FROID
