@@ -81,10 +81,17 @@ Deno.serve(async (request: Request) => {
   }
   if (!items.length) return json(409, { error: "Ajoutez au moins une ligne avant de générer le PDF." });
 
+  const { data: companySettings, error: companySettingsError } = await admin
+    .from("company_settings")
+    .select("company_name,country,activity_code,siren,siret,vat_number,registered_address,postal_code,city,legal_form,share_capital,registration_details,contact_phone,contact_email,website,legal_mentions,tax_regime,vat_status,fiscal_information_confirmed,payment_terms")
+    .eq("id", 1)
+    .maybeSingle();
+  if (companySettingsError || !companySettings) return json(503, { error: "Les paramètres de l’entreprise sont indisponibles. Contactez un administrateur." });
+
   const pdf = await PDFDocument.create();
   const title = kind === "quote" ? "DEVIS COMMERCIAL" : "PROJET DE FACTURE";
   const reference = kind === "quote" ? document.reference : document.internal_reference;
-  pdf.setTitle(title + " " + reference); pdf.setAuthor("WANDA FROID");
+  pdf.setTitle(title + " " + reference); pdf.setAuthor(safe(companySettings.company_name, "WANDA FROID"));
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const size: [number, number] = [595.28, 841.89]; const margin = 42; const right = size[0] - margin;
@@ -100,9 +107,23 @@ Deno.serve(async (request: Request) => {
   const money = (value: unknown) => new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value ?? 0)).replace(/[\u202f\u00a0]/g, " ") + " " + safe(document.currency, "");
   const total = items.reduce((sum, item) => sum + Number(item.line_total_ht ?? 0), 0);
 
-  page.drawText("WANDA FROID", { x: margin, y, size: 20, font: bold, color: rgb(0.04, 0.16, 0.3) });
+  const companyName = safe(companySettings.company_name, "WANDA FROID");
+  page.drawText(companyName, { x: margin, y, size: 20, font: bold, color: rgb(0.04, 0.16, 0.3) });
   page.drawText(title, { x: 350, y: y + 3, size: 10, font: bold, color: rgb(0.04, 0.16, 0.3) }); y -= 22;
-  textLine("SIREN 130953920 · SIRET 13095392000019 · TVA FR35130953920 · NAF 43.22B", { fontSize: 7, color: rgb(0.38, 0.42, 0.46) });
+  const companyAddress = [companySettings.registered_address, companySettings.postal_code, companySettings.city, companySettings.country].filter(Boolean).join(", ");
+  if (companyAddress) textLine(companyAddress, { fontSize: 8 });
+  const companyIds = [
+    companySettings.siren ? "SIREN " + safe(companySettings.siren) : "",
+    companySettings.siret ? "SIRET " + safe(companySettings.siret) : "",
+    companySettings.vat_number ? "TVA " + safe(companySettings.vat_number) : "",
+    companySettings.activity_code ? "NAF " + safe(companySettings.activity_code) : "",
+  ].filter(Boolean).join(" · ");
+  if (companyIds) textLine(companyIds, { fontSize: 7, color: rgb(0.38, 0.42, 0.46) });
+  const companyContacts = [companySettings.contact_phone, companySettings.contact_email, companySettings.website].filter(Boolean).join(" · ");
+  if (companyContacts) textLine(companyContacts, { fontSize: 7, color: rgb(0.38, 0.42, 0.46) });
+  if (companySettings.legal_form || companySettings.share_capital || companySettings.registration_details) {
+    textLine([companySettings.legal_form, companySettings.share_capital, companySettings.registration_details].filter(Boolean).join(" · "), { fontSize: 7, color: rgb(0.38, 0.42, 0.46) });
+  }
   textLine("Référence : " + safe(reference), { font: bold, fontSize: 11 }); y -= 2;
   labelValue("Date du document", date(document.issue_date));
   if (kind === "quote") { labelValue("Validité", date(document.valid_until)); labelValue("Statut", ({ brouillon: "Brouillon", envoye: "Envoyé", accepte: "Accepté", refuse: "Refusé", expire: "Expiré", annule: "Annulé" } as Record<string,string>)[document.status] ?? document.status); }
@@ -142,7 +163,7 @@ Deno.serve(async (request: Request) => {
   textLine("Taxes non calculées : le régime fiscal et les taux applicables doivent être confirmés avant toute émission fiscale.", { fontSize: 8 });
   if (kind === "quote") {
     section("Conditions");
-    labelValue("Règlement", document.payment_terms || "À définir");
+    labelValue("Règlement", document.payment_terms || companySettings.payment_terms || "À définir");
     labelValue("Exécution", document.delivery_terms || "À définir");
     if (document.status === "envoye") { y -= 8; textLine("BON POUR ACCORD — Nom : ____________________   Date : ______________", { font: bold }); textLine("Signature du client :"); y -= 45; page.drawLine({ start: { x: margin, y }, end: { x: 300, y }, thickness: 0.7, color: rgb(0.35, 0.35, 0.35) }); }
   } else {
@@ -153,7 +174,9 @@ Deno.serve(async (request: Request) => {
   }
   ensure(32); y -= 10;
   page.drawLine({ start: { x: margin, y }, end: { x: right, y }, thickness: 0.6, color: rgb(0.7, 0.73, 0.76) }); y -= 14;
-  textLine("WANDA FROID · SIREN 130953920 · SIRET 13095392000019 · TVA FR35130953920 · NAF 43.22B", { fontSize: 7, color: rgb(0.38, 0.42, 0.46) });
+  const footerIds = [companySettings.company_name, companySettings.siren ? "SIREN " + companySettings.siren : "", companySettings.siret ? "SIRET " + companySettings.siret : "", companySettings.vat_number ? "TVA " + companySettings.vat_number : "", companySettings.activity_code ? "NAF " + companySettings.activity_code : ""].filter(Boolean).join(" · ");
+  if (footerIds) textLine(safe(footerIds), { fontSize: 7, color: rgb(0.38, 0.42, 0.46) });
+  if (companySettings.legal_mentions) textLine(safe(companySettings.legal_mentions), { fontSize: 7, color: rgb(0.38, 0.42, 0.46) });
   textLine(kind === "invoice" ? "RÉFÉRENCE INTERNE — DOCUMENT NON ÉMIS — AUCUNE PREUVE DE PAIEMENT" : "Devis commercial hors taxes — taxes non calculées — régime fiscal à confirmer", { fontSize: 7, color: rgb(0.38, 0.42, 0.46) });
 
   const bytes = await pdf.save();
