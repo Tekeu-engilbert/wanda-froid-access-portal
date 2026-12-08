@@ -82,8 +82,14 @@ function calculateTechnicianFreeSlots(args: {
   if (!workingHour.is_working_day || !workingHour.starts_at || !workingHour.ends_at) {
     return { state: "off" as const, slots: [] as string[] };
   }
-  const dayStart = businessDateTimeToUtc(dateKey, workingHour.starts_at.slice(0, 5)).getTime();
-  const dayEnd = businessDateTimeToUtc(dateKey, workingHour.ends_at.slice(0, 5)).getTime();
+  let dayStart: number;
+  let dayEnd: number;
+  try {
+    dayStart = businessDateTimeToUtc(dateKey, workingHour.starts_at.slice(0, 5)).getTime();
+    dayEnd = businessDateTimeToUtc(dateKey, workingHour.ends_at.slice(0, 5)).getTime();
+  } catch {
+    return { state: "invalid-local-time" as const, slots: [] as string[] };
+  }
   const busy = [
     ...absences.filter((absence) => absence.technician_id === technicianId).map((absence) => ({
       start: new Date(absence.starts_at).getTime(), end: new Date(absence.ends_at).getTime(),
@@ -93,10 +99,14 @@ function calculateTechnicianFreeSlots(args: {
     })),
   ];
   if (workingHour.break_starts_at && workingHour.break_ends_at) {
-    busy.push({
-      start: businessDateTimeToUtc(dateKey, workingHour.break_starts_at.slice(0, 5)).getTime(),
-      end: businessDateTimeToUtc(dateKey, workingHour.break_ends_at.slice(0, 5)).getTime(),
-    });
+    try {
+      busy.push({
+        start: businessDateTimeToUtc(dateKey, workingHour.break_starts_at.slice(0, 5)).getTime(),
+        end: businessDateTimeToUtc(dateKey, workingHour.break_ends_at.slice(0, 5)).getTime(),
+      });
+    } catch {
+      return { state: "invalid-local-time" as const, slots: [] as string[] };
+    }
   }
   const clipped = busy
     .map((slot) => ({ start: Math.max(dayStart, slot.start), end: Math.min(dayEnd, slot.end) }))
@@ -442,7 +452,7 @@ export function RealPlanning() {
     return items.filter((item) => formatBusinessDateTimeLocal(new Date(item.planned_start)).date === key);
   };
 
-  const days = view === "jour" ? [anchor] : view === "semaine" ? Array.from({ length: 7 }, (_, i) => addDays(range.start, i)) : endOfMonthGrid(anchor);
+  const days = view === "jour" ? [anchor] : view === "semaine" ? Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(anchor), i)) : endOfMonthGrid(anchor);
 
   return <div className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -484,7 +494,7 @@ export function RealPlanning() {
               const weekday = date.getUTCDay() === 0 ? 7 : date.getUTCDay();
               const workingHour = techHours.find((hour) => hour.weekday === weekday);
               const availability = calculateTechnicianFreeSlots({ dateKey, technicianId: tech.id, workingHour, absences, interventions: interventionsQuery.data ?? [] });
-              const label = availability.state === "missing" ? "Horaires non configurés" : availability.state === "off" ? "Jour non travaillé" : availability.state === "busy" ? "Aucun créneau libre" : availability.slots.length ? availability.slots.join(" · ") : "Aucun créneau exploitable";
+              const label = availability.state === "missing" ? "Horaires non configurés" : availability.state === "off" ? "Jour non travaillé" : availability.state === "invalid-local-time" ? "Horaire local inexistant ce jour (changement d'heure)" : availability.state === "busy" ? "Aucun créneau libre" : availability.slots.length ? availability.slots.join(" · ") : "Aucun créneau exploitable";
               return <div key={dateKey} className="flex flex-wrap items-start justify-between gap-2 text-xs"><span className="font-medium capitalize">{dateLabel(date, { weekday: "short", day: "numeric", month: "short" })}</span><span className={availability.state === "available" && availability.slots.length ? "text-emerald-700" : "text-muted-foreground"}>{label}</span></div>;
             })}</div>}
             {techItems.length ? <div className="space-y-2">{techItems.map(renderItem)}</div> : <p className="rounded-md bg-muted/40 p-3 text-center text-sm text-muted-foreground">Aucune intervention sur cette période</p>}
