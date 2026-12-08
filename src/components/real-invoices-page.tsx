@@ -14,6 +14,11 @@ import { downloadCommercialPdf } from "@/lib/commercial-pdf";
 import { CommercialDocumentHistory } from "@/components/commercial-document-history";
 
 const db = supabase as any;
+type InvoiceRow = { id:string; internal_reference:string; source_quote_id:string; client_id:string; subject:string; description:string|null; issue_date:string; due_date:string|null; currency:string; status:string; archived_at:string|null; archived_by:string|null; created_at:string };
+type QuoteRow = { id:string; reference:string; client_id:string; subject:string; currency:string; issue_date:string };
+type ClientRow = { id:string; display_name:string; legal_name:string|null; billing_address:string|null; billing_postal_code:string|null; billing_city:string|null; phone:string|null; email:string|null };
+type InvoiceItemRow = { id:string; invoice_id:string; position:number; item_type:string; description:string; quantity:number; unit:string; unit_price:number; discount_percent:number; line_total_ht:number; unit_cost_ht_snapshot:number|null };
+type InterventionReportRow = { reference:string; visit_date:string; findings:string; work_done:string; parts_used:string|null; recommendations:string|null; follow_up:string|null };
 const money = (value: number, currency: string) => new Intl.NumberFormat("fr-FR", { style: "currency", currency, maximumFractionDigits: 2 }).format(value);
 const dateLabel = (value: string) => new Date(value + "T00:00:00").toLocaleDateString("fr-FR");
 
@@ -60,19 +65,19 @@ export function RealInvoicesPage() {
     await Promise.all([qc.invalidateQueries({ queryKey: ["business", "invoices"] }), qc.invalidateQueries({ queryKey: ["business", "invoices", "accepted-quotes"] })]);
     setSelectedId(id); toast.success("Projet de facture créé à partir du devis accepté.");
   }, onError: (error) => toast.error(error instanceof Error ? error.message : "Création impossible.") });
-  const clientMap = useMemo(() => new Map((clients.data ?? []).map((c: any) => [c.id, c])), [clients.data]);
-  const selected = (invoices.data ?? []).find((invoice: any) => invoice.id === selectedId);
-  const selectedClient = selected ? clientMap.get(selected.client_id) as any : null;
-  const total = (items.data ?? []).reduce((sum: number, item: any) => sum + Number(item.line_total_ht ?? 0), 0);
-  const partsMargin = (items.data ?? []).reduce((sum: number, item: any) => item.unit_cost_ht_snapshot == null ? sum : sum + (Number(item.unit_price)-Number(item.unit_cost_ht_snapshot))*Number(item.quantity)*(1-Number(item.discount_percent)/100), 0);
+  const clientMap = useMemo(() => new Map((clients.data ?? []).map(c => [c.id, c])), [clients.data]);
+  const selected = (invoices.data ?? []).find(invoice => invoice.id === selectedId);
+  const selectedClient = selected ? clientMap.get(selected.client_id) : null;
+  const total = (items.data ?? []).reduce((sum, item) => sum + Number(item.line_total_ht ?? 0), 0);
+  const partsMargin = (items.data ?? []).reduce((sum, item) => item.unit_cost_ht_snapshot == null ? sum : sum + (Number(item.unit_price)-Number(item.unit_cost_ht_snapshot))*Number(item.quantity)*(1-Number(item.discount_percent)/100), 0);
   const parisToday = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const horizon = new Date(parisToday + "T12:00:00");
   horizon.setDate(horizon.getDate() + 7);
   const horizonDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(horizon);
-  const activeDrafts = (invoices.data ?? []).filter((invoice: any) => !invoice.archived_at && invoice.status === "brouillon");
-  const draftDueOverdue = activeDrafts.filter((invoice: any) => !!invoice.due_date && invoice.due_date < parisToday);
-  const draftDueSoon = activeDrafts.filter((invoice: any) => !!invoice.due_date && invoice.due_date >= parisToday && invoice.due_date <= horizonDate);
-  const draftNoDueDate = activeDrafts.filter((invoice: any) => !invoice.due_date);
+  const activeDrafts = (invoices.data ?? []).filter((invoice) => !invoice.archived_at && invoice.status === "brouillon");
+  const draftDueOverdue = activeDrafts.filter((invoice) => !!invoice.due_date && invoice.due_date < parisToday);
+  const draftDueSoon = activeDrafts.filter((invoice) => !!invoice.due_date && invoice.due_date >= parisToday && invoice.due_date <= horizonDate);
+  const draftNoDueDate = activeDrafts.filter((invoice) => !invoice.due_date);
 
   return <div className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -102,9 +107,9 @@ export function RealInvoicesPage() {
       <div><h2 className="font-semibold">Créer un projet depuis un devis accepté</h2><p className="text-sm text-muted-foreground">Les lignes, quantités, prix, remises et devise sont copiés en une seule opération.</p></div>
       <div className="max-w-xs space-y-1"><label className="text-sm font-medium" htmlFor="invoice-due-date">Échéance souhaitée (facultatif)</label><Input id="invoice-due-date" type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} /></div>
       {acceptedQuotes.isPending ? <p className="text-sm text-muted-foreground">Chargement des devis acceptés…</p> : acceptedQuotes.isError ? <p className="text-sm text-destructive">Impossible de charger les devis : {acceptedQuotes.error.message}</p> : (acceptedQuotes.data ?? []).length === 0 ? <p className="text-sm text-muted-foreground">Aucun devis accepté disponible pour le moment.</p> :
-        <div className="divide-y rounded-md border">{(acceptedQuotes.data ?? []).map((quote: any) => {
-          const alreadyInvoiced = (invoices.data ?? []).some((invoice: any) => invoice.source_quote_id === quote.id);
-          const client = clientMap.get(quote.client_id) as any;
+        <div className="divide-y rounded-md border">{(acceptedQuotes.data ?? []).map((quote) => {
+          const alreadyInvoiced = (invoices.data ?? []).some((invoice) => invoice.source_quote_id === quote.id);
+          const client = clientMap.get(quote.client_id);
           return <div key={quote.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
             <div className="min-w-0"><p className="font-medium">{quote.reference} · {quote.subject}</p><p className="text-sm text-muted-foreground">{client?.display_name ?? "Client"} · {quote.currency}</p></div>
             <Button size="sm" variant={alreadyInvoiced ? "outline" : "default"} disabled={alreadyInvoiced || create.isPending || invoices.isPending || !allowed} onClick={() => create.mutate(quote.id)}>
@@ -115,9 +120,9 @@ export function RealInvoicesPage() {
     </CardContent></Card>}
     <Card><CardContent className="p-0">
       <div className="border-b p-4"><h2 className="font-semibold">Projets de factures</h2><p className="text-sm text-muted-foreground">{invoices.data?.length ?? 0} document(s) interne(s)</p></div>
-      {invoices.isPending ? <p className="p-8 text-center text-muted-foreground">Chargement…</p> : invoices.isError ? <div className="space-y-3 p-8 text-center"><p>Erreur : {invoices.error.message}</p><Button variant="outline" onClick={() => void invoices.refetch()}>Réessayer</Button></div> : (invoices.data ?? []).filter((invoice: any) => Boolean(invoice.archived_at) === showArchived).length === 0 ? <p className="p-8 text-center text-muted-foreground">{showArchived ? "Aucun projet de facture archivé." : "Aucun projet de facture actif."}</p> :
-        <div className="divide-y">{(invoices.data ?? []).filter((invoice: any) => Boolean(invoice.archived_at) === showArchived).map((invoice: any) => {
-          const client = clientMap.get(invoice.client_id) as any;
+      {invoices.isPending ? <p className="p-8 text-center text-muted-foreground">Chargement…</p> : invoices.isError ? <div className="space-y-3 p-8 text-center"><p>Erreur : {invoices.error.message}</p><Button variant="outline" onClick={() => void invoices.refetch()}>Réessayer</Button></div> : (invoices.data ?? []).filter((invoice) => Boolean(invoice.archived_at) === showArchived).length === 0 ? <p className="p-8 text-center text-muted-foreground">{showArchived ? "Aucun projet de facture archivé." : "Aucun projet de facture actif."}</p> :
+        <div className="divide-y">{(invoices.data ?? []).filter((invoice) => Boolean(invoice.archived_at) === showArchived).map((invoice) => {
+          const client = clientMap.get(invoice.client_id);
           return <button type="button" key={invoice.id} onClick={() => setSelectedId(invoice.id)} className={"flex w-full items-center justify-between gap-3 p-4 text-left hover:bg-muted/50 " + (selectedId === invoice.id ? "bg-muted" : "")}>
             <span className="min-w-0"><span className="block font-semibold">{invoice.internal_reference} · {invoice.subject}{invoice.archived_at ? " · Archivé" : ""} · Brouillon interne</span><span className="block truncate text-sm text-muted-foreground">{client?.display_name ?? "Client"} · créé le {dateLabel(invoice.issue_date)} · {invoice.currency} · {invoice.due_date ? "Échéance indicative : " + dateLabel(invoice.due_date) : "Sans échéance"}</span></span><ChevronRight className="h-4 w-4 shrink-0"/>
           </button>;
@@ -132,7 +137,7 @@ export function RealInvoicesPage() {
       <div className="rounded border p-3"><p className="text-xs uppercase text-muted-foreground">Client</p><p className="font-semibold">{selectedClient?.legal_name || selectedClient?.display_name || "Client"}</p><p>{selectedClient?.billing_address ?? ""}</p><p>{[selectedClient?.billing_postal_code, selectedClient?.billing_city].filter(Boolean).join(" ")}</p><p className="text-sm">{selectedClient?.phone ?? ""} {selectedClient?.email ?? ""}</p></div>
       <div><p className="text-xs uppercase text-muted-foreground">Objet</p><p className="font-semibold">{selected.subject}</p>{selected.description && <p className="whitespace-pre-wrap text-sm">{selected.description}</p>}</div>
       {sourceReport.data && <div className="space-y-2 rounded-lg border p-3"><h3 className="text-sm font-semibold">Rapport d’intervention associé</h3><p className="text-xs text-muted-foreground">{sourceReport.data.reference} · Visite du {dateLabel(sourceReport.data.visit_date)}</p><div className="grid gap-3 sm:grid-cols-2"><div><p className="text-xs font-semibold uppercase text-muted-foreground">Diagnostic</p><p className="whitespace-pre-wrap text-sm">{sourceReport.data.findings}</p></div><div><p className="text-xs font-semibold uppercase text-muted-foreground">Travaux réalisés</p><p className="whitespace-pre-wrap text-sm">{sourceReport.data.work_done}</p></div></div>{sourceReport.data.parts_used && <p className="text-sm"><strong>Pièces utilisées :</strong> {sourceReport.data.parts_used}</p>}{sourceReport.data.recommendations && <p className="text-sm"><strong>Recommandations :</strong> {sourceReport.data.recommendations}</p>}{sourceReport.data.follow_up && <p className="text-xs text-muted-foreground">Suite à donner : {sourceReport.data.follow_up}</p>}<p className="text-xs text-muted-foreground">Référence de traçabilité issue du rapport validé ; ce rappel ne modifie pas les lignes chiffrées du devis.</p></div>}
-      {items.isPending ? <p>Chargement des lignes…</p> : items.isError ? <p className="text-destructive">Impossible de charger les lignes : {items.error.message}</p> : <div className="overflow-x-auto"><table className="w-full min-w-[580px] text-sm"><thead><tr className="border-b text-left"><th className="p-2">Désignation</th><th className="p-2 text-right">Qté</th><th className="p-2">Unité</th><th className="p-2 text-right">Prix unitaire</th><th className="p-2 text-right">Remise</th><th className="p-2 text-right">Total HT indicatif</th><th className="p-2 text-right print:hidden">Marge HT interne</th></tr></thead><tbody>{(items.data ?? []).map((item: any) => <tr key={item.id} className="border-b"><td className="p-2">{item.description}</td><td className="p-2 text-right">{item.quantity}</td><td className="p-2">{item.unit}</td><td className="p-2 text-right">{money(Number(item.unit_price), selected.currency)}</td><td className="p-2 text-right">{item.discount_percent}%</td><td className="p-2 text-right">{money(Number(item.line_total_ht), selected.currency)}</td><td className="p-2 text-right print:hidden">{item.unit_cost_ht_snapshot == null ? "—" : money((Number(item.unit_price)-Number(item.unit_cost_ht_snapshot))*Number(item.quantity)*(1-Number(item.discount_percent)/100), selected.currency)}</td></tr>)}</tbody></table></div>}
+      {items.isPending ? <p>Chargement des lignes…</p> : items.isError ? <p className="text-destructive">Impossible de charger les lignes : {items.error.message}</p> : <div className="overflow-x-auto"><table className="w-full min-w-[580px] text-sm"><thead><tr className="border-b text-left"><th className="p-2">Désignation</th><th className="p-2 text-right">Qté</th><th className="p-2">Unité</th><th className="p-2 text-right">Prix unitaire</th><th className="p-2 text-right">Remise</th><th className="p-2 text-right">Total HT indicatif</th><th className="p-2 text-right print:hidden">Marge HT interne</th></tr></thead><tbody>{(items.data ?? []).map((item) => <tr key={item.id} className="border-b"><td className="p-2">{item.description}</td><td className="p-2 text-right">{item.quantity}</td><td className="p-2">{item.unit}</td><td className="p-2 text-right">{money(Number(item.unit_price), selected.currency)}</td><td className="p-2 text-right">{item.discount_percent}%</td><td className="p-2 text-right">{money(Number(item.line_total_ht), selected.currency)}</td><td className="p-2 text-right print:hidden">{item.unit_cost_ht_snapshot == null ? "—" : money((Number(item.unit_price)-Number(item.unit_cost_ht_snapshot))*Number(item.quantity)*(1-Number(item.discount_percent)/100), selected.currency)}</td></tr>)}</tbody></table></div>}
       <div className="ml-auto max-w-xs border-t pt-3 text-right"><p className="text-sm text-muted-foreground">Total indicatif hors taxes</p><p className="text-xl font-bold">{money(total, selected.currency)}</p><p className="text-sm print:hidden">Marge brute estimée sur pièces : <strong>{money(partsMargin, selected.currency)}</strong></p><p className="text-xs text-muted-foreground">Aucune taxe calculée — régime à configurer</p></div>
       <p className="text-xs text-muted-foreground">Ce document est un projet interne non émis. Il ne constitue pas une facture fiscale et ne prouve aucun paiement. L’adresse du siège, la forme juridique, le capital social, les paramètres de TVA et les mentions de paiement doivent être complétés et validés avant toute émission.</p>
       <footer className="hidden border-t pt-3 text-[10px] text-muted-foreground print:block">WANDA FROID · SIREN {company.siren} · SIRET {company.siret} · TVA intracommunautaire {company.vatNumber} · Code NAF {company.activityCode}<br/>Référence interne uniquement — aucune émission fiscale ni preuve de paiement.</footer>
