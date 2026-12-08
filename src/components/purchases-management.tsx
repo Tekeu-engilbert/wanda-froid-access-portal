@@ -280,7 +280,7 @@ export function PurchasesManagementPage() {
     if (error) throw error;
   }, onSuccess: async (_data, invoiceId) => {
     await Promise.all([qc.invalidateQueries({ queryKey: ["business", "purchase-orders", selectedOrderId, "supplier-invoices"] }), qc.invalidateQueries({ queryKey: ["business", "supplier-invoice-finance"] })]);
-    setCreditNoteForms(prev => ({ ...prev, [invoiceId]: { number: "", date: today(), reason: "", ht: "", vat: "", ttc: "" } }));
+    setCreditNoteForms(prev => ({ ...prev, [invoiceId]: { number: "", date: today(), reason: "", ht: "", vat: "", ttc: "", returnId: "none" } }));
     toast.success("Avoir fournisseur enregistré. La facture d’origine reste inchangée.");
   }, onError: (e: any) => toast.error(e.message || "Enregistrement de l’avoir impossible.") });
 
