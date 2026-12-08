@@ -197,10 +197,10 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
   }, [report, initialized, checklistTemplateQuery.data, checklistTemplateQuery.isPending]);
 
   useEffect(() => {
-    if (report || initialized || !checklistTemplateQuery.data) return;
+    if (reportQuery.isPending || report || initialized || !checklistTemplateQuery.data) return;
     setChecklist(checklistTemplateQuery.data.items.map((item) => ({ ...item, required: item.required !== false, checked: false })));
     setInitialized(true);
-  }, [report, initialized, checklistTemplateQuery.data]);
+  }, [reportQuery.isPending, report, initialized, checklistTemplateQuery.data]);
   const isReviewer = roles.includes("admin") || roles.includes("secretaire");
   const isAssignedTechnician = roles.includes("technicien") && intervention.assigned_technician_id === user?.id;
   const canEditDraft = isAssignedTechnician && (!report || ["brouillon", "a_corriger"].includes(report.status));
