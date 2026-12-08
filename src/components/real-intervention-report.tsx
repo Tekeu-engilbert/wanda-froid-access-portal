@@ -37,6 +37,7 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
   });
   const [initialized, setInitialized] = useState(false);
   const [reviewNote, setReviewNote] = useState("");
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
   const { data: user } = useQuery({
     queryKey: ["auth", "current-user"],
     queryFn: async () => {
@@ -117,6 +118,47 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
       return;
     }
     window.location.assign(data.signedUrl);
+  };
+
+  const exportMergedPdf = async () => {
+    if (!report || isExportingPdf) return;
+    setIsExportingPdf(true);
+    try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !sessionData.session?.access_token) throw new Error("Session expirée. Reconnectez-vous.");
+      const response = await fetch(`${supabase.supabaseUrl}/functions/v1/export-intervention-report`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${sessionData.session.access_token}`,
+          apikey: supabase.supabaseKey,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ report_id: report.id }),
+      });
+      if (!response.ok) {
+        let message = "La génération du dossier PDF a échoué.";
+        try {
+          const payload = await response.json() as { error?: string };
+          if (payload.error) message = payload.error;
+        } catch { /* réponse d'erreur non JSON */ }
+        throw new Error(message);
+      }
+      const blob = await response.blob();
+      if (blob.type !== "application/pdf" || blob.size === 0) throw new Error("Le fichier PDF généré est invalide.");
+      const objectUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = objectUrl;
+      anchor.download = `WANDA-FROID-${(report.reference || intervention.reference).replace(/[^a-zA-Z0-9_-]/g, "-")}.pdf`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(objectUrl);
+      toast.success("Dossier PDF complet téléchargé.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Export PDF impossible.");
+    } finally {
+      setIsExportingPdf(false);
+    }
   };
   useEffect(() => {
     if (!report || initialized) return;
@@ -299,7 +341,7 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
               <Button type="button" variant="outline" disabled={review.isPending || requestCorrection.isPending || reviewNote.trim().length < 5} onClick={() => requestCorrection.mutate()}>Demander une correction</Button>
             </div>
           </div>}
-          {report && <Button type="button" variant="outline" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Exporter en PDF / Imprimer</Button>}
+          {report && <><Button type="button" variant="default" disabled={isExportingPdf} onClick={() => void exportMergedPdf()}><Download className="mr-2 h-4 w-4" />{isExportingPdf ? "Préparation du PDF…" : "Télécharger le dossier PDF complet"}</Button><Button type="button" variant="outline" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Imprimer le rapport</Button></>}
         </div>
       </div>}
       {!isAssignedTechnician && !report && <p className="text-xs text-muted-foreground">La création du rapport est réservée au technicien affecté à cette intervention.</p>}
