@@ -97,7 +97,7 @@ export function RealContractsList() {
     ...cancelledInterventions.map((visit: any) => ({ ...visit, attention: "Intervention annulée — à reprogrammer", attentionType: "cancelled-intervention" })),
     ...cancelledVisits.map((visit: any) => ({ ...visit, attention: "Visite annulée", attentionType: "cancelled-visit" })),
     ...upcomingVisits.map((visit: any) => ({ ...visit, attention: "À effectuer", attentionType: "upcoming" })),
-  ].slice(0, 8);
+  ];
   const contractHorizon = format(addDays(parseISO(parisToday), 60), "yyyy-MM-dd");
   const expiredContracts = (rows.data ?? []).filter((contract: any) => contract.status === "actif" && contract.end_date < parisToday);
   const endingSoonContracts = (rows.data ?? []).filter((contract: any) => contract.status === "actif" && contract.end_date >= parisToday && contract.end_date <= contractHorizon);
@@ -173,7 +173,7 @@ export function RealContractsList() {
           </div>
         </div>
         {visitOverview.isError ? <p className="text-sm text-destructive">Le suivi des visites est momentanément indisponible.</p> : visitAttentionItems.length > 0 ? <div className="divide-y">
-          {visitAttentionItems.map((visit: any) => <Link key={visit.id} to="/app/contrats/$id" params={{ id: visit.contract_id }} className="flex flex-wrap items-center justify-between gap-2 py-2 hover:text-primary">
+          {visitAttentionItems.slice(0, 8).map((visit: any) => <Link key={visit.id} to="/app/contrats/$id" params={{ id: visit.contract_id }} className="flex flex-wrap items-center justify-between gap-2 py-2 hover:text-primary">
             <div><p className="font-medium">{visit.contracts?.reference ?? "Contrat"} · {visit.contracts?.clients?.display_name ?? "Client"}</p><p className="text-sm text-muted-foreground">{dateLabel(visit.scheduled_date)}{visit.interventions?.reference ? ` · ${visit.interventions.reference}` : ""}</p></div>
             <Badge variant={visit.attentionType === "overdue" || visit.attentionType === "cancelled-intervention" || visit.attentionType === "cancelled-visit" ? "destructive" : "secondary"}>{visit.attention}</Badge>
           </Link>)}
