@@ -221,7 +221,7 @@ export function RealContractDetail({ contractId }: { contractId: string }) {
   const query = useQuery({
     queryKey: [...contractsKey, contractId],
     queryFn: async () => {
-      const { data, error } = await db.from("contracts").select("*,clients(display_name,phone,email,billing_address,billing_city),contract_equipment(equipment_id,equipments(asset_code,designation,brand,model)),contract_visits(id,scheduled_date,status,completed_at,report,intervention_id,interventions(id,reference,status),contract_visit_interventions(id,scheduled_date,planned_start,planned_end,interventions(reference,status)))").eq("id", contractId).single();
+      const { data, error } = await db.from("contracts").select("*,clients(display_name,phone,email,billing_address,billing_city),contract_equipment(equipment_id,equipments(asset_code,designation,brand,model)),contract_visits(id,scheduled_date,status,completed_at,report,intervention_id,interventions(id,reference,status),contract_visit_interventions(id,scheduled_date,planned_start,planned_end,created_at,interventions(reference,status)))").eq("id", contractId).single();
       if (error) throw error;
       return data;
     },
