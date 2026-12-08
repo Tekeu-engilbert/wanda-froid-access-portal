@@ -243,6 +243,18 @@ export function RealContractDetail({ contractId }: { contractId: string }) {
       return data;
     },
   });
+  const renewalSourceQuery = useQuery({
+    queryKey: ["business", "contract-renewal-source", query.data?.renewed_from_contract_id],
+    enabled: canManage && Boolean(query.data?.renewed_from_contract_id),
+    queryFn: async () => {
+      const { data, error } = await db.from("contracts")
+        .select("id,reference,status,start_date,end_date")
+        .eq("id", query.data!.renewed_from_contract_id)
+        .single();
+      if (error) throw error;
+      return data;
+    },
+  });
   const renewContract = useMutation({
     mutationFn: async () => {
       if (!renewalDates.start || !renewalDates.end || renewalDates.end <= renewalDates.start) {
@@ -412,6 +424,7 @@ export function RealContractDetail({ contractId }: { contractId: string }) {
         }} disabled={transitionContract.isPending}>{transitionContract.isPending ? "Enregistrement…" : "Confirmer la décision"}</Button></div>
       </CardContent></Card> : <p className="text-sm text-muted-foreground">Ce contrat est clôturé. Son statut est définitif ; créez un nouveau contrat en cas de renouvellement.</p>;
     })()}
+    {canManage && contract.renewed_from_contract_id && renewalSourceQuery.data && <Card><CardHeader><CardTitle>Contrat d’origine</CardTitle></CardHeader><CardContent className="text-sm"><p>Ce contrat a été préparé comme renouvellement du contrat suivant :</p><Link className="mt-2 inline-flex font-medium text-primary hover:underline" to="/app/contrats/$id" params={{ id: renewalSourceQuery.data.id }}>{renewalSourceQuery.data.reference} · {statusLabel(renewalSourceQuery.data.status)} · {dateLabel(renewalSourceQuery.data.start_date)} au {dateLabel(renewalSourceQuery.data.end_date)}</Link></CardContent></Card>}
     {canManage && ["actif", "suspendu", "termine"].includes(contract.status) && renewalQuery.data && <Card><CardHeader><CardTitle>Renouvellement déjà créé</CardTitle></CardHeader><CardContent className="text-sm"><p>Un nouveau contrat a déjà été préparé à partir de ce contrat.</p><Link className="mt-2 inline-flex font-medium text-primary hover:underline" to="/app/contrats/$id" params={{ id: renewalQuery.data.id }}>{renewalQuery.data.reference} · {statusLabel(renewalQuery.data.status)} · {dateLabel(renewalQuery.data.start_date)} au {dateLabel(renewalQuery.data.end_date)}</Link></CardContent></Card>}
     {canManage && ["actif", "suspendu", "termine"].includes(contract.status) && !renewalQuery.isPending && !renewalQuery.isError && !renewalQuery.data && <Card><CardHeader><CardTitle>Renouvellement du contrat</CardTitle></CardHeader><CardContent className="space-y-3"><p className="text-sm text-muted-foreground">Préparez un nouveau contrat en reprenant les prestations et les équipements de ce contrat. Le nouveau contrat restera en brouillon jusqu’à une activation manuelle.</p>{!showRenewalForm ? <Button variant="outline" onClick={() => setShowRenewalForm(true)}>Préparer le renouvellement</Button> : <form className="grid gap-3 sm:grid-cols-2" onSubmit={event => { event.preventDefault(); renewContract.mutate(); }}><div className="space-y-1"><Label>Nouvelle date de début *</Label><Input required type="date" value={renewalDates.start} onChange={event => setRenewalDates(current => ({ ...current, start: event.target.value }))} /></div><div className="space-y-1"><Label>Nouvelle date de fin *</Label><Input required type="date" min={renewalDates.start || undefined} value={renewalDates.end} onChange={event => setRenewalDates(current => ({ ...current, end: event.target.value }))} /></div><div className="flex flex-wrap gap-2 sm:col-span-2"><Button type="submit" disabled={renewContract.isPending}>{renewContract.isPending ? "Création…" : "Créer le nouveau contrat en brouillon"}</Button><Button type="button" variant="outline" disabled={renewContract.isPending} onClick={() => setShowRenewalForm(false)}>Annuler</Button></div></form>}</CardContent></Card>}
     {canManage && ["actif", "suspendu", "termine"].includes(contract.status) && renewalQuery.isError && <p className="text-sm text-destructive">Impossible de vérifier si un renouvellement existe déjà. Actualisez la page avant de réessayer.</p>}
