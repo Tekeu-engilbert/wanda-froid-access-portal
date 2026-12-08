@@ -37,3 +37,12 @@
 - La liste des projets affiche la référence interne, le statut brouillon et l'échéance éventuelle.
 - Une aide-mémoire visible rappelle les informations encore absentes des paramètres avant toute émission : siège social, forme juridique, régime de TVA et conditions de paiement.
 - Ces indicateurs ne constituent ni une émission de facture, ni un registre de paiements, ni une validation juridique ou fiscale.
+
+
+## Renforcement de sécurité — 8 décembre 2026
+- La création d'un projet de facture est désormais réalisée par une fonction privée contrôlée : compte actif, rôle admin/secrétaire, devis accepté, non archivé, avec au moins une ligne.
+- Les insertions directes dans `invoices` et `invoice_items`, ainsi que les modifications/suppressions directes de lignes, sont retirées aux utilisateurs authentifiés. La RPC reste le seul point d'entrée de création.
+- La fonction publique `create_invoice_draft_from_quote` reste `SECURITY INVOKER` et délègue à une fonction privée `SECURITY DEFINER` à `search_path` vide, avec contrôle explicite de l'utilisateur et de ses rôles.
+- L'archivage et la restauration des projets sont horodatés par PostgreSQL ; `archived_by` est imposé à l'identifiant de la session authentifiée et ne peut pas être choisi par le navigateur.
+- Les snapshots de versions restent générés automatiquement par les triggers sur la facture et ses lignes. Les versions ne sont pas modifiables par l'API client.
+- Aucun projet, ligne ou snapshot fictif n'a été créé pour tester en production ; la vérification des droits et des triggers a été faite par inspection SQL.
