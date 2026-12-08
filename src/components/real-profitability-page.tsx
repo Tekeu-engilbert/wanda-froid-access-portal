@@ -11,8 +11,8 @@ type InterventionRow = { id: string; reference: string; client_id: string; assig
 type UsageRow = { intervention_id: string; total_cost_ht: number | null; status: string };
 type ClientRow = { id: string; display_name: string };
 type ProfileRow = { id: string; prenom: string | null; nom: string | null };
-type ReportRow = { intervention_id: string; arrival_time: string | null; departure_time: string | null; status: string };
-type RateRow = { technician_id: string; hourly_cost_ht: number };
+type ReportRow = { intervention_id: string; visit_date: string; arrival_time: string | null; departure_time: string | null; status: string };
+type RateRow = { technician_id: string; hourly_cost_ht: number; effective_from: string; effective_to: string | null };
 type OperationalCostRow = { intervention_id: string; travel_minutes: number; travel_cost_ht: number; other_cost_ht: number };
 type QuoteItemRow = { quote_id: string; line_total_ht: number | null; quantity: number; unit_price: number; discount_percent: number; unit_cost_ht_snapshot: number | null };
 type Dataset = { quotes: QuoteRow[]; items: QuoteItemRow[]; interventions: InterventionRow[]; usages: UsageRow[]; clients: ClientRow[]; profiles: ProfileRow[]; reports: ReportRow[]; rates: RateRow[]; operationalCosts: OperationalCostRow[] };
@@ -35,8 +35,8 @@ export function RealProfitabilityPage() {
       db.from("intervention_part_usages").select("intervention_id,total_cost_ht,status").eq("status", "active"),
       db.from("clients").select("id,display_name"),
       db.from("profiles").select("id,prenom,nom"),
-      db.from("intervention_reports").select("intervention_id,arrival_time,departure_time,status").eq("status","valide"),
-      db.from("technician_cost_rates").select("technician_id,hourly_cost_ht"),
+      db.from("intervention_reports").select("intervention_id,visit_date,arrival_time,departure_time,status").eq("status","valide"),
+      db.from("technician_cost_rate_history").select("technician_id,hourly_cost_ht,effective_from,effective_to"),
       db.from("intervention_operational_costs").select("intervention_id,travel_minutes,travel_cost_ht,other_cost_ht"),
     ]);
     const failed = [quotes, items, interventions, usages, clients, profiles, reports, rates, operationalCosts].find((r) => r.error);
@@ -59,7 +59,8 @@ export function RealProfitabilityPage() {
     const costsByTechnician = new Map<string, number>();
     const laborByIntervention = new Map<string, number>();
     const laborByTechnician = new Map<string, number>();
-    const rateByTechnician = new Map(data.rates.map((r) => [r.technician_id, number(r.hourly_cost_ht)]));
+    const rateHistoryByTechnician = new Map<string, RateRow[]>();
+    for (const rate of data.rates) rateHistoryByTechnician.set(rate.technician_id, [...(rateHistoryByTechnician.get(rate.technician_id) ?? []), rate]);
     const travelByIntervention = new Map(data.operationalCosts.map((r) => [r.intervention_id, number(r.travel_cost_ht)]));
     const otherByIntervention = new Map(data.operationalCosts.map((r) => [r.intervention_id, number(r.other_cost_ht)]));
     let totalLaborCost = 0;
@@ -80,8 +81,10 @@ export function RealProfitabilityPage() {
       const duration = toMinutes(report.departure_time) - toMinutes(report.arrival_time);
       if (duration <= 0) continue;
       const technicianId = interventions.get(report.intervention_id)?.assigned_technician_id;
-      if (!technicianId || !rateByTechnician.has(technicianId)) continue;
-      const labor = Math.round(duration / 60 * (rateByTechnician.get(technicianId) ?? 0) * 100) / 100;
+      if (!technicianId) continue;
+      const applicableRate = (rateHistoryByTechnician.get(technicianId) ?? []).filter((rate) => rate.effective_from <= report.visit_date && (!rate.effective_to || rate.effective_to >= report.visit_date)).sort((a,b) => b.effective_from.localeCompare(a.effective_from))[0];
+      if (!applicableRate) continue;
+      const labor = Math.round(duration / 60 * number(applicableRate.hourly_cost_ht) * 100) / 100;
       laborByIntervention.set(report.intervention_id, (laborByIntervention.get(report.intervention_id) ?? 0) + labor);
       laborByTechnician.set(technicianId, (laborByTechnician.get(technicianId) ?? 0) + labor);
       totalLaborCost += labor;
@@ -150,6 +153,6 @@ export function RealProfitabilityPage() {
       <Card><CardHeader><CardTitle className="flex items-center gap-2"><Users className="h-5 w-5"/>Activité commerciale par client</CardTitle></CardHeader><CardContent>{loading ? <p className="text-sm text-muted-foreground">Chargement…</p> : !report?.clientsRows.length ? <p className="text-sm text-muted-foreground">Aucun devis accepté.</p> : <div className="space-y-3">{report.clientsRows.map((r)=><div key={r.id} className="border-b pb-2"><div className="flex items-center justify-between gap-3 text-sm font-medium"><span>{r.name}</span><span>{[...r.totals.entries()].map(([c,v])=>money(v,c)).join(" · ")}</span></div><p className="mt-1 text-xs text-muted-foreground">Devis acceptés liés à une intervention en EUR : {money(r.eurQuotes,"EUR")} · Coûts directs de ces interventions (pièces, main-d’œuvre et frais) : {money(r.eurCosts,"EUR")}</p></div>)}</div>}</CardContent></Card>
     </div>
     <div className="space-y-3"><h2 className="text-lg font-semibold">Paramétrage des coûts opérationnels</h2><OperationalCostSettings /></div>
-    <div className="rounded-lg border bg-muted/30 p-4 text-xs text-muted-foreground flex gap-2"><AlertCircle className="h-4 w-4 shrink-0"/>Les montants acceptés sont calculés à partir des devis acceptés, pas des factures émises ni des paiements encaissés. Les factures actuelles restent des projets internes. Les coûts de pièces sont enregistrés en EUR ; les comparaisons de contribution ne sont donc faites que pour les devis en EUR. La main-d’œuvre est calculée uniquement à partir des rapports validés avec heures d’arrivée/départ et coût horaire configuré. Les tarifs actuels sont appliqués aux rapports, sans historique de taux. Les déplacements et frais directs sont saisis manuellement. Les charges fixes restent exclues.</div>
+    <div className="rounded-lg border bg-muted/30 p-4 text-xs text-muted-foreground flex gap-2"><AlertCircle className="h-4 w-4 shrink-0"/>Les montants acceptés sont calculés à partir des devis acceptés, pas des factures émises ni des paiements encaissés. Les factures actuelles restent des projets internes. Les coûts de pièces sont enregistrés en EUR ; les comparaisons de contribution ne sont donc faites que pour les devis en EUR. La main-d’œuvre est calculée à partir des rapports validés et du tarif applicable à la date de visite. Les périodes tarifaires sont historisées. Les déplacements et frais directs sont saisis manuellement. Les charges fixes restent exclues.</div>
   </div>;
 }
