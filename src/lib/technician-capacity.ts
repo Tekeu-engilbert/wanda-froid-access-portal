@@ -227,3 +227,79 @@ export function calculateTechnicianFreeSlots(input: {
 
   return { state: slots.length ? "available" : "busy", slots };
 }
+
+
+export type TechnicianAssignmentAvailability = {
+  state: "available" | "missing" | "off" | "invalid-local-time" | "outside-hours" | "break" | "absence" | "intervention" | "past" | "multi-day";
+  reason: string;
+};
+
+/** Explains whether one technician can take the exact intervention interval. */
+export function evaluateTechnicianAssignment(input: {
+  technicianId: string;
+  plannedStart: string;
+  plannedEnd: string;
+  schedule?: TechnicianScheduleRow;
+  absences: TechnicianBusyInterval[];
+  interventions: TechnicianBusyInterval[];
+  now?: number;
+}): TechnicianAssignmentAvailability {
+  const start = new Date(input.plannedStart).getTime();
+  const end = new Date(input.plannedEnd).getTime();
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
+    return { state: "invalid-local-time", reason: "Le créneau de l'intervention est invalide." };
+  }
+  const localStart = new Intl.DateTimeFormat("fr-CA", {
+    timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(new Date(start));
+  const localEnd = new Intl.DateTimeFormat("fr-CA", {
+    timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(new Date(end - 1));
+  if (localStart !== localEnd) {
+    return { state: "multi-day", reason: "Intervention sur plusieurs jours : vérification détaillée requise." };
+  }
+  if (start < (input.now ?? Date.now())) {
+    return { state: "past", reason: "Le début du créneau est déjà passé." };
+  }
+  const schedule = input.schedule;
+  if (!schedule || schedule.technician_id !== input.technicianId) {
+    return { state: "missing", reason: "Horaires non configurés pour ce jour." };
+  }
+  if (!schedule.is_working_day || !schedule.starts_at || !schedule.ends_at) {
+    return { state: "off", reason: "Jour non travaillé ou horaires incomplets." };
+  }
+  const localTime = (timestamp: number) => new Intl.DateTimeFormat("fr-FR", {
+    timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).format(new Date(timestamp));
+  const startTime = localTime(start);
+  const endTime = localTime(end);
+  const dayStart = toBusinessTimestamp(localStart, schedule.starts_at);
+  const dayEnd = toBusinessTimestamp(localStart, schedule.ends_at);
+  if (dayStart === null || dayEnd === null || dayEnd <= dayStart) {
+    return { state: "invalid-local-time", reason: "Les horaires habituels sont invalides." };
+  }
+  if (start < dayStart || end > dayEnd) {
+    return { state: "outside-hours", reason: `En dehors des horaires habituels (${schedule.starts_at.slice(0, 5)}–${schedule.ends_at.slice(0, 5)}).` };
+  }
+  if (schedule.break_starts_at && schedule.break_ends_at) {
+    const breakStart = toBusinessTimestamp(localStart, schedule.break_starts_at);
+    const breakEnd = toBusinessTimestamp(localStart, schedule.break_ends_at);
+    if (breakStart === null || breakEnd === null || breakEnd <= breakStart) {
+      return { state: "invalid-local-time", reason: "La pause configurée est invalide." };
+    }
+    if (start < breakEnd && end > breakStart) {
+      return { state: "break", reason: `Chevauche la pause (${schedule.break_starts_at.slice(0, 5)}–${schedule.break_ends_at.slice(0, 5)}).` };
+    }
+  }
+  const overlaps = (interval: TechnicianBusyInterval) =>
+    interval.technician_id === input.technicianId
+    && new Date(interval.starts_at).getTime() < end
+    && new Date(interval.ends_at).getTime() > start;
+  if (input.absences.some(overlaps)) {
+    return { state: "absence", reason: "Absence enregistrée sur ce créneau." };
+  }
+  if (input.interventions.some(overlaps)) {
+    return { state: "intervention", reason: "Une autre intervention est déjà planifiée sur ce créneau." };
+  }
+  return { state: "available", reason: `Disponible de ${startTime} à ${endTime}.` };
+}
