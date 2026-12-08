@@ -1,0 +1,109 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { RefreshCw, TrendingUp, Package, Users, Wrench, AlertCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { supabase } from "@/integrations/supabase/client";
+
+type QuoteRow = { id: string; reference: string; client_id: string; intervention_id: string | null; subject: string; issue_date: string; currency: string };
+type InterventionRow = { id: string; reference: string; client_id: string; assigned_technician_id: string | null; status: string };
+type UsageRow = { intervention_id: string; total_cost_ht: number | null; status: string };
+type ClientRow = { id: string; display_name: string };
+type ProfileRow = { id: string; prenom: string | null; nom: string | null };
+type QuoteItemRow = { quote_id: string; line_total_ht: number | null; quantity: number; unit_price: number; discount_percent: number; unit_cost_ht_snapshot: number | null };
+type Dataset = { quotes: QuoteRow[]; items: QuoteItemRow[]; interventions: InterventionRow[]; usages: UsageRow[]; clients: ClientRow[]; profiles: ProfileRow[] };
+
+const money = (value: number, currency: string) => new Intl.NumberFormat("fr-FR", { style: "currency", currency, maximumFractionDigits: 2 }).format(value);
+const number = (value: unknown) => Number(value ?? 0) || 0;
+
+export function RealProfitabilityPage() {
+  const [data, setData] = useState<Dataset | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true); setError("");
+    const db = supabase as any;
+    const [quotes, items, interventions, usages, clients, profiles] = await Promise.all([
+      db.from("quotes").select("id,reference,client_id,intervention_id,subject,issue_date,currency").eq("status", "accepte").is("archived_at", null).order("issue_date", { ascending: false }),
+      db.from("quote_items").select("quote_id,line_total_ht,quantity,unit_price,discount_percent,unit_cost_ht_snapshot"),
+      db.from("interventions").select("id,reference,client_id,assigned_technician_id,status"),
+      db.from("intervention_part_usages").select("intervention_id,total_cost_ht,status").eq("status", "active"),
+      db.from("clients").select("id,display_name"),
+      db.from("profiles").select("id,prenom,nom"),
+    ]);
+    const failed = [quotes, items, interventions, usages, clients, profiles].find((r) => r.error);
+    if (failed?.error) { setData(null); setError("Impossible de charger les indicateurs. Vérifiez que votre compte administrateur est actif, puis réessayez."); }
+    else setData({ quotes: quotes.data ?? [], items: items.data ?? [], interventions: interventions.data ?? [], usages: usages.data ?? [], clients: clients.data ?? [], profiles: profiles.data ?? [] });
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const report = useMemo(() => {
+    if (!data) return null;
+    const clientNames = new Map(data.clients.map((c) => [c.id, c.display_name]));
+    const profileNames = new Map(data.profiles.map((p) => [p.id, [p.prenom, p.nom].filter(Boolean).join(" ") || "Technicien sans nom"]));
+    const interventions = new Map(data.interventions.map((i) => [i.id, i]));
+    const quoteAmounts = new Map<string, number>();
+    const totalsByCurrency = new Map<string, number>();
+    for (const item of data.items) quoteAmounts.set(item.quote_id, (quoteAmounts.get(item.quote_id) ?? 0) + (item.line_total_ht == null ? number(item.quantity) * number(item.unit_price) * (1 - number(item.discount_percent) / 100) : number(item.line_total_ht)));
+    const costsByIntervention = new Map<string, number>();
+    const costsByTechnician = new Map<string, number>();
+    const costsByClient = new Map<string, number>();
+    let totalPartsCost = 0;
+    for (const usage of data.usages) {
+      const cost = number(usage.total_cost_ht);
+      totalPartsCost += cost;
+      costsByIntervention.set(usage.intervention_id, (costsByIntervention.get(usage.intervention_id) ?? 0) + cost);
+      const intervention = interventions.get(usage.intervention_id);
+      if (intervention?.assigned_technician_id) costsByTechnician.set(intervention.assigned_technician_id, (costsByTechnician.get(intervention.assigned_technician_id) ?? 0) + cost);
+    }
+    const acceptedEURByIntervention = new Map<string, number>();
+    const clientRows = new Map<string, { name: string; totals: Map<string, number>; eurCosts: number; eurQuotes: number }>();
+    for (const quote of data.quotes) {
+      const amount = quoteAmounts.get(quote.id) ?? 0;
+      totalsByCurrency.set(quote.currency, (totalsByCurrency.get(quote.currency) ?? 0) + amount);
+      const row = clientRows.get(quote.client_id) ?? { name: clientNames.get(quote.client_id) ?? "Client", totals: new Map<string, number>(), eurCosts: 0, eurQuotes: 0 };
+      row.totals.set(quote.currency, (row.totals.get(quote.currency) ?? 0) + amount);
+      if (quote.currency === "EUR" && quote.intervention_id) {
+        acceptedEURByIntervention.set(quote.intervention_id, (acceptedEURByIntervention.get(quote.intervention_id) ?? 0) + amount);
+        row.eurQuotes += amount;
+      }
+      clientRows.set(quote.client_id, row);
+    }
+    for (const [clientId, row] of clientRows) {
+      row.eurCosts = data.quotes.filter((q) => q.client_id === clientId && q.currency === "EUR" && q.intervention_id && acceptedEURByIntervention.has(q.intervention_id)).reduce((sum, q) => sum + (costsByIntervention.get(q.intervention_id!) ?? 0), 0);
+    }
+    const interventionRows = [...acceptedEURByIntervention.entries()].map(([id, revenue]) => {
+      const intervention = interventions.get(id);
+      const cost = costsByIntervention.get(id) ?? 0;
+      return { id, reference: intervention?.reference ?? "Intervention", client: intervention ? clientNames.get(intervention.client_id) ?? "Client" : "Client", revenue, cost, contribution: revenue - cost, technician: intervention?.assigned_technician_id ? profileNames.get(intervention.assigned_technician_id) ?? "Technicien" : "Non affecté" };
+    }).sort((a,b) => b.contribution-a.contribution);
+    const technicianRows = [...costsByTechnician.entries()].map(([id,cost]) => ({ id, name: profileNames.get(id) ?? "Technicien", cost })).sort((a,b)=>b.cost-a.cost);
+    const clientsRows = [...clientRows.entries()].map(([id,row])=>({id,...row})).sort((a,b)=>b.eurQuotes-a.eurQuotes);
+    return { totalsByCurrency, totalPartsCost, interventionRows, technicianRows, clientsRows, acceptedCount: data.quotes.length, linkedCount: acceptedEURByIntervention.size };
+  }, [data]);
+
+  return <div className="space-y-6">
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <div><h1 className="text-2xl font-bold text-navy sm:text-3xl">Rentabilité</h1><p className="mt-1 text-sm text-muted-foreground">Suivi commercial des devis acceptés et coût des pièces réellement consommées.</p></div>
+      <Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`}/>Actualiser</Button>
+    </div>
+    {error && <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">{error}</div>}
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Devis acceptés</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{loading ? "…" : report?.acceptedCount ?? 0}</div><p className="text-xs text-muted-foreground">Documents non archivés</p></CardContent></Card>
+      {[...((report?.totalsByCurrency ?? new Map()).entries())].map(([currency,total])=><Card key={currency}><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Montant accepté — {currency}</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{money(total,currency)}</div><p className="text-xs text-muted-foreground">Montant commercial estimatif HT</p></CardContent></Card>)}
+      <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Coût des pièces consommées</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{loading ? "…" : money(report?.totalPartsCost ?? 0,"EUR")}</div><p className="text-xs text-muted-foreground">Coûts d'achat enregistrés, en EUR</p></CardContent></Card>
+    </div>
+    <Card><CardHeader><CardTitle className="flex items-center gap-2"><TrendingUp className="h-5 w-5"/>Contribution estimée par intervention (EUR)</CardTitle></CardHeader><CardContent>
+      <p className="mb-4 text-xs text-muted-foreground">Calcul : devis accepté lié à l’intervention moins coût des pièces consommées. Cette contribution n’est pas le bénéfice net : main-d’œuvre, déplacements, charges et frais généraux ne sont pas encore valorisés.</p>
+      {loading ? <p className="text-sm text-muted-foreground">Chargement…</p> : !report?.interventionRows.length ? <p className="text-sm text-muted-foreground">Aucun devis accepté en EUR lié à une intervention.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b text-left text-muted-foreground"><th className="p-2">Intervention</th><th className="p-2">Client</th><th className="p-2">Technicien</th><th className="p-2 text-right">Devis HT</th><th className="p-2 text-right">Pièces HT</th><th className="p-2 text-right">Solde</th></tr></thead><tbody>{report.interventionRows.map((r)=><tr key={r.id} className="border-b"><td className="p-2 font-medium">{r.reference}</td><td className="p-2">{r.client}</td><td className="p-2">{r.technician}</td><td className="p-2 text-right">{money(r.revenue,"EUR")}</td><td className="p-2 text-right">{money(r.cost,"EUR")}</td><td className="p-2 text-right font-semibold">{money(r.contribution,"EUR")}</td></tr>)}</tbody></table></div>}
+    </CardContent></Card>
+    <div className="grid gap-4 xl:grid-cols-2">
+      <Card><CardHeader><CardTitle className="flex items-center gap-2"><Wrench className="h-5 w-5"/>Coût des pièces par technicien</CardTitle></CardHeader><CardContent>{loading ? <p className="text-sm text-muted-foreground">Chargement…</p> : !report?.technicianRows.length ? <p className="text-sm text-muted-foreground">Aucune consommation de pièces enregistrée.</p> : <div className="space-y-3">{report.technicianRows.map((r)=><div key={r.id} className="flex items-center justify-between gap-3 border-b pb-2 text-sm"><span>{r.name}</span><strong>{money(r.cost,"EUR")}</strong></div>)}</div>}</CardContent></Card>
+      <Card><CardHeader><CardTitle className="flex items-center gap-2"><Users className="h-5 w-5"/>Activité commerciale par client</CardTitle></CardHeader><CardContent>{loading ? <p className="text-sm text-muted-foreground">Chargement…</p> : !report?.clientsRows.length ? <p className="text-sm text-muted-foreground">Aucun devis accepté.</p> : <div className="space-y-3">{report.clientsRows.map((r)=><div key={r.id} className="border-b pb-2"><div className="flex items-center justify-between gap-3 text-sm font-medium"><span>{r.name}</span><span>{[...r.totals.entries()].map(([c,v])=>money(v,c)).join(" · ")}</span></div><p className="mt-1 text-xs text-muted-foreground">Devis acceptés liés à une intervention en EUR : {money(r.eurQuotes,"EUR")} · Coût des pièces de ces interventions : {money(r.eurCosts,"EUR")}</p></div>)}</div>}</CardContent></Card>
+    </div>
+    <div className="rounded-lg border bg-muted/30 p-4 text-xs text-muted-foreground flex gap-2"><AlertCircle className="h-4 w-4 shrink-0"/>Les montants acceptés sont calculés à partir des devis acceptés, pas des factures émises ni des paiements encaissés. Les factures actuelles restent des projets internes. Les coûts de pièces sont enregistrés en EUR ; les comparaisons de contribution ne sont donc faites que pour les devis en EUR. Les coûts de main-d’œuvre ne sont pas encore calculés.</div>
+  </div>;
+}
