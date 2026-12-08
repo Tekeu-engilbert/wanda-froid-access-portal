@@ -838,6 +838,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      confirm_quote_email_sent: {
+        Args: { p_quote_id: string }
+        Returns: Json
+      }
       respond_to_client_quote: {
         Args: { p_quote_id: string; p_decision: string }
         Returns: Json
