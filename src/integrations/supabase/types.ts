@@ -780,10 +780,7 @@ export type Database = {
       }
     }
     Views: {
-      technician_absence_availability: {
-        Row: { id: string; technician_id: string; starts_at: string; ends_at: string }
-        Relationships: []
-      }
+      [_ in never]: never
     }
     Functions: {
       consume_public_intake_rate_limit: {
@@ -804,6 +801,15 @@ export type Database = {
           id: string
           nom: string
           prenom: string
+        }[]
+      }
+      list_technician_absence_availability: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          technician_id: string
+          starts_at: string
+          ends_at: string
         }[]
       }
     }
