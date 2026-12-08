@@ -248,6 +248,7 @@ describe("technician assignment availability", () => {
       ...base,
       plannedStart: businessDateTimeToUtc(date, "07:00").toISOString(),
       plannedEnd: businessDateTimeToUtc(date, "08:30").toISOString(),
+      now: businessDateTimeToUtc(date, "06:00").getTime(),
     }).state).toBe("outside-hours");
     expect(evaluateTechnicianAssignment({
       ...base,
