@@ -8,6 +8,7 @@ describe("role-based application access", () => {
     expect(appPageFromPath("/app/documents/facture")).toBe("factures");
     expect(appPageFromPath("/app/documents/devis/123")).toBe("devis");
     expect(appPageFromPath("/app/demandes")).toBe("demandes");
+    expect(appPageFromPath("/app/checklists")).toBe("checklists");
   });
 
   it("matches shared-record write permissions with the database roles", () => {
@@ -36,6 +37,9 @@ describe("role-based application access", () => {
     expect(canAccessAppPage("clients", ["client"])).toBe(false);
     expect(canAccessAppPage("utilisateurs", ["admin"])).toBe(true);
     expect(canAccessAppPage("utilisateurs", ["secretaire"])).toBe(false);
+    expect(canAccessAppPage("checklists", ["admin"])).toBe(true);
+    expect(canAccessAppPage("checklists", ["secretaire"])).toBe(true);
+    expect(canAccessAppPage("checklists", ["technicien"])).toBe(false);
   });
 
   it("supports multiple assigned roles without inventing privileges", () => {
@@ -60,6 +64,7 @@ describe("role-based application access", () => {
     expect(isRealWorkflowEnabled("/app/tableau-de-bord")).toBe(true);
     expect(isRealWorkflowEnabled("/app/ma-journee")).toBe(true);
     expect(isRealWorkflowEnabled("/app/utilisateurs")).toBe(true);
+    expect(isRealWorkflowEnabled("/app/checklists")).toBe(true);
   });
 
   it("sends each role to its own first permitted workspace", () => {
