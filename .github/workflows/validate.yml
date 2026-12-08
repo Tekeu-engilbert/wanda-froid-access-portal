@@ -42,6 +42,6 @@ jobs:
           cat /tmp/wanda-froid-preview.log
           exit 1
       - name: Run multi-role browser tests
-        run: deno run --allow-all scripts/e2e/role-access.ts
+        run: deno run --allow-all --node-modules-dir=auto scripts/e2e/role-access.ts
         env:
           E2E_BASE_URL: http://127.0.0.1:4173
