@@ -28,8 +28,10 @@ jobs:
         run: bun run test
       - name: Build application
         run: bun run build
+      - name: Install Playwright package
+        run: npm install --prefix /tmp/wanda-froid-e2e --no-save playwright
       - name: Install Playwright Chromium
-        run: npx --yes playwright install --with-deps chromium
+        run: /tmp/wanda-froid-e2e/node_modules/.bin/playwright install --with-deps chromium
       - name: Start preview server
         run: |
           bun run dev -- --host 127.0.0.1 --port 4173 > /tmp/wanda-froid-preview.log 2>&1 &
@@ -42,6 +44,7 @@ jobs:
           cat /tmp/wanda-froid-preview.log
           exit 1
       - name: Run multi-role browser tests
-        run: deno run --allow-all --node-modules-dir=auto scripts/e2e/role-access.ts
+        run: node scripts/e2e/role-access.mjs
         env:
           E2E_BASE_URL: http://127.0.0.1:4173
+          PLAYWRIGHT_PACKAGE_PATH: /tmp/wanda-froid-e2e/node_modules/playwright
