@@ -82,6 +82,9 @@ export function ClientPortalLivePage({ page }: { page: string }) {
           supabase.from("equipments")
             .select("id,asset_code,category,designation,brand,model,serial_number,capacity_kw,installation_date,status,site_id")
             .eq("client_id", profile.client_id).order("designation"),
+          supabase.from("client_service_requests")
+            .select("id,request_type,subject,message,urgency,status,created_at,updated_at")
+            .order("created_at", { ascending: false }).limit(50),
         ]);
         if (clientResult.error) throw clientResult.error;
         if (sitesResult.error) throw sitesResult.error;
