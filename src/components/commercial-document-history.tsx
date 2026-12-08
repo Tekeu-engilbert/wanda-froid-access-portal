@@ -29,6 +29,8 @@ export function CommercialDocumentHistory({ kind, documentId, archivedAt, canMan
       const { data: auth, error: authError } = await supabase.auth.getUser();
       if (authError) throw authError;
       if (!auth.user) throw new Error("Session expirée. Reconnectez-vous.");
+      const action = archivedAt ? "restaurer" : "archiver";
+      if (!window.confirm(`Confirmez-vous vouloir ${action} ce ${kind === "quote" ? "devis" : "projet de facture"} ? L’opération sera horodatée et conservée dans l’historique des versions.`)) return;
       const nextArchivedAt = archivedAt ? null : new Date().toISOString();
       const table = kind === "quote" ? "quotes" : "invoices";
       const { error } = await db.from(table).update({ archived_at: nextArchivedAt, archived_by: nextArchivedAt ? auth.user.id : null }).eq("id", documentId);
