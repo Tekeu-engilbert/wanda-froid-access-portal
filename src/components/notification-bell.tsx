@@ -101,6 +101,21 @@ export function NotificationBell() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["user-notification-email-preferences"] }),
   });
 
+  const emailQueueSummaryQuery = useQuery({
+    queryKey: ["notification-email-queue-summary"],
+    enabled: role === "admin" || role === "secretaire",
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_notification_email_queue_summary");
+      if (error) throw error;
+      return data as {
+        pending: number; processing: number; sent: number; failed: number;
+        skipped: number; stale_processing: number; exhausted: number;
+      };
+    },
+    staleTime: 10_000,
+    refetchOnWindowFocus: true,
+  });
+
   const sendEmailsMutation = useMutation({
     mutationFn: async () => {
       const { data, error } = await supabase.functions.invoke("send-notification-emails", { body: {} });
@@ -108,6 +123,7 @@ export function NotificationBell() {
       if (data?.error) throw new Error(String(data.error));
       return data as { sent: number; failed: number; processed: number };
     },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notification-email-queue-summary"] }),
   });
 
   const markRead = useMutation({
@@ -179,18 +195,36 @@ export function NotificationBell() {
         {emailPreferenceMutation.isError && <p role="alert" className="px-3 pb-2 text-xs text-destructive">Impossible d’enregistrer votre préférence.</p>}
         {(role === "admin" || role === "secretaire") && (
           <div className="space-y-2 px-3 py-2">
+            {emailQueueSummaryQuery.isPending && (
+              <p className="text-xs text-muted-foreground">État de la file e-mail…</p>
+            )}
+            {emailQueueSummaryQuery.isError && (
+              <p role="alert" className="text-xs text-destructive">État de la file e-mail indisponible.</p>
+            )}
+            {emailQueueSummaryQuery.data && (
+              <div className="rounded-md bg-muted/50 px-2.5 py-2 text-xs text-muted-foreground" aria-live="polite">
+                <p>
+                  File e-mail : {emailQueueSummaryQuery.data.pending} en attente · {emailQueueSummaryQuery.data.processing} en cours · {emailQueueSummaryQuery.data.failed} en échec · {emailQueueSummaryQuery.data.sent} accepté(s) par le fournisseur.
+                </p>
+                {(emailQueueSummaryQuery.data.stale_processing > 0 || emailQueueSummaryQuery.data.exhausted > 0) && (
+                  <p role="alert" className="mt-1 font-medium text-destructive">
+                    Attention : {emailQueueSummaryQuery.data.stale_processing} traitement(s) bloqué(s) depuis plus de 15 min · {emailQueueSummaryQuery.data.exhausted} message(s) ayant atteint la limite de tentatives.
+                  </p>
+                )}
+              </div>
+            )}
             <Button
               size="sm"
               variant="outline"
               className="w-full"
-              disabled={sendEmailsMutation.isPending}
+              disabled={sendEmailsMutation.isPending || emailQueueSummaryQuery.isPending || emailQueueSummaryQuery.isError || ((emailQueueSummaryQuery.data?.pending ?? 0) === 0 && (emailQueueSummaryQuery.data?.failed ?? 0) === 0)}
               onClick={() => sendEmailsMutation.mutate()}
             >
               <Mail className="mr-2 h-3.5 w-3.5" />
-              {sendEmailsMutation.isPending ? "Traitement de la file…" : "Envoyer les e-mails en attente"}
+              {sendEmailsMutation.isPending ? "Traitement de la file…" : "Traiter les e-mails en attente"}
             </Button>
             {sendEmailsMutation.isSuccess && (
-              <p className="text-xs text-muted-foreground">{sendEmailsMutation.data.sent} envoyé(s), {sendEmailsMutation.data.failed} échec(s), {sendEmailsMutation.data.processed} traité(s).</p>
+              <p className="text-xs text-muted-foreground">{sendEmailsMutation.data.sent} accepté(s) par le fournisseur, {sendEmailsMutation.data.failed} échec(s), {sendEmailsMutation.data.processed} traité(s). Cela ne confirme pas la livraison dans la boîte du destinataire.</p>
             )}
             {sendEmailsMutation.isError && (
               <p role="alert" className="text-xs text-destructive">{sendEmailsMutation.error.message}</p>
