@@ -23,7 +23,9 @@ Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") return new Response("ok", { status: 204, headers: corsHeaders });
   if (request.method !== "POST") return json(405, { error: "Méthode non autorisée." });
 
-  const token = (request.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const authorizationHeader = request.headers.get("Authorization") ?? "";
+  const bearerMatch = authorizationHeader.match(/^Bearer\s+(\S+)$/i);
+  const token = bearerMatch?.[1];
   if (!token) return json(401, { error: "Connexion requise." });
 
   const url = Deno.env.get("SUPABASE_URL");
@@ -48,7 +50,7 @@ Deno.serve(async (request: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const { data: authData, error: authError } = await userClient.auth.getUser();
+  const { data: authData, error: authError } = await userClient.auth.getUser(token);
   if (authError || !authData.user) return json(401, { error: "Session invalide." });
 
   const [{ data: profile, error: profileError }, { data: roles, error: rolesError }] = await Promise.all([
