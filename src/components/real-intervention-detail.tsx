@@ -102,7 +102,7 @@ export function RealInterventionDetail({ id }: { id: string }) {
   });
   const eventActorsQuery = useQuery({
     queryKey: ["business", "interventions", id, "event-actors", eventsQuery.data?.map((event) => event.actor_id).filter(Boolean).join(",")],
-    enabled: Boolean(eventsQuery.data?.some((event) => event.actor_id)),
+    enabled: Boolean(eventsQuery.data?.some((event) => event.actor_id) && roles.includes("admin")),
     queryFn: async () => {
       const actorIds = [...new Set((eventsQuery.data ?? []).map((event) => event.actor_id).filter((value): value is string => Boolean(value)))];
       if (!actorIds.length) return [];
