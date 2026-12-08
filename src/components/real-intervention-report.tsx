@@ -57,6 +57,8 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
   });
   const report = reportQuery.data;
   const attachmentInputRef = useRef<HTMLInputElement>(null);
+  const [attachmentCategory, setAttachmentCategory] = useState("autre");
+  const attachmentCategoryLabels: Record<string, string> = { avant: "Photo avant intervention", apres: "Photo après intervention", document: "Document technique", justificatif: "Justificatif", autre: "Autre fichier" };
   const attachmentsQuery = useQuery({
     queryKey: ["business", "interventions", intervention.id, "report-attachments", report?.id],
     queryFn: async () => {
@@ -66,7 +68,10 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
         sortBy: { column: "created_at", order: "asc" },
       });
       if (error) throw error;
-      return data.filter((item) => item.name && !item.name.startsWith("."));
+      return Promise.all(data.filter((item) => item.name && !item.name.startsWith(".")).map(async (item) => {
+        const { data: signed, error: signedError } = await supabase.storage.from("intervention-attachments").createSignedUrl(`${report.id}/${item.name}`, 300);
+        return { ...item, signedUrl: signedError ? null : signed?.signedUrl ?? null };
+      }));
     },
     enabled: !!report,
   });
@@ -77,7 +82,7 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
       if (!allowedTypes.includes(file.type)) throw new Error("Format accepté : JPG, PNG, WebP ou PDF.");
       if (file.size > 8 * 1024 * 1024) throw new Error("Chaque fichier doit peser 8 Mo maximum.");
       const extension = file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "pdf";
-      const path = `${report.id}/${crypto.randomUUID()}.${extension}`;
+      const path = `${report.id}/${attachmentCategory}__${crypto.randomUUID()}.${extension}`;
       const { error } = await supabase.storage.from("intervention-attachments").upload(path, file, {
         cacheControl: "3600",
         contentType: file.type,
@@ -265,7 +270,7 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
         <section className="space-y-3 rounded-lg border p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2"><Paperclip className="h-4 w-4 text-primary" /><h3 className="text-sm font-semibold">Photos et documents du rapport</h3></div>
-            {canEditDraft && report && <Button type="button" variant="outline" size="sm" disabled={uploadAttachment.isPending} onClick={() => attachmentInputRef.current?.click()}><Upload className="mr-2 h-4 w-4" />Ajouter un fichier</Button>}
+            {canEditDraft && report && <div className="flex flex-wrap items-center gap-2"><select aria-label="Catégorie du fichier" className={fieldClass + " w-auto"} value={attachmentCategory} onChange={(event) => setAttachmentCategory(event.target.value)}>{Object.entries(attachmentCategoryLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select><Button type="button" variant="outline" size="sm" disabled={uploadAttachment.isPending} onClick={() => attachmentInputRef.current?.click()}><Upload className="mr-2 h-4 w-4" />Ajouter un fichier</Button></div>}
             <input ref={attachmentInputRef} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) uploadAttachment.mutate(file); }} />
           </div>
           {!report && canEditDraft && <p className="text-xs text-muted-foreground">Enregistrez d’abord le brouillon pour pouvoir y joindre des photos ou documents.</p>}
@@ -274,7 +279,7 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
           {attachmentsQuery.data?.length === 0 && <p className="text-xs text-muted-foreground">Aucun fichier joint pour le moment.</p>}
           {attachmentsQuery.data?.map((file) => (
             <div key={file.id ?? file.name} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/40 px-3 py-2">
-              <div className="min-w-0"><p className="truncate text-sm font-medium">{file.name}</p><p className="text-xs text-muted-foreground">{typeof file.metadata?.size === "number" ? `${(file.metadata.size / 1024 / 1024).toFixed(2)} Mo` : "Fichier privé"}</p></div>
+              <div className="flex min-w-0 items-center gap-3">{file.metadata?.mimetype?.startsWith("image/") && file.signedUrl && <img src={file.signedUrl} alt="Aperçu de la pièce jointe" loading="lazy" className="h-14 w-14 rounded-md border object-cover" />}<div className="min-w-0"><p className="truncate text-sm font-medium">{attachmentCategoryLabels[file.name.split("__")[0]] ?? "Fichier joint"} · {file.name.includes("__") ? file.name.split("__").slice(1).join("__") : file.name}</p><p className="text-xs text-muted-foreground">{typeof file.metadata?.size === "number" ? `${(file.metadata.size / 1024 / 1024).toFixed(2)} Mo` : "Fichier privé"}{file.metadata?.mimetype === "application/pdf" ? " · PDF" : ""}</p></div></div>
               <div className="flex items-center gap-1">
                 <Button type="button" size="sm" variant="outline" onClick={() => void openAttachment(file.name)}><Download className="mr-1 h-3.5 w-3.5" />Ouvrir</Button>
                 {canEditDraft && <Button type="button" size="icon" variant="ghost" aria-label={`Supprimer ${file.name}`} disabled={deleteAttachment.isPending} onClick={() => deleteAttachment.mutate(file.name)}><Trash2 className="h-4 w-4" /></Button>}
