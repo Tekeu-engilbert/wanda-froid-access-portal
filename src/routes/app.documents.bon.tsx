@@ -27,6 +27,7 @@ function InterventionSheet() {
   return (
     <DocShell title="Aperçu — Bon d'intervention">
       <CompanyHeader docTitle="Bon d'intervention" number="BI-2026-0412" lines={[["Date", "07/12/2026"], ["Technicien", "Karim Benali"], ["Arrivée / départ", "08:05 – 09:40"]]} />
+      <p className="mt-3 border-2 border-amber-500 bg-amber-50 p-2 text-center text-[10px] font-bold uppercase tracking-wide text-amber-900">Exemple fictif de mise en page — ne constitue pas un bon d’intervention réel</p>
       <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 rounded border border-neutral-400 p-2 font-medium">
         <Box label="Dépannage" checked /><Box label="Diagnostic" checked /><Box label="Préventif" /><Box label="Installation" /><Box label="Contrôle d'étanchéité" />
       </div>
