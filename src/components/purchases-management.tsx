@@ -200,7 +200,10 @@ export function PurchasesManagementPage() {
     });
     if (error) throw error;
   }, onSuccess: async (_data, invoiceId) => {
-    await qc.invalidateQueries({ queryKey: ["business", "purchase-orders", selectedOrderId, "supplier-invoices"] });
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: ["business", "purchase-orders", selectedOrderId, "supplier-invoices"] }),
+      qc.invalidateQueries({ queryKey: ["business", "supplier-invoice-finance"] }),
+    ]);
     setPaymentFormValues(prev => ({...prev,[invoiceId]:{ amount: "", payment_date: today(), payment_method: "virement", payment_reference: "", notes: "" }}));
     toast.success("Règlement fournisseur enregistré.");
   }, onError: (e: any) => toast.error(e.message || "Enregistrement du règlement impossible.") });
@@ -213,11 +216,12 @@ export function PurchasesManagementPage() {
       p_reason: reason,
     });
     if (error) throw error;
-  }, onSuccess: async () => {
+  }, onSuccess: async (_data, paymentId) => {
     await Promise.all([
       qc.invalidateQueries({ queryKey: ["business", "purchase-orders", selectedOrderId, "supplier-invoices"] }),
       qc.invalidateQueries({ queryKey: ["business", "supplier-invoice-finance"] }),
     ]);
+    setPaymentReversalReasons(prev => ({...prev, [paymentId]: ""}));
     toast.success("Règlement annulé. L’opération initiale reste conservée dans l’historique.");
   }, onError: (e: any) => toast.error(e.message || "Annulation du règlement impossible.") });
 
