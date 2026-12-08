@@ -166,7 +166,7 @@ export function calculateTechnicianFreeSlots(input: {
     .map((interval) => [
       new Date(interval.starts_at).getTime(),
       new Date(interval.ends_at).getTime(),
-    ]);
+    ] as [number, number]);
 
   if (hasBreakStart && hasBreakEnd) {
     const breakStart = toBusinessTimestamp(date, schedule.break_starts_at!);
