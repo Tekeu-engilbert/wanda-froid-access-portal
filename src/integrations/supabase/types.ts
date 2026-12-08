@@ -14,6 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      service_catalog: {
+        Row: {
+          id: string; slug: string; name: string; category: string; audience: string[];
+          short_description: string; description: string; pricing_mode: string; price_amount: number | null;
+          currency: string; price_unit: string | null; duration_label: string | null;
+          is_featured: boolean; is_published: boolean; display_order: number; created_by: string | null;
+          created_at: string; updated_at: string;
+        }
+        Insert: {
+          id?: string; slug: string; name: string; category: string; audience?: string[];
+          short_description: string; description: string; pricing_mode?: string; price_amount?: number | null;
+          currency?: string; price_unit?: string | null; duration_label?: string | null;
+          is_featured?: boolean; is_published?: boolean; display_order?: number; created_by?: string | null;
+          created_at?: string; updated_at?: string;
+        }
+        Update: {
+          id?: string; slug?: string; name?: string; category?: string; audience?: string[];
+          short_description?: string; description?: string; pricing_mode?: string; price_amount?: number | null;
+          currency?: string; price_unit?: string | null; duration_label?: string | null;
+          is_featured?: boolean; is_published?: boolean; display_order?: number; created_by?: string | null;
+          created_at?: string; updated_at?: string;
+        }
+        Relationships: []
+      }
       client_service_requests: {
         Row: {
           id: string; requester_id: string; client_id: string; request_type: string;
