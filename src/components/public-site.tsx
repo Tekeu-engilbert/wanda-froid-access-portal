@@ -1,6 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { ArrowRight, Snowflake, Wrench, Settings, Wind, ShieldCheck, Clock3, Building2, House, CheckCircle2, Phone, Mail, MapPin, Menu, X, ChevronRight, ThermometerSnowflake, ClipboardList } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { PublicContactPage } from "@/components/public-contact-page";
 
 const navy = "#0B1F36";
@@ -20,12 +20,46 @@ function ButtonLink({ to, children, secondary=false, dark=false }: { to: string;
   const secondaryClass = dark
     ? "border-white/35 text-white hover:bg-white/10 focus-visible:ring-white"
     : "border-[#0B1F36]/25 text-[#0B1F36] hover:bg-[#0B1F36]/5 focus-visible:ring-[#159FCB]";
-  return <Link to={to as never} className={`inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${secondary ? `border ${secondaryClass}` : "bg-[#159FCB] text-white shadow-lg shadow-cyan-950/15 hover:bg-[#087FA8] focus-visible:ring-[#159FCB]"}`}>{children}<ArrowRight size={17}/></Link>;
+  return <Link to={to as never} className={`inline-flex items-center justify-center gap-2 group rounded-full px-6 py-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${secondary ? `border ${secondaryClass}` : "bg-[#159FCB] text-white shadow-lg shadow-cyan-950/15 hover:bg-[#087FA8] hover:shadow-[0_0_24px_rgba(56,198,232,0.45)] focus-visible:ring-[#159FCB]"}`}>{children}<ArrowRight size={17} className="transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transition-none"/></Link>;
+}
+
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+function useScrollReveal(pathname: string) {
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+    const items = Array.from(document.querySelectorAll<HTMLElement>("#contenu-principal article, #contenu-principal section img:not([fetchpriority])"));
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) { entry.target.classList.add("reveal-in"); observer.unobserve(entry.target); }
+      }
+    }, { rootMargin: "0px 0px -8% 0px" });
+    for (const el of items) {
+      if (el.getBoundingClientRect().top > window.innerHeight) { el.classList.add("reveal"); observer.observe(el); }
+    }
+    return () => observer.disconnect();
+  }, [pathname]);
 }
 
 export function PublicLayout({ children }: { children: ReactNode }) {
   const [open,setOpen] = useState(false);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const navRef = useRef<HTMLElement>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [bar, setBar] = useState<{ left: number; width: number } | null>(null);
+  useScrollReveal(pathname);
+  useEffect(() => { setOpen(false); }, [pathname]);
+  useIsoLayoutEffect(() => {
+    const update = () => {
+      const navEl = navRef.current;
+      if (!navEl) return;
+      const target = hovered ? navEl.querySelector<HTMLElement>(`[data-nav="${hovered}"]`) : navEl.querySelector<HTMLElement>('[aria-current="page"]');
+      setBar(target ? { left: target.offsetLeft, width: target.offsetWidth } : null);
+    };
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, [pathname, hovered]);
   const nav = [{to:"/",label:"Accueil"},{to:"/professionnels",label:"Professionnels"},{to:"/particuliers",label:"Particuliers"},{to:"/services",label:"Services"},{to:"/realisations",label:"Réalisations"},{to:"/conseils",label:"Conseils"},{to:"/a-propos",label:"À propos"},{to:"/contact",label:"Contact"}];
   return <div className="min-h-screen bg-white text-[#172B40]">
     <a href="#contenu-principal" className="sr-only z-[60] rounded-md bg-white px-4 py-3 text-sm font-bold text-[#0B1F36] focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#159FCB]">Aller au contenu principal</a>
@@ -33,13 +67,13 @@ export function PublicLayout({ children }: { children: ReactNode }) {
     <header onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }} className="sticky top-0 z-40 border-b border-slate-100 bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
         <Link to="/" aria-label="WANDA FROID — accueil" className="flex items-center gap-3 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB] focus-visible:ring-offset-4"><img src="/logo-wanda-froid.svg" alt="WANDA FROID" className="h-11 w-auto"/><span className="hidden border-l border-slate-200 pl-3 text-[10px] font-semibold uppercase tracking-[.2em] text-slate-500 sm:block">Froid & climatisation</span></Link>
-        <nav aria-label="Navigation principale" className="hidden items-center gap-4 xl:flex">{nav.map(n=>{const active=pathname===n.to||(n.to!=="/"&&pathname.startsWith(`${n.to}/`));return <Link key={n.to} to={n.to as never} aria-current={active?"page":undefined} className={`rounded-md px-1 py-2 text-sm font-medium transition hover:text-[#159FCB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB] focus-visible:ring-offset-4 ${active?"text-[#087FA8] underline decoration-2 underline-offset-8":"text-slate-600"}`}>{n.label}</Link>;})}</nav>
+        <nav ref={navRef} onMouseLeave={()=>setHovered(null)} aria-label="Navigation principale" className="relative hidden items-center gap-4 xl:flex"><span aria-hidden="true" className="pointer-events-none absolute bottom-0 h-0.5 rounded-full bg-[#38C6E8] transition-all duration-300 ease-[cubic-bezier(.34,1.4,.64,1)] motion-reduce:transition-none" style={{ left: bar?.left ?? 0, width: bar?.width ?? 0, opacity: bar ? 1 : 0 }}/>{nav.map(n=>{const active=pathname===n.to||(n.to!=="/"&&pathname.startsWith(`${n.to}/`));return <Link key={n.to} data-nav={n.to} onMouseEnter={()=>setHovered(n.to)} onFocus={()=>setHovered(n.to)} onBlur={()=>setHovered(null)} to={n.to as never} aria-current={active?"page":undefined} className={`rounded-md px-1 py-2 text-sm font-medium transition hover:text-[#159FCB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB] focus-visible:ring-offset-4 ${active?"text-[#087FA8]":"text-slate-600"}`}>{n.label}</Link>;})}</nav>
         <div className="hidden xl:block"><ButtonLink to="/contact">Devis / dépannage</ButtonLink></div>
         <button type="button" onClick={()=>setOpen(!open)} aria-label={open?"Fermer le menu":"Ouvrir le menu"} aria-expanded={open} aria-controls="public-mobile-navigation" className="rounded-lg border border-slate-200 p-2 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB] xl:hidden">{open?<X/>:<Menu/>}</button>
       </div>
-      {open&&<nav id="public-mobile-navigation" aria-label="Navigation principale mobile" className="grid gap-1 border-t border-slate-100 bg-white px-5 py-4 xl:hidden">{nav.map(n=>{const active=pathname===n.to||(n.to!=="/"&&pathname.startsWith(`${n.to}/`));return <Link onClick={()=>setOpen(false)} key={n.to} to={n.to as never} aria-current={active?"page":undefined} className={`rounded-lg px-3 py-3 text-sm font-medium transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB] ${active?"bg-cyan-50 text-[#087FA8]":"text-slate-700"}`}>{n.label}</Link>;})}<Link onClick={()=>setOpen(false)} to="/contact" className="mt-2 rounded-full bg-[#159FCB] px-4 py-3 text-center text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B1F36]">Devis / dépannage</Link><Link onClick={()=>setOpen(false)} to="/connexion" className="rounded-lg bg-[#0B1F36] px-3 py-3 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB]">Espace client</Link></nav>}
+      {open&&<nav id="public-mobile-navigation" aria-label="Navigation principale mobile" className="grid gap-1 border-t border-slate-100 bg-white px-5 py-4 animate-in fade-in slide-in-from-top-2 duration-300 motion-reduce:animate-none xl:hidden">{nav.map((n,i)=>{const active=pathname===n.to||(n.to!=="/"&&pathname.startsWith(`${n.to}/`));return <Link onClick={()=>setOpen(false)} style={{ animationDelay: `${i*40}ms`, animationFillMode: "both" }} key={n.to} to={n.to as never} aria-current={active?"page":undefined} className={`rounded-lg px-3 py-3 text-sm font-medium transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB] animate-in fade-in slide-in-from-left-2 duration-300 motion-reduce:animate-none ${active?"bg-cyan-50 text-[#087FA8]":"text-slate-700"}`}>{n.label}</Link>;})}<Link onClick={()=>setOpen(false)} to="/contact" className="mt-2 rounded-full bg-[#159FCB] px-4 py-3 text-center text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B1F36]">Devis / dépannage</Link><Link onClick={()=>setOpen(false)} to="/connexion" className="rounded-lg bg-[#0B1F36] px-3 py-3 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB]">Espace client</Link></nav>}
     </header>
-    <main id="contenu-principal" tabIndex={-1}>{children}</main>
+    <main id="contenu-principal" tabIndex={-1}><div key={pathname} className="animate-in fade-in slide-in-from-bottom-[10px] duration-[250ms] motion-reduce:animate-none">{children}</div></main>
     <footer className="bg-[#091A2B] text-white">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:px-8 md:grid-cols-[1.4fr_1fr_1fr]">
         <div><Link to="/" aria-label="WANDA FROID — retourner à l'accueil" className="inline-flex rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#72D9F2] focus-visible:ring-offset-4 focus-visible:ring-offset-[#091A2B]"><img src="/logo-wanda-froid.svg" alt="WANDA FROID" className="mb-5 h-12 w-auto brightness-0 invert"/></Link><p className="max-w-sm text-sm leading-7 text-slate-300">Le froid et la climatisation au service de vos besoins. WANDA FROID accompagne les professionnels et les particuliers dans leurs projets de réfrigération et de climatisation.</p><p className="mt-3 max-w-sm text-xs leading-5 text-slate-400">Les photographies du site sont des illustrations et ne constituent pas des références de chantiers réalisés par WANDA FROID.</p></div>

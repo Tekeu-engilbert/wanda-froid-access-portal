@@ -10,10 +10,19 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AProposRouteImport } from './routes/a-propos'
 import { Route as AppRouteImport } from './routes/app'
+import { Route as ConfidentialiteRouteImport } from './routes/confidentialite'
 import { Route as ConnexionRouteImport } from './routes/connexion'
+import { Route as ConseilsRouteImport } from './routes/conseils'
+import { Route as ContactRouteImport } from './routes/contact'
+import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
 import { Route as MotDePasseOublieRouteImport } from './routes/mot-de-passe-oublie'
+import { Route as ParticuliersRouteImport } from './routes/particuliers'
+import { Route as ProfessionnelsRouteImport } from './routes/professionnels'
+import { Route as RealisationsRouteImport } from './routes/realisations'
 import { Route as ReinitialiserMotDePasseRouteImport } from './routes/reinitialiser-mot-de-passe'
+import { Route as ServicesRouteImport } from './routes/services'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppPageRouteImport } from './routes/app.$page'
 import { Route as AppMaJourneeRouteImport } from './routes/app.ma-journee'
@@ -31,6 +40,7 @@ import { Route as AppEquipementsIndexRouteImport } from './routes/app.equipement
 import { Route as AppEquipementsIdRouteImport } from './routes/app.equipements.$id'
 import { Route as AppInterventionsIndexRouteImport } from './routes/app.interventions.index'
 import { Route as AppInterventionsIdRouteImport } from './routes/app.interventions.$id'
+import { Route as AppDocumentsDevisIdRouteImport } from './routes/app.documents.devis.$id'
 import { Route as AppTerrainIdIndexRouteImport } from './routes/app.terrain.$id.index'
 import { Route as AppTerrainIdRapportRouteImport } from './routes/app.terrain.$id.rapport'
 
@@ -39,9 +49,19 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AProposRoute = AProposRouteImport.update({
+  id: '/a-propos',
+  path: '/a-propos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppRoute = AppRouteImport.update({
   id: '/app',
   path: '/app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfidentialiteRoute = ConfidentialiteRouteImport.update({
+  id: '/confidentialite',
+  path: '/confidentialite',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConnexionRoute = ConnexionRouteImport.update({
@@ -49,14 +69,49 @@ const ConnexionRoute = ConnexionRouteImport.update({
   path: '/connexion',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConseilsRoute = ConseilsRouteImport.update({
+  id: '/conseils',
+  path: '/conseils',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContactRoute = ContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MentionsLegalesRoute = MentionsLegalesRouteImport.update({
+  id: '/mentions-legales',
+  path: '/mentions-legales',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MotDePasseOublieRoute = MotDePasseOublieRouteImport.update({
   id: '/mot-de-passe-oublie',
   path: '/mot-de-passe-oublie',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ParticuliersRoute = ParticuliersRouteImport.update({
+  id: '/particuliers',
+  path: '/particuliers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfessionnelsRoute = ProfessionnelsRouteImport.update({
+  id: '/professionnels',
+  path: '/professionnels',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RealisationsRoute = RealisationsRouteImport.update({
+  id: '/realisations',
+  path: '/realisations',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReinitialiserMotDePasseRoute = ReinitialiserMotDePasseRouteImport.update({
   id: '/reinitialiser-mot-de-passe',
   path: '/reinitialiser-mot-de-passe',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ServicesRoute = ServicesRouteImport.update({
+  id: '/services',
+  path: '/services',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -144,6 +199,11 @@ const AppInterventionsIdRoute = AppInterventionsIdRouteImport.update({
   path: '/interventions/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const AppDocumentsDevisIdRoute = AppDocumentsDevisIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AppDocumentsDevisRoute,
+} as any)
 const AppTerrainIdIndexRoute = AppTerrainIdIndexRouteImport.update({
   id: '/terrain/$id/',
   path: '/terrain/$id/',
@@ -157,10 +217,19 @@ const AppTerrainIdRapportRoute = AppTerrainIdRapportRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/a-propos': typeof AProposRoute
   '/app': typeof AppRouteWithChildren
+  '/confidentialite': typeof ConfidentialiteRoute
   '/connexion': typeof ConnexionRoute
+  '/conseils': typeof ConseilsRoute
+  '/contact': typeof ContactRoute
+  '/mentions-legales': typeof MentionsLegalesRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
+  '/particuliers': typeof ParticuliersRoute
+  '/professionnels': typeof ProfessionnelsRoute
+  '/realisations': typeof RealisationsRoute
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
+  '/services': typeof ServicesRoute
   '/app/$page': typeof AppPageRoute
   '/app/ma-journee': typeof AppMaJourneeRoute
   '/app/planning': typeof AppPlanningRoute
@@ -169,7 +238,7 @@ export interface FileRoutesByFullPath {
   '/app/clients/$id': typeof AppClientsIdRoute
   '/app/contrats/$id': typeof AppContratsIdRoute
   '/app/documents/bon': typeof AppDocumentsBonRoute
-  '/app/documents/devis': typeof AppDocumentsDevisRoute
+  '/app/documents/devis': typeof AppDocumentsDevisRouteWithChildren
   '/app/documents/facture': typeof AppDocumentsFactureRoute
   '/app/equipements/$id': typeof AppEquipementsIdRoute
   '/app/interventions/$id': typeof AppInterventionsIdRoute
@@ -178,14 +247,24 @@ export interface FileRoutesByFullPath {
   '/app/documents/': typeof AppDocumentsIndexRoute
   '/app/equipements/': typeof AppEquipementsIndexRoute
   '/app/interventions/': typeof AppInterventionsIndexRoute
+  '/app/documents/devis/$id': typeof AppDocumentsDevisIdRoute
   '/app/terrain/$id/rapport': typeof AppTerrainIdRapportRoute
   '/app/terrain/$id/': typeof AppTerrainIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/a-propos': typeof AProposRoute
+  '/confidentialite': typeof ConfidentialiteRoute
   '/connexion': typeof ConnexionRoute
+  '/conseils': typeof ConseilsRoute
+  '/contact': typeof ContactRoute
+  '/mentions-legales': typeof MentionsLegalesRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
+  '/particuliers': typeof ParticuliersRoute
+  '/professionnels': typeof ProfessionnelsRoute
+  '/realisations': typeof RealisationsRoute
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
+  '/services': typeof ServicesRoute
   '/app/$page': typeof AppPageRoute
   '/app/ma-journee': typeof AppMaJourneeRoute
   '/app/planning': typeof AppPlanningRoute
@@ -194,7 +273,7 @@ export interface FileRoutesByTo {
   '/app/clients/$id': typeof AppClientsIdRoute
   '/app/contrats/$id': typeof AppContratsIdRoute
   '/app/documents/bon': typeof AppDocumentsBonRoute
-  '/app/documents/devis': typeof AppDocumentsDevisRoute
+  '/app/documents/devis': typeof AppDocumentsDevisRouteWithChildren
   '/app/documents/facture': typeof AppDocumentsFactureRoute
   '/app/equipements/$id': typeof AppEquipementsIdRoute
   '/app/interventions/$id': typeof AppInterventionsIdRoute
@@ -203,16 +282,26 @@ export interface FileRoutesByTo {
   '/app/documents': typeof AppDocumentsIndexRoute
   '/app/equipements': typeof AppEquipementsIndexRoute
   '/app/interventions': typeof AppInterventionsIndexRoute
+  '/app/documents/devis/$id': typeof AppDocumentsDevisIdRoute
   '/app/terrain/$id/rapport': typeof AppTerrainIdRapportRoute
   '/app/terrain/$id': typeof AppTerrainIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/a-propos': typeof AProposRoute
   '/app': typeof AppRouteWithChildren
+  '/confidentialite': typeof ConfidentialiteRoute
   '/connexion': typeof ConnexionRoute
+  '/conseils': typeof ConseilsRoute
+  '/contact': typeof ContactRoute
+  '/mentions-legales': typeof MentionsLegalesRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
+  '/particuliers': typeof ParticuliersRoute
+  '/professionnels': typeof ProfessionnelsRoute
+  '/realisations': typeof RealisationsRoute
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
+  '/services': typeof ServicesRoute
   '/app/$page': typeof AppPageRoute
   '/app/ma-journee': typeof AppMaJourneeRoute
   '/app/planning': typeof AppPlanningRoute
@@ -221,7 +310,7 @@ export interface FileRoutesById {
   '/app/clients/$id': typeof AppClientsIdRoute
   '/app/contrats/$id': typeof AppContratsIdRoute
   '/app/documents/bon': typeof AppDocumentsBonRoute
-  '/app/documents/devis': typeof AppDocumentsDevisRoute
+  '/app/documents/devis': typeof AppDocumentsDevisRouteWithChildren
   '/app/documents/facture': typeof AppDocumentsFactureRoute
   '/app/equipements/$id': typeof AppEquipementsIdRoute
   '/app/interventions/$id': typeof AppInterventionsIdRoute
@@ -230,6 +319,7 @@ export interface FileRoutesById {
   '/app/documents/': typeof AppDocumentsIndexRoute
   '/app/equipements/': typeof AppEquipementsIndexRoute
   '/app/interventions/': typeof AppInterventionsIndexRoute
+  '/app/documents/devis/$id': typeof AppDocumentsDevisIdRoute
   '/app/terrain/$id/rapport': typeof AppTerrainIdRapportRoute
   '/app/terrain/$id/': typeof AppTerrainIdIndexRoute
 }
@@ -237,10 +327,19 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/a-propos'
     | '/app'
+    | '/confidentialite'
     | '/connexion'
+    | '/conseils'
+    | '/contact'
+    | '/mentions-legales'
     | '/mot-de-passe-oublie'
+    | '/particuliers'
+    | '/professionnels'
+    | '/realisations'
     | '/reinitialiser-mot-de-passe'
+    | '/services'
     | '/app/$page'
     | '/app/ma-journee'
     | '/app/planning'
@@ -258,14 +357,24 @@ export interface FileRouteTypes {
     | '/app/documents/'
     | '/app/equipements/'
     | '/app/interventions/'
+    | '/app/documents/devis/$id'
     | '/app/terrain/$id/rapport'
     | '/app/terrain/$id/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/a-propos'
+    | '/confidentialite'
     | '/connexion'
+    | '/conseils'
+    | '/contact'
+    | '/mentions-legales'
     | '/mot-de-passe-oublie'
+    | '/particuliers'
+    | '/professionnels'
+    | '/realisations'
     | '/reinitialiser-mot-de-passe'
+    | '/services'
     | '/app/$page'
     | '/app/ma-journee'
     | '/app/planning'
@@ -283,15 +392,25 @@ export interface FileRouteTypes {
     | '/app/documents'
     | '/app/equipements'
     | '/app/interventions'
+    | '/app/documents/devis/$id'
     | '/app/terrain/$id/rapport'
     | '/app/terrain/$id'
   id:
     | '__root__'
     | '/'
+    | '/a-propos'
     | '/app'
+    | '/confidentialite'
     | '/connexion'
+    | '/conseils'
+    | '/contact'
+    | '/mentions-legales'
     | '/mot-de-passe-oublie'
+    | '/particuliers'
+    | '/professionnels'
+    | '/realisations'
     | '/reinitialiser-mot-de-passe'
+    | '/services'
     | '/app/$page'
     | '/app/ma-journee'
     | '/app/planning'
@@ -309,16 +428,26 @@ export interface FileRouteTypes {
     | '/app/documents/'
     | '/app/equipements/'
     | '/app/interventions/'
+    | '/app/documents/devis/$id'
     | '/app/terrain/$id/rapport'
     | '/app/terrain/$id/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AProposRoute: typeof AProposRoute
   AppRoute: typeof AppRouteWithChildren
+  ConfidentialiteRoute: typeof ConfidentialiteRoute
   ConnexionRoute: typeof ConnexionRoute
+  ConseilsRoute: typeof ConseilsRoute
+  ContactRoute: typeof ContactRoute
+  MentionsLegalesRoute: typeof MentionsLegalesRoute
   MotDePasseOublieRoute: typeof MotDePasseOublieRoute
+  ParticuliersRoute: typeof ParticuliersRoute
+  ProfessionnelsRoute: typeof ProfessionnelsRoute
+  RealisationsRoute: typeof RealisationsRoute
   ReinitialiserMotDePasseRoute: typeof ReinitialiserMotDePasseRoute
+  ServicesRoute: typeof ServicesRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -330,11 +459,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/a-propos': {
+      id: '/a-propos'
+      path: '/a-propos'
+      fullPath: '/a-propos'
+      preLoaderRoute: typeof AProposRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app': {
       id: '/app'
       path: '/app'
       fullPath: '/app'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/confidentialite': {
+      id: '/confidentialite'
+      path: '/confidentialite'
+      fullPath: '/confidentialite'
+      preLoaderRoute: typeof ConfidentialiteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/connexion': {
@@ -344,6 +487,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConnexionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/conseils': {
+      id: '/conseils'
+      path: '/conseils'
+      fullPath: '/conseils'
+      preLoaderRoute: typeof ConseilsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contact': {
+      id: '/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mentions-legales': {
+      id: '/mentions-legales'
+      path: '/mentions-legales'
+      fullPath: '/mentions-legales'
+      preLoaderRoute: typeof MentionsLegalesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/mot-de-passe-oublie': {
       id: '/mot-de-passe-oublie'
       path: '/mot-de-passe-oublie'
@@ -351,11 +515,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MotDePasseOublieRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/particuliers': {
+      id: '/particuliers'
+      path: '/particuliers'
+      fullPath: '/particuliers'
+      preLoaderRoute: typeof ParticuliersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/professionnels': {
+      id: '/professionnels'
+      path: '/professionnels'
+      fullPath: '/professionnels'
+      preLoaderRoute: typeof ProfessionnelsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/realisations': {
+      id: '/realisations'
+      path: '/realisations'
+      fullPath: '/realisations'
+      preLoaderRoute: typeof RealisationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reinitialiser-mot-de-passe': {
       id: '/reinitialiser-mot-de-passe'
       path: '/reinitialiser-mot-de-passe'
       fullPath: '/reinitialiser-mot-de-passe'
       preLoaderRoute: typeof ReinitialiserMotDePasseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/services': {
+      id: '/services'
+      path: '/services'
+      fullPath: '/services'
+      preLoaderRoute: typeof ServicesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/': {
@@ -477,6 +669,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppInterventionsIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/documents/devis/$id': {
+      id: '/app/documents/devis/$id'
+      path: '/$id'
+      fullPath: '/app/documents/devis/$id'
+      preLoaderRoute: typeof AppDocumentsDevisIdRouteImport
+      parentRoute: typeof AppDocumentsDevisRoute
+    }
     '/app/terrain/$id/': {
       id: '/app/terrain/$id/'
       path: '/terrain/$id'
@@ -494,6 +693,17 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppDocumentsDevisRouteChildren {
+  AppDocumentsDevisIdRoute: typeof AppDocumentsDevisIdRoute
+}
+
+const AppDocumentsDevisRouteChildren: AppDocumentsDevisRouteChildren = {
+  AppDocumentsDevisIdRoute: AppDocumentsDevisIdRoute,
+}
+
+const AppDocumentsDevisRouteWithChildren =
+  AppDocumentsDevisRoute._addFileChildren(AppDocumentsDevisRouteChildren)
+
 interface AppRouteChildren {
   AppPageRoute: typeof AppPageRoute
   AppMaJourneeRoute: typeof AppMaJourneeRoute
@@ -503,7 +713,7 @@ interface AppRouteChildren {
   AppClientsIdRoute: typeof AppClientsIdRoute
   AppContratsIdRoute: typeof AppContratsIdRoute
   AppDocumentsBonRoute: typeof AppDocumentsBonRoute
-  AppDocumentsDevisRoute: typeof AppDocumentsDevisRoute
+  AppDocumentsDevisRoute: typeof AppDocumentsDevisRouteWithChildren
   AppDocumentsFactureRoute: typeof AppDocumentsFactureRoute
   AppEquipementsIdRoute: typeof AppEquipementsIdRoute
   AppInterventionsIdRoute: typeof AppInterventionsIdRoute
@@ -525,7 +735,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppClientsIdRoute: AppClientsIdRoute,
   AppContratsIdRoute: AppContratsIdRoute,
   AppDocumentsBonRoute: AppDocumentsBonRoute,
-  AppDocumentsDevisRoute: AppDocumentsDevisRoute,
+  AppDocumentsDevisRoute: AppDocumentsDevisRouteWithChildren,
   AppDocumentsFactureRoute: AppDocumentsFactureRoute,
   AppEquipementsIdRoute: AppEquipementsIdRoute,
   AppInterventionsIdRoute: AppInterventionsIdRoute,
@@ -542,10 +752,19 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AProposRoute: AProposRoute,
   AppRoute: AppRouteWithChildren,
+  ConfidentialiteRoute: ConfidentialiteRoute,
   ConnexionRoute: ConnexionRoute,
+  ConseilsRoute: ConseilsRoute,
+  ContactRoute: ContactRoute,
+  MentionsLegalesRoute: MentionsLegalesRoute,
   MotDePasseOublieRoute: MotDePasseOublieRoute,
+  ParticuliersRoute: ParticuliersRoute,
+  ProfessionnelsRoute: ProfessionnelsRoute,
+  RealisationsRoute: RealisationsRoute,
   ReinitialiserMotDePasseRoute: ReinitialiserMotDePasseRoute,
+  ServicesRoute: ServicesRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

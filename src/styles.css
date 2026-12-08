@@ -193,3 +193,8 @@
     print-color-adjust: exact;
   }
 }
+
+/* Apparition au défilement (site public) */
+.reveal { opacity: 0; transform: translateY(16px); }
+.reveal.reveal-in { opacity: 1; transform: none; transition: opacity 500ms ease-out, transform 500ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; } }
