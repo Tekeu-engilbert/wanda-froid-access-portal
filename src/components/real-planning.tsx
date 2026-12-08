@@ -456,7 +456,14 @@ export function RealPlanning() {
             : <div className="divide-y rounded-md border">
               {slotRecommendations.map((candidate, index) => <div key={candidate.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
                 <div className="min-w-0"><p className="font-medium text-navy">{candidate.label}</p><p className="text-sm text-emerald-700">{timeLabel(candidate.startsAt)}–{timeLabel(candidate.endsAt)} · premier créneau continu disponible</p></div>
-                <Button size="sm" variant="outline" onClick={() => { setTechnicianFilter(candidate.id); setLayout("techniciens"); setView("jour"); }}>Voir son planning</Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button size="sm" variant="outline" onClick={() => { setTechnicianFilter(candidate.id); setLayout("techniciens"); setView("jour"); }}>Voir son planning</Button>
+                  <Button size="sm" onClick={() => {
+                    const start = formatBusinessDateTimeLocal(new Date(candidate.startsAt));
+                    const end = formatBusinessDateTimeLocal(new Date(candidate.endsAt));
+                    window.location.href = `/app/interventions/?plannedDate=${encodeURIComponent(start.date)}&startTime=${encodeURIComponent(start.time)}&endTime=${encodeURIComponent(end.time)}&technicianId=${encodeURIComponent(candidate.id)}`;
+                  }}>Créer une intervention sur ce créneau</Button>
+                </div>
               </div>)}
             </div>}
       <p className="text-xs text-muted-foreground">Les créneaux proposés tiennent compte des horaires habituels, des pauses, des absences et des interventions non terminées. La vérification serveur reste obligatoire lors de l'affectation.</p>
