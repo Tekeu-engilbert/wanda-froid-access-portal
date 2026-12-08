@@ -84,6 +84,13 @@ Deno.serve(async (request: Request) => {
   const assignedTech = roleNames.includes("technicien") && intervention.assigned_technician_id === auth.user.id;
   if (!officeRole && !assignedTech) return json(403, { error: "Vous n'êtes pas autorisé à exporter ce rapport." });
 
+  const { data: companySettings, error: companySettingsError } = await admin
+    .from("company_settings")
+    .select("company_name,country,activity_code,siren,siret,vat_number,registered_address,postal_code,city,legal_form,share_capital,registration_details,contact_phone,contact_email,website,legal_mentions")
+    .eq("id", 1)
+    .maybeSingle();
+  if (companySettingsError || !companySettings) return json(503, { error: "Les paramètres de l’entreprise sont indisponibles. Contactez un administrateur." });
+
   const [{ data: client }, { data: site }, { data: equipment }] = await Promise.all([
     intervention.client_id ? admin.from("clients").select("display_name,legal_name").eq("id", intervention.client_id).maybeSingle() : Promise.resolve({ data: null }),
     intervention.site_id ? admin.from("client_sites").select("name,address,postal_code,city").eq("id", intervention.site_id).maybeSingle() : Promise.resolve({ data: null }),
@@ -99,7 +106,7 @@ Deno.serve(async (request: Request) => {
 
   const pdf = await PDFDocument.create();
   pdf.setTitle(`Bon d'intervention ${report.reference ?? intervention.reference ?? ""}`);
-  pdf.setAuthor("WANDA FROID");
+  pdf.setAuthor(companySettings.company_name || "WANDA FROID");
   pdf.setSubject("Rapport technique d'intervention");
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -144,11 +151,24 @@ Deno.serve(async (request: Request) => {
     y -= 5;
   };
 
-  page.drawText("WANDA FROID", { x: margin, y, size: 19, font: bold, color: rgb(0.04, 0.16, 0.3) });
+  page.drawText(safeText(companySettings.company_name || "WANDA FROID"), { x: margin, y, size: 19, font: bold, color: rgb(0.04, 0.16, 0.3) });
   page.drawText("BON D'INTERVENTION", { x: 360, y: y + 2, size: 11, font: bold, color: rgb(0.04, 0.16, 0.3) });
   y -= 20;
-  page.drawText("SIREN 130953920 · SIRET 13095392000019 · TVA FR35130953920 · NAF 43.22B", { x: margin, y, size: 7, font: regular, color: rgb(0.35, 0.39, 0.43) });
-  y -= 25;
+  const companyAddress = [companySettings.registered_address, companySettings.postal_code, companySettings.city, companySettings.country].filter(Boolean).join(", ");
+  if (companyAddress) line("Siège", companyAddress);
+  const companyIds = [
+    companySettings.siren ? "SIREN " + companySettings.siren : "",
+    companySettings.siret ? "SIRET " + companySettings.siret : "",
+    companySettings.vat_number ? "TVA " + companySettings.vat_number : "",
+    companySettings.activity_code ? "NAF " + companySettings.activity_code : "",
+  ].filter(Boolean).join(" · ");
+  if (companyIds) line("Identifiants", companyIds);
+  const companyContacts = [companySettings.contact_phone, companySettings.contact_email, companySettings.website].filter(Boolean).join(" · ");
+  if (companyContacts) line("Contact entreprise", companyContacts);
+  if (companySettings.legal_form || companySettings.share_capital || companySettings.registration_details) {
+    line("Informations juridiques", [companySettings.legal_form, companySettings.share_capital, companySettings.registration_details].filter(Boolean).join(" · "));
+  }
+  y -= 8;
   line("Référence rapport", report.reference);
   line("Référence intervention", intervention.reference);
   line("Titre", intervention.title);
@@ -244,6 +264,15 @@ Deno.serve(async (request: Request) => {
   page.drawText(safeText(report.technician_name), { x: margin, y, size: 8, font: regular });
   page.drawText(safeText(report.client_contact_name), { x: 310, y, size: 8, font: regular });
   y -= 22;
+  if (companySettings.legal_mentions) {
+    y -= 8;
+    for (const item of wrap(safeText(companySettings.legal_mentions), regular, 7, pageSize[0] - margin * 2)) {
+      ensureSpace(11);
+      page.drawText(item, { x: margin, y, size: 7, font: regular, color: rgb(0.4, 0.4, 0.4) });
+      y -= 10;
+    }
+  }
+  y -= 8;
   page.drawText("Document généré depuis l'espace WANDA FROID. Les noms saisis ne constituent pas une signature électronique.", {
     x: margin, y, size: 7, font: regular, color: rgb(0.4, 0.4, 0.4),
   });
