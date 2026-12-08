@@ -976,6 +976,19 @@ export type Database = {
           ends_at: string
         }[]
       }
+      list_employee_planning_interventions: {
+        Args: { p_starts_at: string; p_ends_at: string }
+        Returns: {
+          id: string
+          title: string
+          status: string
+          planned_start: string
+          planned_end: string
+          assigned_technician_id: string | null
+          client_id: string
+          site_id: string
+        }[]
+      }
     }
     Enums: {
       app_role: "admin" | "technicien" | "secretaire" | "employe" | "client"
