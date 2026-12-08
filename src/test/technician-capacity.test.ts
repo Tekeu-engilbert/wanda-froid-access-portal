@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { businessDateTimeToUtc } from "@/lib/business-time";
 import {
   calculateTechnicianCapacityHours,
+  calculateTechnicianFreeSlots,
   type TechnicianAbsenceInterval,
   type TechnicianScheduleRow,
 } from "@/lib/technician-capacity";
@@ -80,5 +81,100 @@ describe("technician capacity", () => {
       now: businessDateTimeToUtc("2027-03-22", "00:00").getTime(),
       horizon: businessDateTimeToUtc("2027-03-29", "00:00").getTime(),
     })).toBeNull();
+  });
+});
+
+
+describe("technician free slots", () => {
+  const mondaySchedule: TechnicianScheduleRow = {
+    technician_id: technicianId,
+    weekday: 1,
+    is_working_day: true,
+    starts_at: "08:00:00",
+    ends_at: "17:00:00",
+    break_starts_at: "12:00:00",
+    break_ends_at: "13:00:00",
+  };
+
+  it("returns the working windows after removing the daily break", () => {
+    const result = calculateTechnicianFreeSlots({
+      technicianId,
+      date: "2026-12-07",
+      schedule: mondaySchedule,
+      absences: [],
+      interventions: [],
+    });
+    expect(result.state).toBe("available");
+    expect(result.slots.map((slot) => [
+      new Date(slot.startsAt).toISOString(),
+      new Date(slot.endsAt).toISOString(),
+    ])).toEqual([
+      [
+        businessDateTimeToUtc("2026-12-07", "08:00").toISOString(),
+        businessDateTimeToUtc("2026-12-07", "12:00").toISOString(),
+      ],
+      [
+        businessDateTimeToUtc("2026-12-07", "13:00").toISOString(),
+        businessDateTimeToUtc("2026-12-07", "17:00").toISOString(),
+      ],
+    ]);
+  });
+
+  it("merges overlapping absences and active interventions before finding free time", () => {
+    const result = calculateTechnicianFreeSlots({
+      technicianId,
+      date: "2026-12-07",
+      schedule: mondaySchedule,
+      absences: [{
+        technician_id: technicianId,
+        starts_at: businessDateTimeToUtc("2026-12-07", "09:00").toISOString(),
+        ends_at: businessDateTimeToUtc("2026-12-07", "10:00").toISOString(),
+      }],
+      interventions: [{
+        technician_id: technicianId,
+        starts_at: businessDateTimeToUtc("2026-12-07", "09:30").toISOString(),
+        ends_at: businessDateTimeToUtc("2026-12-07", "11:00").toISOString(),
+      }],
+    });
+    expect(result.state).toBe("available");
+    expect(result.slots.map((slot) => [
+      new Date(slot.startsAt).toISOString(),
+      new Date(slot.endsAt).toISOString(),
+    ])).toEqual([
+      [
+        businessDateTimeToUtc("2026-12-07", "08:00").toISOString(),
+        businessDateTimeToUtc("2026-12-07", "09:00").toISOString(),
+      ],
+      [
+        businessDateTimeToUtc("2026-12-07", "11:00").toISOString(),
+        businessDateTimeToUtc("2026-12-07", "12:00").toISOString(),
+      ],
+      [
+        businessDateTimeToUtc("2026-12-07", "13:00").toISOString(),
+        businessDateTimeToUtc("2026-12-07", "17:00").toISOString(),
+      ],
+    ]);
+  });
+
+  it("does not expose time slots when the day is not configured as a working day", () => {
+    const result = calculateTechnicianFreeSlots({
+      technicianId,
+      date: "2026-12-07",
+      schedule: { ...mondaySchedule, is_working_day: false },
+      absences: [],
+      interventions: [],
+    });
+    expect(result).toEqual({ state: "off", slots: [] });
+  });
+
+  it("returns an explicit invalid-time state for a nonexistent Paris DST time", () => {
+    const result = calculateTechnicianFreeSlots({
+      technicianId,
+      date: "2027-03-28",
+      schedule: { ...mondaySchedule, starts_at: "02:00:00", ends_at: "04:00:00", break_starts_at: null, break_ends_at: null },
+      absences: [],
+      interventions: [],
+    });
+    expect(result).toEqual({ state: "invalid-local-time", slots: [] });
   });
 });
