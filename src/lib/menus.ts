@@ -14,15 +14,6 @@ export const roleLabels: Record<Role, string> = {
   client: "Client",
 };
 
-// Prénom fictif affiché dans le menu utilisateur (maquette).
-export const demoFirstNames: Record<Role, string> = {
-  admin: "Wanda",
-  technicien: "Karim",
-  secretaire: "Sophie",
-  employe: "Lucas",
-  client: "M. Martin",
-};
-
 export type PageDef = { title: string; icon: LucideIcon };
 
 export const pages: Record<string, PageDef> = {
