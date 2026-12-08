@@ -327,17 +327,18 @@ export function RealProfitabilityPage() {
 
 
   const annualRows = (() => {
-    const grouped = new Map<string, { key: string; year: string; technicianId: string; technician: string; presence: number; breaks: number; net: number; overtime: number; billable: number; laborCost: number; premiumCost: number; pricedInterventions: number; interventions: number }>();
+    const grouped = new Map<string, { key: string; year: string; technicianId: string; technician: string; presence: number; breaks: number; net: number; overtime: number; billable: number; laborCost: number; premiumCost: number; pricedInterventions: number; unconfiguredPremiumReports: number; interventions: number }>();
     for (const month of monthlyRows) {
       const year = month.month.slice(0, 4);
       const key = `${month.technicianId}:${year}`;
-      const row = grouped.get(key) ?? { key, year, technicianId: month.technicianId, technician: month.technician, presence: 0, breaks: 0, net: 0, overtime: 0, billable: 0, laborCost: 0, premiumCost: 0, pricedInterventions: 0, interventions: 0 };
+      const row = grouped.get(key) ?? { key, year, technicianId: month.technicianId, technician: month.technician, presence: 0, breaks: 0, net: 0, overtime: 0, billable: 0, laborCost: 0, premiumCost: 0, pricedInterventions: 0, unconfiguredPremiumReports: 0, interventions: 0 };
       row.presence += month.presence;
       row.breaks += month.breaks;
       row.net += month.net;
       row.overtime += month.overtime;
       row.billable += month.billable;
       row.interventions += month.interventions;
+      row.unconfiguredPremiumReports += month.unconfiguredPremiumReports;
       if (month.totalCost != null) {
         row.laborCost += month.laborCost;
         row.premiumCost += month.premiumCost;
