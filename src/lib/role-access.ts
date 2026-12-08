@@ -72,5 +72,14 @@ export function isRealWorkflowEnabled(pathname: string): boolean {
     || path === "/app/planning"
     || path === "/app/contrats" || path.startsWith("/app/contrats/")
     || path === "/app/documents/devis" || path.startsWith("/app/documents/devis/")
-    || path === "/app/documents/facture";
+    || path === "/app/documents/facture"
+    || path.startsWith("/app/mon-tableau-de-bord")
+    || path.startsWith("/app/mes-appareils")
+    || path.startsWith("/app/suivi-travaux")
+    || path.startsWith("/app/mes-devis")
+    || path.startsWith("/app/mes-factures")
+    || path.startsWith("/app/mes-contrats")
+    || path.startsWith("/app/nos-offres")
+    || path.startsWith("/app/mes-demandes")
+    || path.startsWith("/app/mon-profil");
 }
