@@ -192,7 +192,8 @@ export function RealProfitabilityPage() {
       totalsByCurrency.set(quote.currency, (totalsByCurrency.get(quote.currency) ?? 0) + amount);
       const row = clientRows.get(quote.client_id) ?? { name: clientNames.get(quote.client_id) ?? "Client", totals: new Map<string, number>(), eurCosts: 0, eurQuotes: 0, quoteCount: 0, lastQuoteDate: null };
       row.totals.set(quote.currency, (row.totals.get(quote.currency) ?? 0) + amount);
-      row.quoteCount += 1;\n      if (!row.lastQuoteDate || quote.issue_date > row.lastQuoteDate) row.lastQuoteDate = quote.issue_date;
+      row.quoteCount += 1;
+      if (!row.lastQuoteDate || quote.issue_date > row.lastQuoteDate) row.lastQuoteDate = quote.issue_date;
       if (quote.currency === "EUR" && quote.intervention_id) {
         acceptedEURByIntervention.set(quote.intervention_id, (acceptedEURByIntervention.get(quote.intervention_id) ?? 0) + amount);
         row.eurQuotes += amount;
