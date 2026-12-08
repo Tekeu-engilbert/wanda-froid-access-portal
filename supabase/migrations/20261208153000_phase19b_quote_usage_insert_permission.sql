@@ -1,0 +1,1 @@
+grant insert (source_usage_id) on public.quote_items to authenticated;
