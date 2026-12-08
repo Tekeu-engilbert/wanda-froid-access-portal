@@ -11,6 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CompanyHeader } from "@/components/documents/doc-shell";
 import { downloadCommercialPdf } from "@/lib/commercial-pdf";
+import { CommercialDocumentHistory } from "@/components/commercial-document-history";
 
 const db = supabase as any;
 const money = (value: number, currency: string) => new Intl.NumberFormat("fr-FR", { style: "currency", currency, maximumFractionDigits: 2 }).format(value);
@@ -23,6 +24,7 @@ export function RealInvoicesPage() {
   const [dueDate, setDueDate] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [exportingPdf, setExportingPdf] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
   const invoices = useQuery({ queryKey: ["business", "invoices"], queryFn: async () => {
     const { data, error } = await db.from("invoices").select("*").order("created_at", { ascending: false });
     if (error) throw error; return data ?? [];
@@ -66,7 +68,7 @@ export function RealInvoicesPage() {
   return <div className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><h1 className="text-2xl font-bold text-navy">Factures</h1><p className="text-sm text-muted-foreground">Projets de factures issus des devis acceptés. Émission définitive désactivée.</p></div>
-      <Badge variant="outline" className="border-amber-500 text-amber-800">Mode brouillon non fiscal</Badge>
+      <div className="flex flex-wrap items-center gap-2"><Badge variant="outline" className="border-amber-500 text-amber-800">Mode brouillon non fiscal</Badge><Button size="sm" variant="outline" onClick={() => setShowArchived(value => !value)}>{showArchived ? "Voir les projets actifs" : "Voir les archives"}</Button></div>
     </div>
     <div role="alert" className="rounded-lg border border-amber-400 bg-amber-50 p-3 text-sm text-amber-950">
       <strong>Important :</strong> ces documents sont des projets internes, pas des factures fiscales. Le numéro affiché est une référence interne. Aucune TVA, pénalité, transmission ou déclaration de paiement n’est présumée.
@@ -89,14 +91,15 @@ export function RealInvoicesPage() {
     <Card><CardContent className="p-0">
       <div className="border-b p-4"><h2 className="font-semibold">Projets de factures</h2><p className="text-sm text-muted-foreground">{invoices.data?.length ?? 0} document(s) interne(s)</p></div>
       {invoices.isPending ? <p className="p-8 text-center text-muted-foreground">Chargement…</p> : invoices.isError ? <div className="space-y-3 p-8 text-center"><p>Erreur : {invoices.error.message}</p><Button variant="outline" onClick={() => void invoices.refetch()}>Réessayer</Button></div> : (invoices.data ?? []).length === 0 ? <p className="p-8 text-center text-muted-foreground">Aucun projet de facture. Acceptez d’abord un devis.</p> :
-        <div className="divide-y">{(invoices.data ?? []).map((invoice: any) => {
+        <div className="divide-y">{(invoices.data ?? []).filter((invoice: any) => Boolean(invoice.archived_at) === showArchived).map((invoice: any) => {
           const client = clientMap.get(invoice.client_id) as any;
           return <button type="button" key={invoice.id} onClick={() => setSelectedId(invoice.id)} className={"flex w-full items-center justify-between gap-3 p-4 text-left hover:bg-muted/50 " + (selectedId === invoice.id ? "bg-muted" : "")}>
-            <span className="min-w-0"><span className="block font-semibold">{invoice.internal_reference} · {invoice.subject}</span><span className="block truncate text-sm text-muted-foreground">{client?.display_name ?? "Client"} · créé le {dateLabel(invoice.issue_date)} · {invoice.currency}</span></span><ChevronRight className="h-4 w-4 shrink-0"/>
+            <span className="min-w-0"><span className="block font-semibold">{invoice.internal_reference} · {invoice.subject}{invoice.archived_at ? " · Archivé" : ""}</span><span className="block truncate text-sm text-muted-foreground">{client?.display_name ?? "Client"} · créé le {dateLabel(invoice.issue_date)} · {invoice.currency}</span></span><ChevronRight className="h-4 w-4 shrink-0"/>
           </button>;
         })}</div>}
     </CardContent></Card>
     {selected && <Card id="invoice-print-area" className="print-sheet"><CardContent className="space-y-5 p-5">
+      <CommercialDocumentHistory kind="invoice" documentId={selected.id} archivedAt={selected.archived_at ?? null} canManage={allowed}/>
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden"><Button variant="ghost" onClick={() => setSelectedId(null)}><ArrowLeft className="mr-2 h-4 w-4"/>Fermer le document</Button><Button variant="outline" disabled={exportingPdf} onClick={async () => { setExportingPdf(true); try { await downloadCommercialPdf("invoice", selected.id); toast.success("PDF du projet de facture téléchargé."); } catch (error) { toast.error(error instanceof Error ? error.message : "Export PDF impossible."); } finally { setExportingPdf(false); } }}><Printer className="mr-2 h-4 w-4"/>{exportingPdf ? "Génération du PDF…" : "Télécharger le PDF"}</Button><Button variant="ghost" onClick={() => window.print()}>Aperçu / imprimer</Button></div>
       <div className="hidden print:block"><CompanyHeader docTitle="Projet de facture" number={selected.internal_reference} lines={[["Date du projet",dateLabel(selected.issue_date)],["Échéance",selected.due_date?dateLabel(selected.due_date):"Non définie"],["Statut","Brouillon interne"]]}/></div>
       <div className="border-2 border-amber-500 p-3 text-center text-sm font-bold uppercase tracking-wide text-amber-800">Projet de facture — brouillon non fiscal</div>
