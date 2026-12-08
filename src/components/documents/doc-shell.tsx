@@ -61,7 +61,8 @@ export function CompanyHeader({ docTitle, number, lines }: { docTitle: string; n
   return (
     <header className="flex items-start justify-between gap-6 border-b-2 border-navy pb-3">
       <div>
-        <img src="/logo-wanda-froid.svg" alt="Wanda Froid — L'excellence au service de vos équipements" className="mb-2 h-auto w-36 object-contain" />
+        <img src="/logo-wanda-froid.svg" alt={`${name} — L'excellence au service de vos équipements`} className="mb-2 h-auto w-36 object-contain" />
+        <p className="font-semibold">{name}</p>
         {address && <p className="mt-1">{address}</p>}
         <p>SIREN : {siren} · SIRET : {siret}</p>
         {vat && <p>TVA intracommunautaire : {vat}</p>}
