@@ -38,13 +38,13 @@ alter table public.supplier_invoice_items enable row level security;
 
 create policy supplier_invoices_manager_read on public.supplier_invoices
 for select to authenticated
-using (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.is_active = true)
+using (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.actif = true)
   and (public.has_role((select auth.uid()), 'admin'::public.app_role) or public.has_role((select auth.uid()), 'secretaire'::public.app_role)));
 
 create policy supplier_invoice_items_manager_read on public.supplier_invoice_items
 for select to authenticated
 using (exists (select 1 from public.supplier_invoices i join public.profiles p on p.id = (select auth.uid())
-  where i.id = supplier_invoice_id and p.is_active = true
+  where i.id = supplier_invoice_id and p.actif = true
   and (public.has_role((select auth.uid()), 'admin'::public.app_role) or public.has_role((select auth.uid()), 'secretaire'::public.app_role))));
 
 revoke all on public.supplier_invoices, public.supplier_invoice_items from anon, authenticated;
@@ -83,7 +83,7 @@ declare
   v_seen uuid[] := array[]::uuid[];
 begin
   if auth.uid() is null or not exists (
-    select 1 from public.profiles p where p.id = auth.uid() and p.is_active = true
+    select 1 from public.profiles p where p.id = auth.uid() and p.actif = true
   ) or not (
     public.has_role(auth.uid(), 'admin'::public.app_role)
     or public.has_role(auth.uid(), 'secretaire'::public.app_role)
@@ -95,7 +95,7 @@ begin
      or length(btrim(coalesce(p_invoice_number, ''))) = 0
      or p_invoice_date is null
      or (p_due_date is not null and p_due_date < p_invoice_date)
-     or jsonb_typeof(p_lines) <> 'array' or jsonb_array_length(p_lines) = 0 then
+     or coalesce(jsonb_typeof(p_lines), '') <> 'array' or jsonb_array_length(coalesce(p_lines, '[]'::jsonb)) = 0 then
     raise exception 'Informations de facture incomplètes.';
   end if;
 
@@ -111,6 +111,7 @@ begin
   loop
     v_order_item_id := nullif(v_line->>'order_item_id', '')::uuid;
     v_description := btrim(coalesce(v_line->>'description', ''));
+    if coalesce(v_line->>'quantity', '') = '' or coalesce(v_line->>'unit_price_ht', '') = '' or coalesce(v_line->>'vat_rate', '') = '' then raise exception 'Quantité, prix HT et taux de TVA obligatoires.'; end if;
     v_quantity := (v_line->>'quantity')::numeric;
     v_unit_price := (v_line->>'unit_price_ht')::numeric;
     v_vat_rate := (v_line->>'vat_rate')::numeric;
