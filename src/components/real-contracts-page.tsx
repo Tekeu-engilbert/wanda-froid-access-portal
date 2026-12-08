@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import { businessDateTimeToUtc } from "@/lib/business-time";
 
 const db = supabase as any;
 const contractsKey = ["business", "contracts"] as const;
@@ -204,12 +205,14 @@ export function RealContractDetail({ contractId }: { contractId: string }) {
   const query = useQuery({
     queryKey: [...contractsKey, contractId],
     queryFn: async () => {
-      const { data, error } = await db.from("contracts").select("*,clients(display_name,phone,email,billing_address,billing_city),contract_equipment(equipment_id,equipments(asset_code,designation,brand,model)),contract_visits(id,scheduled_date,status,completed_at,report,intervention_id)").eq("id", contractId).single();
+      const { data, error } = await db.from("contracts").select("*,clients(display_name,phone,email,billing_address,billing_city),contract_equipment(equipment_id,equipments(asset_code,designation,brand,model)),contract_visits(id,scheduled_date,status,completed_at,report,intervention_id,interventions(id,reference,status))").eq("id", contractId).single();
       if (error) throw error;
       return data;
     },
   });
   const [report, setReport] = useState("");
+  const [creatingForVisit, setCreatingForVisit] = useState<string | null>(null);
+  const [visitForm, setVisitForm] = useState({ siteId: "", equipmentId: "", technicianId: "", date: "", start: "08:00", end: "09:00" });
   const generateVisits = useMutation({
     mutationFn: async () => {
       const contract = query.data;
@@ -247,6 +250,59 @@ export function RealContractDetail({ contractId }: { contractId: string }) {
     },
     onError: error => toast.error(error instanceof Error ? error.message : "Mise à jour impossible."),
   });
+  const visitSitesQuery = useQuery({
+    queryKey: ["business", "contract-visit-sites", query.data?.client_id],
+    enabled: Boolean(creatingForVisit && query.data?.client_id),
+    queryFn: async () => {
+      const { data, error } = await db.from("client_sites").select("id,name,city")
+        .eq("client_id", query.data!.client_id).eq("status", "actif").order("name");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const visitTechniciansQuery = useQuery({
+    queryKey: ["business", "contract-visit-technicians"],
+    enabled: Boolean(creatingForVisit),
+    queryFn: async () => {
+      const { data, error } = await db.rpc("list_active_technicians");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const createInterventionFromVisit = useMutation({
+    mutationFn: async (visitId: string) => {
+      if (!visitForm.siteId || !visitForm.technicianId || !visitForm.date || !visitForm.start || !visitForm.end) {
+        throw new Error("Sélectionnez le site, le technicien, la date et les horaires.");
+      }
+      const start = businessDateTimeToUtc(visitForm.date, visitForm.start).toISOString();
+      const end = businessDateTimeToUtc(visitForm.date, visitForm.end).toISOString();
+      if (new Date(end) <= new Date(start)) throw new Error("L'heure de fin doit être postérieure à l'heure de début.");
+      const { data, error } = await db.rpc("create_intervention_from_contract_visit", {
+        p_visit_id: visitId,
+        p_site_id: visitForm.siteId,
+        p_equipment_id: visitForm.equipmentId || null,
+        p_technician_id: visitForm.technicianId,
+        p_planned_start: start,
+        p_planned_end: end,
+      });
+      if (error) throw error;
+      return data as string;
+    },
+    onSuccess: async (interventionId: string) => {
+      setCreatingForVisit(null);
+      setVisitForm({ siteId: "", equipmentId: "", technicianId: "", date: "", start: "08:00", end: "09:00" });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: [...contractsKey, contractId] }),
+        queryClient.invalidateQueries({ queryKey: ["business", "interventions"] }),
+        queryClient.invalidateQueries({ queryKey: ["business", "planning"] }),
+      ]);
+      toast.success("Intervention créée et ajoutée au planning du technicien.");
+    },
+    onError: (error) => {
+      const e = error as { code?: string; message?: string };
+      toast.error(e.code === "23P01" ? "Conflit de planning : le technicien ou l’équipement est déjà réservé sur ce créneau." : e.message || "Impossible de créer l’intervention.");
+    },
+  });
   const completeVisit = useMutation({
     mutationFn: async (visitId: string) => {
       const { error } = await db.from("contract_visits").update({ status: "realisee", completed_at: new Date().toISOString(), report: report.trim() || null }).eq("id", visitId);
@@ -277,7 +333,15 @@ export function RealContractDetail({ contractId }: { contractId: string }) {
       </CardContent></Card>
     </div>
     <Card><CardHeader><div className="flex flex-wrap items-center justify-between gap-3"><CardTitle>Calendrier des visites</CardTitle>{canManage && <Button onClick={() => generateVisits.mutate()} disabled={generateVisits.isPending}><CalendarDays className="h-4 w-4" />{generateVisits.isPending ? "Génération…" : "Générer les visites prévues"}</Button>}</div></CardHeader><CardContent>
-      {visits.length === 0 ? <p className="py-5 text-center text-sm text-muted-foreground">Aucune visite enregistrée. Générez le calendrier selon la fréquence du contrat.</p> : <div className="divide-y">{visits.map((visit: any,index: number) => <div key={visit.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="text-xs text-muted-foreground">Visite {index+1}</p><p className="font-medium">{dateLabel(visit.scheduled_date)}</p>{visit.report && <p className="mt-1 max-w-xl text-sm text-muted-foreground">{visit.report}</p>}</div><div className="flex flex-wrap items-center gap-2"><StatusBadge status={visit.status} />{visit.status === "planifiee" && <>{roles.includes("technicien") || canManage ? <><Input aria-label="Compte rendu de visite" className="w-48" placeholder="Compte rendu (facultatif)" value={report} onChange={event => setReport(event.target.value)} /><Button size="sm" onClick={() => completeVisit.mutate(visit.id)} disabled={completeVisit.isPending}>Marquer réalisée</Button></> : null}{canManage && <Button size="sm" variant="outline" onClick={() => changeVisitStatus.mutate({ visitId: visit.id, status: "annulee" })} disabled={changeVisitStatus.isPending}>Annuler la visite</Button>}</>}{visit.status === "annulee" && canManage && <Button size="sm" variant="outline" onClick={() => changeVisitStatus.mutate({ visitId: visit.id, status: "planifiee" })} disabled={changeVisitStatus.isPending}>Réactiver</Button>}</div></div>)}</div>}
+      {visits.length === 0 ? <p className="py-5 text-center text-sm text-muted-foreground">Aucune visite enregistrée. Générez le calendrier selon la fréquence du contrat.</p> : <div className="divide-y">{visits.map((visit: any,index: number) => <div key={visit.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="text-xs text-muted-foreground">Visite {index+1}</p><p className="font-medium">{dateLabel(visit.scheduled_date)}</p>{visit.report && <p className="mt-1 max-w-xl text-sm text-muted-foreground">{visit.report}</p>}</div><div className="flex flex-wrap items-center gap-2"><StatusBadge status={visit.status} />{visit.status === "planifiee" && <>{visit.interventions?.status && visit.interventions.status !== "annulee" ? <span className="text-xs text-muted-foreground">Intervention liée : {visit.interventions.reference}</span> : canManage ? <Button size="sm" onClick={() => { setCreatingForVisit(visit.id); setVisitForm({ siteId: "", equipmentId: "", technicianId: "", date: visit.scheduled_date, start: "08:00", end: "09:00" }); }}>Créer intervention</Button> : null}{!visit.intervention_id && (roles.includes("technicien") || canManage) ? <><Input aria-label="Compte rendu de visite" className="w-48" placeholder="Compte rendu (facultatif)" value={report} onChange={event => setReport(event.target.value)} /><Button size="sm" onClick={() => completeVisit.mutate(visit.id)} disabled={completeVisit.isPending}>Marquer réalisée</Button></> : null}{canManage && <Button size="sm" variant="outline" onClick={() => changeVisitStatus.mutate({ visitId: visit.id, status: "annulee" })} disabled={changeVisitStatus.isPending}>Annuler la visite</Button>}</>}{visit.status === "annulee" && canManage && <Button size="sm" variant="outline" onClick={() => changeVisitStatus.mutate({ visitId: visit.id, status: "planifiee" })} disabled={changeVisitStatus.isPending}>Réactiver</Button>}</div></div>{creatingForVisit === visit.id && canManage && <div className="mt-3 grid w-full gap-3 rounded-lg border bg-muted/20 p-3 sm:grid-cols-2">
+        <div className="space-y-1"><Label>Site d’intervention *</Label><Select value={visitForm.siteId} onValueChange={value => setVisitForm(current => ({ ...current, siteId: value, equipmentId: "" }))}><SelectTrigger><SelectValue placeholder="Choisir le site" /></SelectTrigger><SelectContent>{(visitSitesQuery.data ?? []).map((site: any) => <SelectItem key={site.id} value={site.id}>{site.name} · {site.city}</SelectItem>)}</SelectContent></Select>{visitSitesQuery.isError && <p className="text-xs text-destructive">Impossible de charger les sites.</p>}</div>
+        <div className="space-y-1"><Label>Équipement couvert</Label><Select value={visitForm.equipmentId || "aucun"} onValueChange={value => setVisitForm(current => ({ ...current, equipmentId: value === "aucun" ? "" : value }))}><SelectTrigger><SelectValue placeholder="Aucun équipement précis" /></SelectTrigger><SelectContent><SelectItem value="aucun">Aucun équipement précis</SelectItem>{(contract.contract_equipment ?? []).map((item: any) => <SelectItem key={item.equipment_id} value={item.equipment_id}>{item.equipments?.asset_code} · {item.equipments?.designation}</SelectItem>)}</SelectContent></Select></div>
+        <div className="space-y-1"><Label>Technicien *</Label><Select value={visitForm.technicianId} onValueChange={value => setVisitForm(current => ({ ...current, technicianId: value }))}><SelectTrigger><SelectValue placeholder="Affecter un technicien" /></SelectTrigger><SelectContent>{(visitTechniciansQuery.data ?? []).map((tech: any) => <SelectItem key={tech.id} value={tech.id}>{[tech.prenom, tech.nom].filter(Boolean).join(" ") || "Technicien"}</SelectItem>)}</SelectContent></Select>{visitTechniciansQuery.isError && <p className="text-xs text-destructive">Impossible de charger les techniciens.</p>}</div>
+        <div className="space-y-1"><Label>Date *</Label><Input type="date" value={visitForm.date} onChange={event => setVisitForm(current => ({ ...current, date: event.target.value }))} /></div>
+        <div className="space-y-1"><Label>Début *</Label><Input type="time" value={visitForm.start} onChange={event => setVisitForm(current => ({ ...current, start: event.target.value }))} /></div>
+        <div className="space-y-1"><Label>Fin *</Label><Input type="time" value={visitForm.end} onChange={event => setVisitForm(current => ({ ...current, end: event.target.value }))} /></div>
+        <div className="flex flex-wrap items-center gap-2 sm:col-span-2"><Button size="sm" onClick={() => createInterventionFromVisit.mutate(visit.id)} disabled={createInterventionFromVisit.isPending || visitSitesQuery.isPending || visitTechniciansQuery.isPending}>{createInterventionFromVisit.isPending ? "Création…" : "Confirmer la création"}</Button><Button size="sm" variant="outline" onClick={() => setCreatingForVisit(null)}>Fermer</Button><p className="text-xs text-muted-foreground">Les horaires sont interprétés en heure de Paris. Les conflits de disponibilité seront contrôlés à l’enregistrement.</p></div>
+      </div>}
     </CardContent></Card>
   </div>;
 }
