@@ -172,10 +172,15 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
         const { error } = await supabase.from("intervention_reports").update({ ...payload, status: submit ? "soumis" : report.status === "a_corriger" ? "a_corriger" : "brouillon" }).eq("id", report.id);
         if (error) throw error;
       } else {
-        const { error } = await supabase.from("intervention_reports").insert({
-          ...payload, intervention_id: intervention.id, status: submit ? "soumis" : "brouillon",
-        });
-        if (error) throw error;
+        const { data: created, error: insertError } = await supabase.from("intervention_reports").insert({
+          ...payload, intervention_id: intervention.id, status: "brouillon",
+        }).select("id").single();
+        if (insertError) throw insertError;
+        if (submit) {
+          const { error: submitError } = await supabase.from("intervention_reports")
+            .update({ status: "soumis" }).eq("id", created.id);
+          if (submitError) throw submitError;
+        }
       }
     },
     onSuccess: async (_, submitted) => {
