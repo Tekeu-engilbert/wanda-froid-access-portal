@@ -803,6 +803,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_client_intervention_tracking: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       consume_public_intake_rate_limit: {
         Args: { _ip_hash: string }
         Returns: boolean
