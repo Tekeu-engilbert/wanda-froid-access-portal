@@ -280,13 +280,15 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
           {attachmentsQuery.data?.map((file) => (
             <div key={file.id ?? file.name} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/40 px-3 py-2">
               <div className="flex min-w-0 items-center gap-3">{file.metadata?.mimetype?.startsWith("image/") && file.signedUrl && <img src={file.signedUrl} alt="Aperçu de la pièce jointe" loading="lazy" className="h-14 w-14 rounded-md border object-cover" />}<div className="min-w-0"><p className="truncate text-sm font-medium">{attachmentCategoryLabels[file.name.split("__")[0]] ?? "Fichier joint"} · {file.name.includes("__") ? file.name.split("__").slice(1).join("__") : file.name}</p><p className="text-xs text-muted-foreground">{typeof file.metadata?.size === "number" ? `${(file.metadata.size / 1024 / 1024).toFixed(2)} Mo` : "Fichier privé"}{file.metadata?.mimetype === "application/pdf" ? " · PDF" : ""}</p></div></div>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1 print:hidden">
                 <Button type="button" size="sm" variant="outline" onClick={() => void openAttachment(file.name)}><Download className="mr-1 h-3.5 w-3.5" />Ouvrir</Button>
                 {canEditDraft && <Button type="button" size="icon" variant="ghost" aria-label={`Supprimer ${file.name}`} disabled={deleteAttachment.isPending} onClick={() => deleteAttachment.mutate(file.name)}><Trash2 className="h-4 w-4" /></Button>}
               </div>
             </div>
           ))}
-          <p className="text-xs text-muted-foreground">Formats acceptés : JPG, PNG, WebP et PDF · 8 Mo maximum par fichier. Stockage privé ; accès réservé aux profils autorisés. Les fichiers ne sont plus modifiables après soumission.</p>
+          <p className="text-xs text-muted-foreground print:hidden">Formats acceptés : JPG, PNG, WebP et PDF · 8 Mo maximum par fichier. Stockage privé ; accès réservé aux profils autorisés. Les fichiers ne sont plus modifiables après soumission.</p>
+          {attachmentsQuery.data && attachmentsQuery.data.some((file) => file.metadata?.mimetype?.startsWith("image/") && file.signedUrl) && <div className="hidden print:block print:break-inside-avoid"><h3 className="mb-2 text-sm font-semibold">Photographies de l’intervention</h3><div className="grid grid-cols-2 gap-3">{attachmentsQuery.data.filter((file) => file.metadata?.mimetype?.startsWith("image/") && file.signedUrl).map((file) => <figure key={file.name} className="break-inside-avoid"><img src={file.signedUrl!} alt={attachmentCategoryLabels[file.name.split("__")[0]] ?? "Photo de l’intervention"} className="max-h-64 w-full rounded border object-contain" /><figcaption className="mt-1 text-xs">{attachmentCategoryLabels[file.name.split("__")[0]] ?? "Photo"}</figcaption></figure>)}</div></div>}
+          {attachmentsQuery.data && attachmentsQuery.data.some((file) => file.metadata?.mimetype === "application/pdf") && <div className="hidden print:block"><h3 className="mb-1 text-sm font-semibold">Documents annexés</h3><ul className="list-disc pl-5 text-xs">{attachmentsQuery.data.filter((file) => file.metadata?.mimetype === "application/pdf").map((file) => <li key={file.name}>{attachmentCategoryLabels[file.name.split("__")[0]] ?? "Document"} · {file.name.split("__").slice(1).join("__") || "Document PDF"} (PDF joint séparément)</li>)}</ul></div>}
         </section>
         <div className="flex flex-wrap gap-2 print:hidden">
           {canEditDraft && <><Button type="button" variant="outline" disabled={save.isPending} onClick={() => save.mutate(false)}><Save className="mr-2 h-4 w-4" />Enregistrer brouillon</Button><Button type="button" disabled={save.isPending || !canSubmit} onClick={() => save.mutate(true)}><CheckCircle2 className="mr-2 h-4 w-4" />Soumettre le rapport</Button></>}
@@ -304,7 +306,11 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
       {report && report.status === "soumis" && <p className="text-xs text-muted-foreground">Rapport en attente de traitement. Seuls l’administrateur ou le secrétariat peuvent le valider ou demander une correction.</p>}
       {report && report.status === "valide" && <p className="text-xs text-muted-foreground">Rapport validé et verrouillé définitivement.</p>}
       <p className="text-xs text-muted-foreground print:hidden">Les pièces jointes sont conservées dans un espace privé et verrouillées après soumission. Le nom du représentant client et ses observations restent des champs textuels, sans valeur de signature électronique.</p>
-      <p className="hidden border-t pt-3 text-[10px] text-muted-foreground print:block">Compte rendu technique interne. Les noms saisis ne constituent pas une signature électronique. Les pièces jointes restent consultables dans l’espace privé et ne sont pas intégrées automatiquement à cette impression.</p>
+      <div className="hidden print:grid print:grid-cols-2 print:gap-8 print:border-t print:pt-5">
+        <div><p className="text-xs font-semibold">Technicien intervenant</p><p className="mt-10 border-t pt-1 text-xs">{form.technician_name || technicianName || "Nom et signature"}</p></div>
+        <div><p className="text-xs font-semibold">Représentant du client</p><p className="mt-10 border-t pt-1 text-xs">{form.client_contact_name || "Nom et signature"}</p></div>
+      </div>
+      <p className="hidden border-t pt-3 text-[10px] text-muted-foreground print:block">Document généré depuis l’espace WANDA FROID. Les noms saisis ne constituent pas une signature électronique. Les PDF annexes sont référencés ci-dessus et doivent être joints séparément à l’envoi.</p>
     </CardContent>
   </Card>;
 }
