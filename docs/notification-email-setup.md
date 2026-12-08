@@ -9,6 +9,8 @@
 - La fonction `send-notification-emails` vérifie le JWT et le rôle avant de réserver les messages.
 - Les adresses sont lues depuis les comptes Auth ; elles ne sont pas copiées dans la file.
 - Les tentatives sont limitées à trois. Les erreurs sont consignées sans exposer de clé API.
+- L'administration et le secrétariat disposent d'un résumé agrégé de la file (attente, traitement, échecs, acceptations fournisseur et traitements bloqués), sans accès aux adresses des destinataires.
+- Le statut « accepté par le fournisseur » signifie que Resend a accepté la demande ; il ne prouve pas que le message a été livré ou ouvert.
 
 ## Configuration fournisseur requise
 
