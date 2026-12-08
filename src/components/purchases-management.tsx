@@ -58,7 +58,11 @@ export function PurchasesManagementPage() {
     const { data, error } = await db.from("purchase_orders").select("id,reference,status,order_date,expected_date,created_at,supplier_id,suppliers(name)").order("created_at", { ascending: false }).limit(100);
     if (error) throw error; return data ?? [];
   }});
-  const financeInvoicesQuery = useQuery({ queryKey: ["business", "supplier-invoice-finance"], enabled: canManage, queryFn: async () => {\n    const { data, error } = await db.from("supplier_invoices").select("id,supplier_id,invoice_number,invoice_date,due_date,total_ttc,suppliers(name),supplier_invoice_payments(id,amount,payment_date)").order("invoice_date", { ascending: false }).limit(1000);\n    if (error) throw error; return data ?? [];\n  }});\n  const itemsQuery = useQuery({ queryKey: ["business", "purchase-orders", selectedOrderId, "items"], enabled: canManage && !!selectedOrderId, queryFn: async () => {
+  const financeInvoicesQuery = useQuery({ queryKey: ["business", "supplier-invoice-finance"], enabled: canManage, queryFn: async () => {
+    const { data, error } = await db.from("supplier_invoices").select("id,supplier_id,invoice_number,invoice_date,due_date,total_ttc,suppliers(name),supplier_invoice_payments(id,amount,payment_date)").order("invoice_date", { ascending: false }).limit(1000);
+    if (error) throw error; return data ?? [];
+  }});
+  const itemsQuery = useQuery({ queryKey: ["business", "purchase-orders", selectedOrderId, "items"], enabled: canManage && !!selectedOrderId, queryFn: async () => {
     const { data, error } = await db.from("purchase_order_items").select("id,description,ordered_quantity,received_quantity,unit_cost_ht_snapshot,spare_parts(reference,designation,unit)").eq("purchase_order_id", selectedOrderId).order("created_at");
     if (error) throw error; return data ?? [];
   }});
@@ -87,7 +91,24 @@ export function PurchasesManagementPage() {
       .eq("purchase_order_id", selectedOrderId).order("returned_at", { ascending: false });
     if (error) throw error; return data ?? [];
   }});
-  const selectedOrder = useMemo(() => (ordersQuery.data ?? []).find((order: any) => order.id === selectedOrderId), [ordersQuery.data, selectedOrderId]);\n  const financeSummary = useMemo(() => {\n    const rows = (financeInvoicesQuery.data ?? []).filter((invoice: any) =>\n      (!financeFrom || invoice.invoice_date >= financeFrom) &&\n      (!financeTo || invoice.invoice_date <= financeTo) &&\n      (financeSupplierId === "all" || invoice.supplier_id === financeSupplierId)\n    );\n    const currentDate = today();\n    return rows.reduce((summary: any, invoice: any) => {\n      const paid = (invoice.supplier_invoice_payments ?? []).reduce((sum: number, payment: any) => sum + Number(payment.amount), 0);\n      const total = Number(invoice.total_ttc);\n      const balance = Math.max(0, total - paid);\n      summary.invoiceCount += 1; summary.total += total; summary.paid += paid; summary.balance += balance;\n      if (balance > 0 && invoice.due_date && invoice.due_date < currentDate) summary.overdue += balance;\n      if (balance > 0 && invoice.due_date && invoice.due_date >= currentDate && invoice.due_date <= new Date(Date.now() + 7 * 86400000).toLocaleDateString("fr-CA", { timeZone: "Europe/Paris" })) summary.dueSoon += balance;\n      return summary;\n    }, { invoiceCount: 0, total: 0, paid: 0, balance: 0, overdue: 0, dueSoon: 0 });\n  }, [financeInvoicesQuery.data, financeFrom, financeTo, financeSupplierId]);
+  const selectedOrder = useMemo(() => (ordersQuery.data ?? []).find((order: any) => order.id === selectedOrderId), [ordersQuery.data, selectedOrderId]);
+  const financeSummary = useMemo(() => {
+    const rows = (financeInvoicesQuery.data ?? []).filter((invoice: any) =>
+      (!financeFrom || invoice.invoice_date >= financeFrom) &&
+      (!financeTo || invoice.invoice_date <= financeTo) &&
+      (financeSupplierId === "all" || invoice.supplier_id === financeSupplierId)
+    );
+    const currentDate = today();
+    return rows.reduce((summary: any, invoice: any) => {
+      const paid = (invoice.supplier_invoice_payments ?? []).reduce((sum: number, payment: any) => sum + Number(payment.amount), 0);
+      const total = Number(invoice.total_ttc);
+      const balance = Math.max(0, total - paid);
+      summary.invoiceCount += 1; summary.total += total; summary.paid += paid; summary.balance += balance;
+      if (balance > 0 && invoice.due_date && invoice.due_date < currentDate) summary.overdue += balance;
+      if (balance > 0 && invoice.due_date && invoice.due_date >= currentDate && invoice.due_date <= new Date(Date.now() + 7 * 86400000).toLocaleDateString("fr-CA", { timeZone: "Europe/Paris" })) summary.dueSoon += balance;
+      return summary;
+    }, { invoiceCount: 0, total: 0, paid: 0, balance: 0, overdue: 0, dueSoon: 0 });
+  }, [financeInvoicesQuery.data, financeFrom, financeTo, financeSupplierId]);
 
 
   const createSupplier = useMutation({ mutationFn: async () => {
@@ -216,7 +237,24 @@ export function PurchasesManagementPage() {
       <Button variant="outline" onClick={() => { void suppliersQuery.refetch(); void partsQuery.refetch(); void ordersQuery.refetch(); }}><RefreshCw className="mr-2 h-4 w-4"/>Actualiser</Button>
     </div>
 
-    <Card><CardHeader><CardTitle className="flex items-center gap-2"><Wallet className="h-5 w-5"/>Situation financière fournisseurs</CardTitle><p className="text-sm text-muted-foreground">Suivi des factures enregistrées, des règlements et des échéances. Les montants sont calculés à partir des factures et règlements saisis.</p></CardHeader><CardContent className="space-y-4">\n      <div className="grid gap-3 sm:grid-cols-3">\n        <div className="space-y-1"><Label>Du (date de facture)</Label><Input type="date" value={financeFrom} max={financeTo || undefined} onChange={e => setFinanceFrom(e.target.value)}/></div>\n        <div className="space-y-1"><Label>Au (date de facture)</Label><Input type="date" value={financeTo} min={financeFrom || undefined} onChange={e => setFinanceTo(e.target.value)}/></div>\n        <div className="space-y-1"><Label>Fournisseur</Label><Select value={financeSupplierId} onValueChange={setFinanceSupplierId}><SelectTrigger><SelectValue placeholder="Tous les fournisseurs"/></SelectTrigger><SelectContent><SelectItem value="all">Tous les fournisseurs</SelectItem>{(suppliersQuery.data ?? []).map((supplier: any) => <SelectItem key={supplier.id} value={supplier.id}>{supplier.name}</SelectItem>)}</SelectContent></Select></div>\n      </div>\n      {financeInvoicesQuery.isPending ? <p className="text-sm text-muted-foreground">Calcul de la situation financière…</p> : financeInvoicesQuery.isError ? <p className="text-sm text-destructive">Impossible de charger les factures fournisseurs pour le tableau financier.</p> : <>\n        <p className="text-xs text-muted-foreground">{financeSummary.invoiceCount} facture(s) dans le périmètre sélectionné. Les retards et échéances sont évalués à la date du jour, sur ces factures.</p>\n        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">\n          <div className="rounded-lg border p-3"><div className="flex items-center gap-2 text-sm text-muted-foreground"><BadgeEuro className="h-4 w-4"/>Total facturé TTC</div><p className="mt-2 text-xl font-semibold">{money(financeSummary.total)}</p></div>\n          <div className="rounded-lg border p-3"><div className="flex items-center gap-2 text-sm text-muted-foreground"><Wallet className="h-4 w-4"/>Total réglé</div><p className="mt-2 text-xl font-semibold">{money(financeSummary.paid)}</p></div>\n          <div className="rounded-lg border p-3"><div className="flex items-center gap-2 text-sm text-muted-foreground"><AlertTriangle className="h-4 w-4"/>Dette restante</div><p className="mt-2 text-xl font-semibold">{money(financeSummary.balance)}</p></div>\n          <div className="rounded-lg border p-3"><div className="flex items-center gap-2 text-sm text-muted-foreground"><CalendarClock className="h-4 w-4"/>En retard / à échéance sous 7 j</div><p className="mt-2 text-xl font-semibold">{money(financeSummary.overdue + financeSummary.dueSoon)}</p><p className="text-xs text-muted-foreground">{money(financeSummary.overdue)} en retard · {money(financeSummary.dueSoon)} à échéance sous 7 jours</p></div>\n        </div>\n      </>}\n    </CardContent></Card>\n\n    <Card><CardHeader><CardTitle className="flex items-center gap-2"><Truck className="h-5 w-5"/>Fournisseurs</CardTitle></CardHeader><CardContent className="space-y-3">
+    <Card><CardHeader><CardTitle className="flex items-center gap-2"><Wallet className="h-5 w-5"/>Situation financière fournisseurs</CardTitle><p className="text-sm text-muted-foreground">Suivi des factures enregistrées, des règlements et des échéances. Les montants sont calculés à partir des factures et règlements saisis.</p></CardHeader><CardContent className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="space-y-1"><Label>Du (date de facture)</Label><Input type="date" value={financeFrom} max={financeTo || undefined} onChange={e => setFinanceFrom(e.target.value)}/></div>
+        <div className="space-y-1"><Label>Au (date de facture)</Label><Input type="date" value={financeTo} min={financeFrom || undefined} onChange={e => setFinanceTo(e.target.value)}/></div>
+        <div className="space-y-1"><Label>Fournisseur</Label><Select value={financeSupplierId} onValueChange={setFinanceSupplierId}><SelectTrigger><SelectValue placeholder="Tous les fournisseurs"/></SelectTrigger><SelectContent><SelectItem value="all">Tous les fournisseurs</SelectItem>{(suppliersQuery.data ?? []).map((supplier: any) => <SelectItem key={supplier.id} value={supplier.id}>{supplier.name}</SelectItem>)}</SelectContent></Select></div>
+      </div>
+      {financeInvoicesQuery.isPending ? <p className="text-sm text-muted-foreground">Calcul de la situation financière…</p> : financeInvoicesQuery.isError ? <p className="text-sm text-destructive">Impossible de charger les factures fournisseurs pour le tableau financier.</p> : <>
+        <p className="text-xs text-muted-foreground">{financeSummary.invoiceCount} facture(s) dans le périmètre sélectionné. Les retards et échéances sont évalués à la date du jour, sur ces factures.</p>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="rounded-lg border p-3"><div className="flex items-center gap-2 text-sm text-muted-foreground"><BadgeEuro className="h-4 w-4"/>Total facturé TTC</div><p className="mt-2 text-xl font-semibold">{money(financeSummary.total)}</p></div>
+          <div className="rounded-lg border p-3"><div className="flex items-center gap-2 text-sm text-muted-foreground"><Wallet className="h-4 w-4"/>Total réglé</div><p className="mt-2 text-xl font-semibold">{money(financeSummary.paid)}</p></div>
+          <div className="rounded-lg border p-3"><div className="flex items-center gap-2 text-sm text-muted-foreground"><AlertTriangle className="h-4 w-4"/>Dette restante</div><p className="mt-2 text-xl font-semibold">{money(financeSummary.balance)}</p></div>
+          <div className="rounded-lg border p-3"><div className="flex items-center gap-2 text-sm text-muted-foreground"><CalendarClock className="h-4 w-4"/>En retard / à échéance sous 7 j</div><p className="mt-2 text-xl font-semibold">{money(financeSummary.overdue + financeSummary.dueSoon)}</p><p className="text-xs text-muted-foreground">{money(financeSummary.overdue)} en retard · {money(financeSummary.dueSoon)} à échéance sous 7 jours</p></div>
+        </div>
+      </>}
+    </CardContent></Card>
+
+    <Card><CardHeader><CardTitle className="flex items-center gap-2"><Truck className="h-5 w-5"/>Fournisseurs</CardTitle></CardHeader><CardContent className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-muted-foreground">{suppliersQuery.data?.length ?? 0} fournisseur(s) actif(s)</p><Button size="sm" variant="outline" onClick={() => setShowSupplierForm(v => !v)}><Plus className="mr-1 h-4 w-4"/>Nouveau fournisseur</Button></div>
       {showSupplierForm && <form className="grid gap-3 rounded-lg border p-3 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); createSupplier.mutate(); }}>
         <div className="space-y-1"><Label>Raison sociale / nom *</Label><Input required minLength={2} maxLength={180} value={supplierForm.name} onChange={e => setSupplierForm({...supplierForm,name:e.target.value})}/></div>
