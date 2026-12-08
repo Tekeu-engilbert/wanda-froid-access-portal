@@ -32,8 +32,7 @@ function TextField({ label, value, onChange, placeholder = "", rows = 3 }: { lab
 
 function InterventionPage() {
   const { id } = Route.useLoaderData();
-  const { isDemo } = useRole();
-  return isDemo ? <DemoInterventionPage id={id} /> : <RealInterventionDetail id={id} />;
+  return <RealInterventionDetail id={id} />;
 }
 
 function DemoInterventionPage({ id }: { id: string }) {
