@@ -65,6 +65,14 @@ export function RealInvoicesPage() {
   const selectedClient = selected ? clientMap.get(selected.client_id) as any : null;
   const total = (items.data ?? []).reduce((sum: number, item: any) => sum + Number(item.line_total_ht ?? 0), 0);
   const partsMargin = (items.data ?? []).reduce((sum: number, item: any) => item.unit_cost_ht_snapshot == null ? sum : sum + (Number(item.unit_price)-Number(item.unit_cost_ht_snapshot))*Number(item.quantity)*(1-Number(item.discount_percent)/100), 0);
+  const parisToday = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const horizon = new Date(parisToday + "T12:00:00");
+  horizon.setDate(horizon.getDate() + 7);
+  const horizonDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(horizon);
+  const activeDrafts = (invoices.data ?? []).filter((invoice: any) => !invoice.archived_at && invoice.status === "brouillon");
+  const draftDueOverdue = activeDrafts.filter((invoice: any) => !!invoice.due_date && invoice.due_date < parisToday);
+  const draftDueSoon = activeDrafts.filter((invoice: any) => !!invoice.due_date && invoice.due_date >= parisToday && invoice.due_date <= horizonDate);
+  const draftNoDueDate = activeDrafts.filter((invoice: any) => !invoice.due_date);
 
   return <div className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -74,6 +82,12 @@ export function RealInvoicesPage() {
     <div role="alert" className="rounded-lg border border-amber-400 bg-amber-50 p-3 text-sm text-amber-950">
       <strong>Important :</strong> ces documents sont des projets internes, pas des factures fiscales. Le numéro affiché est une référence interne. Aucune TVA, pénalité, transmission ou déclaration de paiement n’est présumée.
     </div>
+    {allowed && !showArchived && <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Suivi des projets de factures">
+      <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">Projets brouillons actifs</p><p className="mt-1 text-2xl font-bold">{invoices.isPending ? "…" : activeDrafts.length}</p><p className="text-xs text-muted-foreground">Documents internes non émis</p></CardContent></Card>
+      <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">Échéance indicative dépassée</p><p className="mt-1 text-2xl font-bold">{invoices.isPending ? "…" : draftDueOverdue.length}</p><p className="text-xs text-muted-foreground">Projets à revoir, pas des impayés</p></CardContent></Card>
+      <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">Échéance dans les 7 jours</p><p className="mt-1 text-2xl font-bold">{invoices.isPending ? "…" : draftDueSoon.length}</p><p className="text-xs text-muted-foreground">Date prévue au niveau du projet</p></CardContent></Card>
+      <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">Sans échéance renseignée</p><p className="mt-1 text-2xl font-bold">{invoices.isPending ? "…" : draftNoDueDate.length}</p><p className="text-xs text-muted-foreground">À compléter si nécessaire</p></CardContent></Card>
+    </section>}
     {allowed && <Card><CardContent className="space-y-3 p-5">
       <div><h2 className="font-semibold">Créer un projet depuis un devis accepté</h2><p className="text-sm text-muted-foreground">Les lignes, quantités, prix, remises et devise sont copiés en une seule opération.</p></div>
       <div className="max-w-xs space-y-1"><label className="text-sm font-medium" htmlFor="invoice-due-date">Échéance souhaitée (facultatif)</label><Input id="invoice-due-date" type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} /></div>
@@ -95,7 +109,7 @@ export function RealInvoicesPage() {
         <div className="divide-y">{(invoices.data ?? []).filter((invoice: any) => Boolean(invoice.archived_at) === showArchived).map((invoice: any) => {
           const client = clientMap.get(invoice.client_id) as any;
           return <button type="button" key={invoice.id} onClick={() => setSelectedId(invoice.id)} className={"flex w-full items-center justify-between gap-3 p-4 text-left hover:bg-muted/50 " + (selectedId === invoice.id ? "bg-muted" : "")}>
-            <span className="min-w-0"><span className="block font-semibold">{invoice.internal_reference} · {invoice.subject}{invoice.archived_at ? " · Archivé" : ""}</span><span className="block truncate text-sm text-muted-foreground">{client?.display_name ?? "Client"} · créé le {dateLabel(invoice.issue_date)} · {invoice.currency}</span></span><ChevronRight className="h-4 w-4 shrink-0"/>
+            <span className="min-w-0"><span className="block font-semibold">{invoice.internal_reference} · {invoice.subject}{invoice.archived_at ? " · Archivé" : ""} · Brouillon interne</span><span className="block truncate text-sm text-muted-foreground">{client?.display_name ?? "Client"} · créé le {dateLabel(invoice.issue_date)} · {invoice.currency} · {invoice.due_date ? "Échéance indicative : " + dateLabel(invoice.due_date) : "Sans échéance"}</span></span><ChevronRight className="h-4 w-4 shrink-0"/>
           </button>;
         })}</div>}
     </CardContent></Card>
