@@ -217,7 +217,27 @@ export function RealInterventionDetail({ id }: { id: string }) {
       ]);
       toast.success("Affectation du technicien mise à jour.");
     },
-    onError: (error) => { const e = error as { code?: string; message?: string }; toast.error(e.code === "23P01" || e.message?.includes("déjà une intervention") ? "Conflit de planning : ce technicien ou cet équipement est déjà réservé sur ce créneau." : e.message || "Impossible de modifier l'affectation."); },
+    onError: (error) => {
+      const e = error as { code?: string; message?: string };
+      const message = e.message ?? "";
+      if (message.includes("absence enregistrée")) {
+        toast.error("Affectation refusée : ce technicien a une absence enregistrée sur cette période.");
+      } else if (message.includes("déjà une intervention planifiée")) {
+        toast.error("Affectation refusée : ce technicien a déjà une intervention sur ce créneau.");
+      } else if (message.includes("horaires du technicien ne sont pas configurés")) {
+        toast.error("Affectation refusée : configurez d'abord les horaires habituels du technicien pour ce jour.");
+      } else if (message.includes("ne travaille pas le jour sélectionné")) {
+        toast.error("Affectation refusée : ce jour n'est pas déclaré comme travaillé pour ce technicien.");
+      } else if (message.includes("dépasse les horaires de travail")) {
+        toast.error("Affectation refusée : le créneau dépasse les horaires habituels du technicien.");
+      } else if (message.includes("chevauche la pause")) {
+        toast.error("Affectation refusée : le créneau chevauche la pause du technicien.");
+      } else if (e.code === "23P01") {
+        toast.error("Conflit de planning : le technicien ou l'équipement est déjà réservé sur ce créneau.");
+      } else {
+        toast.error(message || "Impossible de modifier l'affectation.");
+      }
+    },
   });
 
   const updateStatus = useMutation({
