@@ -59,8 +59,11 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
     },
     staleTime: 60_000,
   });
+  const canReadReport = roles.includes("admin") || roles.includes("secretaire")
+    || (roles.includes("technicien") && intervention.assigned_technician_id === user?.id);
   const reportQuery = useQuery({
     queryKey: ["business", "interventions", intervention.id, "report"],
+    enabled: canReadReport,
     queryFn: async () => {
       const { data, error } = await supabase.from("intervention_reports").select("*").eq("intervention_id", intervention.id).maybeSingle();
       if (error) throw error;
