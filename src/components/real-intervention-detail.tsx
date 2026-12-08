@@ -173,7 +173,7 @@ export function RealInterventionDetail({ id }: { id: string }) {
 
   const editScheduleWarning = useMemo(() => {
     const current = interventionQuery.data;
-    if (!editing || !current?.assigned_technician_id || !editForm.plannedDate || !editForm.startTime || !editForm.endTime) return null;
+    if (!editing || !current?.assigned_technician_id || editForm.assignedTechnicianId !== current.assigned_technician_id || !editForm.plannedDate || !editForm.startTime || !editForm.endTime) return null;
     if (assignedHoursQuery.isPending) return "Vérification des horaires habituels du technicien…";
     if (assignedHoursQuery.isError) return "Les horaires habituels n'ont pas pu être vérifiés. Contrôlez manuellement la disponibilité.";
     const schedule = assignedHoursQuery.data?.find((row) => row.weekday === businessWeekday(editForm.plannedDate));
