@@ -7,7 +7,6 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { sumQuoteLinesHT } from "@/lib/quote-calculations";
 import { useRole } from "@/lib/role-context";
-import { company } from "@/lib/company";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,7 +14,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CompanyHeader } from "@/components/documents/doc-shell";
+import { CompanyHeader, LegalFooter } from "@/components/documents/doc-shell";
 import { downloadCommercialPdf } from "@/lib/commercial-pdf";
 import { CommercialDocumentHistory } from "@/components/commercial-document-history";
 import { QuoteCommunicationJournal } from "@/components/quote-communication-journal";
@@ -107,7 +106,8 @@ export function RealQuoteDetail({id}:{id:string}) {
    <div className="grid gap-3 border-t pt-4 sm:grid-cols-2"><div><p className="text-sm font-semibold">Conditions de règlement</p><p className="whitespace-pre-wrap text-sm text-muted-foreground">{quote.payment_terms||"À définir"}</p></div><div><p className="text-sm font-semibold">Conditions d’exécution</p><p className="whitespace-pre-wrap text-sm text-muted-foreground">{quote.delivery_terms||"À définir"}</p></div></div>
    {quote.status==="envoye"&&<div className="rounded border p-4"><p className="font-semibold">Bon pour accord</p><p className="text-sm text-muted-foreground">Nom, date et signature du client à recueillir hors application. Le statut accepté doit être enregistré par un utilisateur habilité.</p><div className="mt-8 grid grid-cols-2 gap-4 text-sm"><p>Date : __________________</p><p>Nom : __________________</p></div><div className="mt-8 h-20 border-b"/></div>}
    <div className="text-xs text-muted-foreground print:hidden">Créé le {new Date(quote.created_at).toLocaleString("fr-FR")}{quote.sent_at?" · Marqué envoyé le "+new Date(quote.sent_at).toLocaleString("fr-FR"):""}{quote.decided_at?" · Décision le "+new Date(quote.decided_at).toLocaleString("fr-FR"):""}</div>
-   <footer className="hidden border-t pt-3 text-[10px] text-muted-foreground print:block">WANDA FROID · SIREN {company.siren} · SIRET {company.siret} · TVA intracommunautaire {company.vatNumber} · Code NAF {company.activityCode}<br/>Devis commercial exprimé hors taxes. Les taxes ne sont pas calculées car le régime fiscal applicable reste à confirmer. Les conditions particulières indiquées dans ce devis prévalent sur les échanges antérieurs.</footer>
+   <div className="hidden print:block"><LegalFooter /></div>
+    <p className="hidden border-t pt-2 text-[9px] text-muted-foreground print:block">Devis commercial exprimé hors taxes. Les taxes ne sont pas calculées car le régime fiscal applicable reste à confirmer. Les conditions particulières indiquées dans ce devis prévalent sur les échanges antérieurs.</p>
   </CardContent></Card>
  </div>;
 }
