@@ -65,3 +65,10 @@
 - Les tables privées `equipment_fluid_change_log` et `public_intake_rate_limits` conservent leurs privilèges SQL réservés à `postgres` et disposent maintenant de policies explicites de refus pour `anon` et `authenticated`. Les fonctions internes propriétaires restent le seul chemin d’accès applicatif prévu.
 - La confirmation fiscale est maintenant protégée aussi par une contrainte SQL : elle ne peut pas être activée tant que la dénomination, l’adresse du siège, le code postal, la ville, la forme juridique, le SIREN, le SIRET, le régime fiscal et le statut TVA ne sont pas renseignés. L’interface applique le même prérequis avant d’autoriser la case de confirmation.
 - Migration effective : `20261208170055_company_fiscal_confirmation_requires_complete_identity`. La ligne de paramètres actuelle reste non confirmée ; aucune donnée manquante n’a été remplie.
+
+## Dernier contrôle de sécurité Auth — 8 décembre 2026
+- Après correction de la vue company_document_profile et ajout des policies de refus sur les tables privées, le contrôle Supabase ne signale plus ces trois éléments.
+- Le seul avertissement sécurité restant dans le contrôle Auth/Database est la protection des mots de passe compromis désactivée.
+- La documentation Supabase indique que cette protection interroge l'API Pwned Passwords de Have I Been Pwned et qu'elle est disponible sur les projets Supabase Pro et supérieurs.
+- Aucun outil de cette session ne permet de modifier directement le paramétrage Auth hébergé. Ne pas prétendre que le réglage est activé : l'administrateur du projet doit ouvrir Authentication → Sign In / Providers → Email (Auth settings), puis activer « Leaked password protection » si l'offre du projet le permet.
+- Une fois le réglage effectué, relancer le contrôle de sécurité Supabase. Aucun mot de passe utilisateur n'a été lu ou modifié.
