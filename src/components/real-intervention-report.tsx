@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 type Intervention = Tables<"interventions">;
 type Report = Tables<"intervention_reports">;
 type Measurements = Record<string, string>;
+type ChecklistItem = { id: string; label: string; required: boolean; checked: boolean; comment?: string };
 const emptyMeasurements: Measurements = {
   high_pressure: "", low_pressure: "", room_temperature: "",
   supply_temperature: "", compressor_amps: "", other: "",
@@ -25,7 +26,7 @@ const measurementLabels: Record<string, string> = {
 };
 const fieldClass = "w-full rounded-md border border-input bg-background px-3 py-2 text-sm";
 
-export function RealInterventionReport({ intervention, clientName, siteName, siteAddress, equipmentName, technicianName }: { intervention: Intervention; clientName?: string; siteName?: string; siteAddress?: string; equipmentName?: string; technicianName?: string }) {
+export function RealInterventionReport({ intervention, clientName, siteName, siteAddress, equipmentName, equipmentCategory = "Autre", technicianName }: { intervention: Intervention; clientName?: string; siteName?: string; siteAddress?: string; equipmentName?: string; equipmentCategory?: string; technicianName?: string }) {
   const { roles } = useRole();
   const qc = useQueryClient();
   const [form, setForm] = useState({
@@ -57,6 +58,16 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
     },
   });
   const report = reportQuery.data;
+  const [checklist, setChecklist] = useState<ChecklistItem[]>([]);
+  const checklistTemplateQuery = useQuery({
+    queryKey: ["business", "intervention-checklist-template", equipmentCategory],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("intervention_checklist_templates")
+        .select("id,equipment_category,title,items").eq("equipment_category", equipmentCategory).eq("active", true).maybeSingle();
+      if (error) throw error;
+      return data as { id: string; equipment_category: string; title: string; items: Array<{id:string;label:string;required?:boolean}> } | null;
+    },
+  });
   const attachmentInputRef = useRef<HTMLInputElement>(null);
   const [attachmentCategory, setAttachmentCategory] = useState("autre");
   const attachmentCategoryLabels: Record<string, string> = { avant: "Photo avant intervention", apres: "Photo après intervention", document: "Document technique", justificatif: "Justificatif", autre: "Autre fichier" };
@@ -179,8 +190,17 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
       client_contact_name: report.client_contact_name ?? "",
       client_comment: report.client_comment ?? "",
     });
+    const savedChecklist = Array.isArray((report as any).checklist) ? (report as any).checklist as ChecklistItem[] : [];
+    const defaults = (checklistTemplateQuery.data?.items ?? []).map((item) => ({ ...item, required: item.required !== false, checked: false }));
+    setChecklist(savedChecklist.length ? savedChecklist : defaults);
     setInitialized(true);
-  }, [report, initialized]);
+  }, [report, initialized, checklistTemplateQuery.data]);
+
+  useEffect(() => {
+    if (report || initialized || !checklistTemplateQuery.data) return;
+    setChecklist(checklistTemplateQuery.data.items.map((item) => ({ ...item, required: item.required !== false, checked: false })));
+    setInitialized(true);
+  }, [report, initialized, checklistTemplateQuery.data]);
   const isReviewer = roles.includes("admin") || roles.includes("secretaire");
   const isAssignedTechnician = roles.includes("technicien") && intervention.assigned_technician_id === user?.id;
   const canEditDraft = isAssignedTechnician && (!report || ["brouillon", "a_corriger"].includes(report.status));
@@ -195,6 +215,7 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
     findings: form.findings.trim(),
     work_done: form.work_done.trim(),
     measurements: form.measurements as unknown as Json,
+    checklist: checklist as unknown as Json,
     parts_used: form.parts_used.trim(),
     refrigerant_added_kg: Number(form.refrigerant_added_kg),
     refrigerant_recovered_kg: Number(form.refrigerant_recovered_kg),
@@ -202,7 +223,7 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
     recommendations: form.recommendations.trim() || null,
     client_contact_name: form.client_contact_name.trim() || null,
     client_comment: form.client_comment.trim() || null,
-  }), [form]);
+  }), [form, checklist]);
   const save = useMutation({
     mutationFn: async (submit: boolean) => {
       if (!user?.id) throw new Error("Session utilisateur indisponible.");
@@ -211,17 +232,18 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
         !Number.isFinite(payload.refrigerant_recovered_kg) || payload.refrigerant_recovered_kg < 0) {
         throw new Error("Vérifiez la date et les quantités de fluide.");
       }
+      if (submit && checklist.some((item) => item.required && !item.checked)) throw new Error("Cochez tous les contrôles obligatoires de la checklist avant de soumettre.");
       if (submit && (!form.arrival_time || !form.departure_time || form.departure_time <= form.arrival_time ||
         form.technician_name.trim().length < 2 || form.findings.trim().length < 10 || form.work_done.trim().length < 10)) {
         throw new Error("Pour soumettre : renseignez les heures, le nom du technicien, un constat et les travaux (10 caractères minimum).");
       }
       if (report) {
-        const { error } = await supabase.from("intervention_reports").update({ ...payload, status: submit ? "soumis" : report.status === "a_corriger" ? "a_corriger" : "brouillon" }).eq("id", report.id);
+        const { error } = await supabase.from("intervention_reports").update({ ...payload, status: submit ? "soumis" : report.status === "a_corriger" ? "a_corriger" : "brouillon" } as any).eq("id", report.id);
         if (error) throw error;
       } else {
         const { data: created, error: insertError } = await supabase.from("intervention_reports").insert({
           ...payload, intervention_id: intervention.id, status: "brouillon",
-        }).select("id").single();
+        } as any).select("id").single();
         if (insertError) throw insertError;
         if (submit) {
           const { error: submitError } = await supabase.from("intervention_reports")
@@ -302,6 +324,10 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
           {input("Fluide ajouté (kg)", "refrigerant_added_kg", "number")}
           {input("Fluide récupéré (kg)", "refrigerant_recovered_kg", "number")}
         </div>
+        <section className="space-y-3 rounded-lg border p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-semibold">Checklist technique — {checklistTemplateQuery.data?.title ?? equipmentCategory}</h3><p className="text-xs text-muted-foreground">Contrôles adaptés à la catégorie de l’équipement. Les contrôles obligatoires doivent être cochés avant soumission.</p></div><span className="text-xs font-medium">{checklist.filter((item) => item.checked).length}/{checklist.length} contrôles</span></div>
+          {checklistTemplateQuery.isPending ? <p className="text-xs text-muted-foreground">Chargement de la checklist…</p> : checklistTemplateQuery.isError ? <p className="text-xs text-destructive">Impossible de charger la checklist technique.</p> : checklist.length === 0 ? <p className="text-xs text-muted-foreground">Aucun contrôle configuré pour cette catégorie.</p> : <div className="space-y-2">{checklist.map((item,index) => <label key={item.id} className="flex items-start gap-2 rounded-md bg-muted/30 p-2 text-sm"><input type="checkbox" className="mt-1" checked={item.checked} disabled={readOnly} onChange={(event) => setChecklist((current) => current.map((entry,i) => i === index ? { ...entry, checked: event.target.checked } : entry))} /><span className="flex-1">{item.label}{item.required && <span className="ml-1 text-xs text-destructive">Obligatoire</span>}</span><span className="text-xs text-muted-foreground">{item.checked ? "Effectué" : "À faire"}</span></label>)}</div>}
+        </section>
         <label className="block space-y-1 text-sm"><span className="font-medium">Constat et diagnostic</span><textarea className={fieldClass} rows={3} readOnly={readOnly} value={form.findings} onChange={(e) => updateField("findings", e.target.value)} /></label>
         <label className="block space-y-1 text-sm"><span className="font-medium">Travaux réalisés</span><textarea className={fieldClass} rows={3} readOnly={readOnly} value={form.work_done} onChange={(e) => updateField("work_done", e.target.value)} /></label>
         <div className="space-y-2"><p className="text-sm font-semibold">Mesures techniques</p><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{Object.entries(measurementLabels).map(([key, label]) => <label key={key} className="block space-y-1 text-sm"><span>{label}</span><input className={fieldClass} value={form.measurements[key] ?? ""} readOnly={readOnly} onChange={(e) => updateField("measurements", { ...form.measurements, [key]: e.target.value })} /></label>)}</div></div>
