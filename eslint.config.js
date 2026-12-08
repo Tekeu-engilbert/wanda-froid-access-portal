@@ -38,7 +38,7 @@ export default tseslint.config(
   },
   eslintPluginPrettier,
   {
-    files: ["**/*.{ts,tsx}"],
+    files: ["**/*.{ts,tsx,mjs}"],
     plugins: { "@typescript-eslint": tseslint.plugin },
     rules: {
       // Existing formatting/type debt is tracked as a bounded warning baseline.
