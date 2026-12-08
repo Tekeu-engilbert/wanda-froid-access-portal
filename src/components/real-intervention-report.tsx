@@ -172,7 +172,7 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
     }
   };
   useEffect(() => {
-    if (!report || initialized) return;
+    if (!report || initialized || checklistTemplateQuery.isPending) return;
     const m = report.measurements && typeof report.measurements === "object" && !Array.isArray(report.measurements)
       ? report.measurements as Record<string, Json> : {};
     setForm({
@@ -194,7 +194,7 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
     const defaults = (checklistTemplateQuery.data?.items ?? []).map((item) => ({ ...item, required: item.required !== false, checked: false }));
     setChecklist(savedChecklist.length ? savedChecklist : defaults);
     setInitialized(true);
-  }, [report, initialized, checklistTemplateQuery.data]);
+  }, [report, initialized, checklistTemplateQuery.data, checklistTemplateQuery.isPending]);
 
   useEffect(() => {
     if (report || initialized || !checklistTemplateQuery.data) return;
