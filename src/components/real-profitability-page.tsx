@@ -78,8 +78,12 @@ export function RealProfitabilityPage() {
     for (const report of data.reports) {
       if (!report.arrival_time || !report.departure_time) continue;
       const toMinutes = (value: string) => { const [h,m,s] = value.split(":").map(Number); return h * 60 + m + (s || 0) / 60; };
-      const duration = toMinutes(report.departure_time) - toMinutes(report.arrival_time);
-      if (duration <= 0) continue;
+      const grossDuration = toMinutes(report.departure_time) - toMinutes(report.arrival_time);
+      const breakMinutes = Math.max(0, number(report.break_minutes));
+      const duration = grossDuration - breakMinutes;
+      if (duration <= 0 || breakMinutes > grossDuration) continue;
+      totalOvertimeMinutes += Math.min(duration, Math.max(0, number(report.overtime_minutes)));
+      totalBillableMinutes += report.billable_minutes == null ? duration : Math.min(duration, Math.max(0, number(report.billable_minutes)));
       const technicianId = interventions.get(report.intervention_id)?.assigned_technician_id;
       if (!technicianId) continue;
       const applicableRate = (rateHistoryByTechnician.get(technicianId) ?? []).filter((rate) => rate.effective_from <= report.visit_date && (!rate.effective_to || rate.effective_to >= report.visit_date)).sort((a,b) => b.effective_from.localeCompare(a.effective_from))[0];
