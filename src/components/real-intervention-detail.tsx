@@ -55,7 +55,18 @@ function eventDetails(event: Event): string[] {
   if (typeof details.reference === "string") lines.push("Référence : " + details.reference);
   if (typeof details.title === "string") lines.push("Objet : " + details.title);
   if (details.title_changed === true) lines.push("Objet de l'intervention modifié");
-  if (details.schedule_changed === true) lines.push("Date ou horaires du rendez-vous modifiés");
+  if (details.schedule_changed === true) {
+    lines.push("Date ou horaires du rendez-vous modifiés");
+    const slotLabel = (start: string, end: string) =>
+      `${new Date(start).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })} – ${new Date(end).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris" })}`;
+    if (typeof details.old_planned_start === "string" && typeof details.old_planned_end === "string"
+      && typeof details.new_planned_start === "string" && typeof details.new_planned_end === "string") {
+      lines.push(`Ancien rendez-vous : ${slotLabel(details.old_planned_start, details.old_planned_end)}`);
+      lines.push(`Nouveau rendez-vous : ${slotLabel(details.new_planned_start, details.new_planned_end)}`);
+    }
+  } else if (typeof details.new_planned_start === "string" && typeof details.new_planned_end === "string") {
+    lines.push(`Rendez-vous initial : ${new Date(details.new_planned_start).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })} – ${new Date(details.new_planned_end).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris" })}`);
+  }
   if (details.assignment_changed === true) lines.push("Technicien affecté modifié");
   if (typeof details.review_note === "string" && details.review_note.trim()) lines.push("Motif : " + details.review_note);
   return lines;
