@@ -164,7 +164,7 @@ export function RealContractDetail({ contractId }: { contractId: string }) {
     mutationFn: async ({ visitId, status }: { visitId: string; status: "planifiee" | "annulee" }) => {
       if (!canManage) throw new Error("Seuls l’administration et le secrétariat peuvent annuler ou réactiver une visite.");
       const { data, error } = await db.from("contract_visits")
-        .update({ status, completed_at: status === "annulee" ? null : null })
+        .update({ status })
         .eq("id", visitId)
         .in("status", status === "annulee" ? ["planifiee"] : ["annulee"])
         .select("id")
