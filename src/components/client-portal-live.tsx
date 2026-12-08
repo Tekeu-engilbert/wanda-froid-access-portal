@@ -134,7 +134,7 @@ export function ClientPortalLivePage({ page }: { page: string }) {
           sites: sitesResult.data ?? [],
           equipments: equipmentResult.data ?? [],
           requests: requestsResult.data ?? [],
-          interventions: ((trackingResult.data as { interventions?: ClientIntervention[] } | null)?.interventions ?? []),
+          interventions: ((trackingResult.data as unknown as { interventions?: ClientIntervention[] } | null)?.interventions ?? []),
         });
       } catch (cause) {
         if (!cancelled) setError(cause instanceof Error ? cause.message : "Impossible de charger votre espace client.");
