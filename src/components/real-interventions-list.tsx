@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useRole } from "@/lib/role-context";
 import { canManageBusinessRecords } from "@/lib/role-access";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -195,6 +195,22 @@ export function RealInterventionsList() {
     && [i.reference, i.title, i.description ?? ""].join(" ").toLocaleLowerCase("fr-FR").includes(search.trim().toLocaleLowerCase("fr-FR"))
   ), [interventionsQuery.data, search, status, urgency]);
 
+  const statusSummary = useMemo(() => {
+    const all = interventionsQuery.data ?? [];
+    const count = (value: string) => all.filter((item) => item.status === value).length;
+    const total = all.length;
+    const cancelled = count("annulee");
+    const eligible = total - cancelled;
+    const completed = count("terminee");
+    return {
+      total, planned: count("planifiee"), confirmed: count("confirmee"),
+      onRoad: count("en_route"), inProgress: count("en_cours"),
+      waiting: count("en_attente"), completed, cancelled,
+      completionRate: eligible > 0 ? Math.round((completed / eligible) * 100) : 0,
+      eligible,
+    };
+  }, [interventionsQuery.data]);
+
   const updateForm = (patch: Partial<typeof form>) => setForm((current) => ({ ...current, ...patch }));
 
   return <div className="space-y-5">
@@ -202,6 +218,36 @@ export function RealInterventionsList() {
       <div><h1 className="text-2xl font-bold text-navy sm:text-3xl">Interventions</h1><p className="mt-1 text-sm text-muted-foreground">Dossiers opérationnels synchronisés avec les clients, sites et équipements.</p></div>
       {canCreate && <Button onClick={() => setShowForm((v) => !v)}><Plus className="mr-2 h-4 w-4" />{showForm ? "Fermer" : "Nouvelle intervention"}</Button>}
     </div>
+
+    <Card>
+      <CardHeader className="pb-3">
+        <CardTitle className="text-base">Activité des interventions</CardTitle>
+        <p className="text-sm text-muted-foreground">Vue d’ensemble des dossiers accessibles à votre compte, tous statuts confondus.</p>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {interventionsQuery.isPending ? <p className="text-sm text-muted-foreground">Calcul des indicateurs…</p> : interventionsQuery.isError ? <p className="text-sm text-muted-foreground">Les indicateurs seront disponibles lorsque les interventions auront été chargées.</p> : <>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Total</p><p className="text-2xl font-semibold tabular-nums">{statusSummary.total}</p></div>
+            <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Terminées</p><p className="text-2xl font-semibold tabular-nums">{statusSummary.completed}</p></div>
+            <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">En cours / route</p><p className="text-2xl font-semibold tabular-nums">{statusSummary.inProgress + statusSummary.onRoad}</p></div>
+            <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Annulées</p><p className="text-2xl font-semibold tabular-nums">{statusSummary.cancelled}</p></div>
+          </div>
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><span className="font-medium">Taux de réalisation</span><span className="font-semibold tabular-nums">{statusSummary.completionRate}%</span></div>
+            <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${statusSummary.completionRate}%` }} /></div>
+            <p className="text-xs text-muted-foreground">{statusSummary.completed} terminée(s) sur {statusSummary.eligible} intervention(s) non annulée(s). Les annulations sont exclues du calcul.</p>
+          </div>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3 lg:grid-cols-6">
+            <div className="flex justify-between gap-2"><span className="text-muted-foreground">Planifiées</span><strong>{statusSummary.planned}</strong></div>
+            <div className="flex justify-between gap-2"><span className="text-muted-foreground">Confirmées</span><strong>{statusSummary.confirmed}</strong></div>
+            <div className="flex justify-between gap-2"><span className="text-muted-foreground">En route</span><strong>{statusSummary.onRoad}</strong></div>
+            <div className="flex justify-between gap-2"><span className="text-muted-foreground">En cours</span><strong>{statusSummary.inProgress}</strong></div>
+            <div className="flex justify-between gap-2"><span className="text-muted-foreground">En attente</span><strong>{statusSummary.waiting}</strong></div>
+            <div className="flex justify-between gap-2"><span className="text-muted-foreground">Terminées</span><strong>{statusSummary.completed}</strong></div>
+          </div>
+        </>}
+      </CardContent>
+    </Card>
 
     {canCreate && showForm && <Card><CardContent className="p-5">
       <form className="grid gap-4 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); if (!form.client_id || !form.site_id || !form.title.trim() || !form.planned_date) { toast.error("Client, site, objet et date sont obligatoires."); return; } if (!isTechnicianOnly && form.assigned_technician_id === "") { toast.error("Affectez un technicien actif."); return; } createIntervention.mutate(); }}>
