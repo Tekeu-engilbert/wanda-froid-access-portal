@@ -1,0 +1,112 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Bell, CheckCheck } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { formatDistanceToNow } from "date-fns";
+import { fr } from "date-fns/locale";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
+  DropdownMenuSeparator, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+type UserNotification = {
+  id: string;
+  intervention_id: string;
+  title: string;
+  body: string;
+  created_at: string;
+  read_at: string | null;
+};
+
+export function NotificationBell() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  const notificationsQuery = useQuery({
+    queryKey: ["user-notifications"],
+    queryFn: async () => {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError) throw authError;
+      if (!authData.user) throw new Error("Session expirée.");
+      const { data, error } = await supabase
+        .from("user_notifications")
+        .select("id,intervention_id,title,body,created_at,read_at")
+        .order("created_at", { ascending: false })
+        .limit(10);
+      if (error) throw error;
+      return (data ?? []) as UserNotification[];
+    },
+    staleTime: 15_000,
+    refetchOnWindowFocus: true,
+  });
+
+  const markRead = useMutation({
+    mutationFn: async (notificationId: string) => {
+      const { error } = await supabase.from("user_notifications")
+        .update({ read_at: new Date().toISOString() })
+        .eq("id", notificationId);
+      if (error) throw error;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["user-notifications"] }),
+  });
+
+  const markAllRead = useMutation({
+    mutationFn: async () => {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError) throw authError;
+      if (!authData.user) throw new Error("Session expirée.");
+      const { error } = await supabase.from("user_notifications")
+        .update({ read_at: new Date().toISOString() })
+        .is("read_at", null);
+      if (error) throw error;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["user-notifications"] }),
+  });
+
+  const notifications = notificationsQuery.data ?? [];
+  const unreadCount = notifications.filter((item) => !item.read_at).length;
+
+  function openNotification(notification: UserNotification) {
+    if (!notification.read_at) markRead.mutate(notification.id);
+    void navigate({ to: "/app/interventions/$id", params: { id: notification.intervention_id } });
+  }
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" className="relative h-9 w-9" aria-label={unreadCount ? `Notifications, ${unreadCount} non lues` : "Notifications"}>
+          <Bell className="h-4 w-4" />
+          {unreadCount > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-destructive-foreground">{unreadCount > 9 ? "9+" : unreadCount}</span>}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-[min(24rem,calc(100vw-2rem))]">
+        <div className="flex items-center justify-between gap-2 px-2 py-1.5">
+          <DropdownMenuLabel className="p-0">Notifications</DropdownMenuLabel>
+          {unreadCount > 0 && (
+            <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" disabled={markAllRead.isPending} onClick={() => markAllRead.mutate()}>
+              <CheckCheck className="mr-1 h-3.5 w-3.5" /> Tout lire
+            </Button>
+          )}
+        </div>
+        <DropdownMenuSeparator />
+        {notificationsQuery.isPending && <p className="px-3 py-4 text-sm text-muted-foreground">Chargement des notifications…</p>}
+        {notificationsQuery.isError && <p role="alert" className="px-3 py-4 text-sm text-destructive">Les notifications ne peuvent pas être chargées pour le moment.</p>}
+        {!notificationsQuery.isPending && !notificationsQuery.isError && notifications.length === 0 && (
+          <p className="px-3 py-5 text-center text-sm text-muted-foreground">Aucune notification pour le moment.</p>
+        )}
+        {notifications.map((notification) => (
+          <DropdownMenuItem key={notification.id} onSelect={() => openNotification(notification)} className="cursor-pointer items-start gap-2 whitespace-normal py-3">
+            <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${notification.read_at ? "bg-muted" : "bg-primary"}`} />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium">{notification.title}</span>
+              <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{notification.body}</span>
+              <span className="mt-1 block text-[11px] text-muted-foreground">{formatDistanceToNow(new Date(notification.created_at), { addSuffix: true, locale: fr })}</span>
+            </span>
+          </DropdownMenuItem>
+        ))}
+        {notifications.length > 0 && <><DropdownMenuSeparator /><p className="px-3 py-1 text-[11px] text-muted-foreground">Les notifications affichées sont personnelles et limitées à votre compte.</p></>}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
