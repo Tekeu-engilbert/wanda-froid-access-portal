@@ -58,7 +58,7 @@ export function QuoteCommunicationJournal({ quoteId, disabled=false }: { quoteId
     onError:e=>toast.error(e instanceof Error?e.message:"Impossible d’ajouter cet échange."),
   });
 
-  const TypeIcon=eventIcons[draft.event_type];
+  const availableStatuses: EventStatus[] = draft.event_type==="email" ? (draft.direction==="entrant"?["recu"]:draft.direction==="interne"?["prepare"]:["prepare","envoye"]) : draft.direction==="entrant"?["recu","effectue"]:draft.direction==="sortant"?["prepare","envoye","effectue"]:["prepare","effectue"];
   return <Card className="print:hidden">
     <CardContent className="space-y-4 p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -68,9 +68,9 @@ export function QuoteCommunicationJournal({ quoteId, disabled=false }: { quoteId
       <p className="text-sm text-muted-foreground">Conservez une trace des appels, e-mails, SMS, rendez-vous et relances. « Envoyé » ou « Reçu » doit correspondre à un échange réellement effectué. Le journal est consultable, mais les entrées enregistrées ne peuvent pas être modifiées ni supprimées.</p>
       {!disabled&&<div className="space-y-3 rounded-lg border p-4">
         <div className="grid gap-3 sm:grid-cols-3">
-          <div className="space-y-1"><Label>Type d’échange</Label><Select value={draft.event_type} onValueChange={(v:EventType)=>setDraft(p=>({...p,event_type:v,direction:v==="note"?"interne":p.direction,status:v==="email"?"prepare":p.status==="prepare"?"effectue":p.status}))}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{Object.entries(typeLabels).map(([v,l])=><SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select></div>
-          <div className="space-y-1"><Label>Sens</Label><Select value={draft.direction} onValueChange={(v:Direction)=>setDraft(p=>({...p,direction:v,status:v==="entrant"?"recu":v==="interne"?"effectue":p.status==="recu"?"prepare":p.status}))}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{Object.entries(directionLabels).map(([v,l])=><SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select></div>
-          <div className="space-y-1"><Label>État réel</Label><Select value={draft.status} onValueChange={(v:EventStatus)=>setDraft(p=>({...p,status:v}))}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{Object.entries(statusLabels).map(([v,l])=><SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select></div>
+          <div className="space-y-1"><Label>Type d’échange</Label><Select value={draft.event_type} onValueChange={(v:EventType)=>setDraft(p=>{const direction:Direction=v==="email"?(p.direction==="entrant"?"entrant":"sortant"):v==="note"?"interne":p.direction;const status:EventStatus=v==="email"?(direction==="entrant"?"recu":"prepare"):direction==="entrant"?"recu":direction==="sortant"?"effectue":"effectue";return {...p,event_type:v,direction,status};})}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{Object.entries(typeLabels).map(([v,l])=><SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></div>
+          <div className="space-y-1"><Label>Sens</Label><Select value={draft.direction} onValueChange={(v:Direction)=>setDraft(p=>({...p,direction:v,status:p.event_type==="email"?(v==="entrant"?"recu":"prepare"):v==="entrant"?"recu":v==="interne"?"effectue":"effectue"}))}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{Object.entries(directionLabels).map(([v,l])=><SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select></div>
+          <div className="space-y-1"><Label>État réel</Label><Select value={draft.status} onValueChange={(v:EventStatus)=>setDraft(p=>({...p,status:v}))}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{availableStatuses.map(v=><SelectItem key={v} value={v}>{statusLabels[v]}</SelectItem>)}</SelectContent></Select></div>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1"><Label>Date de l’échange (heure de Paris)</Label><Input type="date" value={draft.date} onChange={e=>setDraft(p=>({...p,date:e.target.value}))}/></div>
