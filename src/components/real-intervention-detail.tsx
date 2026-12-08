@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Tables } from "@/integrations/supabase/types";
 import { businessDateTimeToUtc, formatBusinessDateTimeLocal, businessWeekday } from "@/lib/business-time";
+import { evaluateTechnicianAssignment } from "@/lib/technician-capacity";
 import { RealInterventionReport } from "@/components/real-intervention-report";
 import { InterventionPartsPanel } from "@/components/spare-parts-tracking";
 
@@ -200,6 +201,86 @@ export function RealInterventionDetail({ id }: { id: string }) {
     staleTime: 60_000,
   });
 
+  const assignmentWindow = interventionQuery.data;
+  const assignmentSchedulesQuery = useQuery({
+    queryKey: ["business", "assignment-schedules", id, assignmentWindow?.planned_start],
+    enabled: Boolean(canEdit && assignmentWindow?.planned_start),
+    queryFn: async () => {
+      const { data, error } = await supabase.from("technician_working_hours").select("*");
+      if (error) throw error;
+      return data ?? [];
+    },
+    staleTime: 30_000,
+  });
+  const assignmentAbsencesQuery = useQuery({
+    queryKey: ["business", "assignment-absences", id, assignmentWindow?.planned_start, assignmentWindow?.planned_end],
+    enabled: Boolean(canEdit && assignmentWindow?.planned_start && assignmentWindow?.planned_end),
+    queryFn: async () => {
+      const { data, error } = await supabase.from("technician_absences")
+        .select("technician_id,starts_at,ends_at")
+        .lt("starts_at", assignmentWindow!.planned_end)
+        .gt("ends_at", assignmentWindow!.planned_start);
+      if (error) throw error;
+      return data ?? [];
+    },
+    staleTime: 30_000,
+  });
+  const assignmentInterventionsQuery = useQuery({
+    queryKey: ["business", "assignment-interventions", id, assignmentWindow?.planned_start, assignmentWindow?.planned_end],
+    enabled: Boolean(canEdit && assignmentWindow?.planned_start && assignmentWindow?.planned_end),
+    queryFn: async () => {
+      const { data, error } = await supabase.from("interventions")
+        .select("id,assigned_technician_id,planned_start,planned_end")
+        .neq("status", "terminee")
+        .neq("status", "annulee")
+        .neq("id", id)
+        .not("assigned_technician_id", "is", null)
+        .lt("planned_start", assignmentWindow!.planned_end)
+        .gt("planned_end", assignmentWindow!.planned_start);
+      if (error) throw error;
+      return (data ?? []).filter((item) => item.assigned_technician_id).map((item) => ({
+        technician_id: item.assigned_technician_id!,
+        starts_at: item.planned_start,
+        ends_at: item.planned_end,
+      }));
+    },
+    staleTime: 15_000,
+  });
+  const assignmentAvailability = useMemo(() => {
+    const current = assignmentWindow;
+    if (!current) return [];
+    const date = formatBusinessDateTimeLocal(new Date(current.planned_start)).date;
+    const weekday = businessWeekday(date);
+    return (techniciansQuery.data ?? []).map((technician) => {
+      const schedule = assignmentSchedulesQuery.data?.find(
+        (row) => row.technician_id === technician.id && row.weekday === weekday,
+      );
+      const availability = evaluateTechnicianAssignment({
+        technicianId: technician.id,
+        plannedStart: current.planned_start,
+        plannedEnd: current.planned_end,
+        schedule,
+        absences: assignmentAbsencesQuery.data ?? [],
+        interventions: assignmentInterventionsQuery.data ?? [],
+      });
+      return {
+        ...technician,
+        availability,
+        label: [technician.prenom, technician.nom].filter(Boolean).join(" ") || "Technicien",
+      };
+    });
+  }, [
+    assignmentWindow,
+    techniciansQuery.data,
+    assignmentSchedulesQuery.data,
+    assignmentAbsencesQuery.data,
+    assignmentInterventionsQuery.data,
+  ]);
+  const assignmentChecksPending = assignmentSchedulesQuery.isPending
+    || assignmentAbsencesQuery.isPending || assignmentInterventionsQuery.isPending;
+  const assignmentChecksError = assignmentSchedulesQuery.isError
+    || assignmentAbsencesQuery.isError || assignmentInterventionsQuery.isError;
+
   const updateAssignment = useMutation({
     mutationFn: async (technicianId: string) => {
       const { error } = await supabase.from("interventions")
@@ -342,7 +423,25 @@ export function RealInterventionDetail({ id }: { id: string }) {
         <div><p className="text-xs text-muted-foreground">Site</p><p className="font-medium">{labels?.site?.name ?? "Chargement…"}</p><p className="text-sm text-muted-foreground">{labels?.site ? [labels.site.address, labels.site.city].filter(Boolean).join(", ") : ""}</p></div>
         <div><p className="text-xs text-muted-foreground">Équipement</p><p className="font-medium">{labels?.equipment ? `${labels.equipment.asset_code} · ${labels.equipment.designation}` : intervention.equipment_id ? "Chargement…" : "Non précisé"}</p></div>
         <div><p className="text-xs text-muted-foreground">Type</p><p className="font-medium">{typeLabels[intervention.intervention_type] ?? intervention.intervention_type}</p></div>
-        <div className="space-y-2"><div><p className="text-xs text-muted-foreground">Technicien responsable</p><p className="font-medium">{labels?.technician ?? "Chargement…"}</p></div>{canEdit && <div className="print:hidden"><Select value={intervention.assigned_technician_id ?? "none"} onValueChange={(value) => updateAssignment.mutate(value)} disabled={updateAssignment.isPending || techniciansQuery.isPending}><SelectTrigger aria-label="Modifier le technicien affecté" className="h-9"><SelectValue placeholder="Choisir un technicien" /></SelectTrigger><SelectContent><SelectItem value="none">Retirer l'affectation</SelectItem>{(techniciansQuery.data ?? []).map((technician) => <SelectItem key={technician.id} value={technician.id}>{[technician.prenom, technician.nom].filter(Boolean).join(" ") || "Technicien"}</SelectItem>)}</SelectContent></Select>{techniciansQuery.isError && <p className="mt-1 text-xs text-destructive">Impossible de charger les techniciens actifs.</p>}</div>}</div>
+        <div className="space-y-2"><div><p className="text-xs text-muted-foreground">Technicien responsable</p><p className="font-medium">{labels?.technician ?? "Chargement…"}</p></div>{canEdit && <div className="print:hidden">
+          <Select value={intervention.assigned_technician_id ?? "none"} onValueChange={(value) => updateAssignment.mutate(value)} disabled={updateAssignment.isPending || techniciansQuery.isPending || assignmentChecksPending || assignmentChecksError}>
+            <SelectTrigger aria-label="Modifier le technicien affecté" className="h-9"><SelectValue placeholder="Choisir un technicien" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">Retirer l'affectation</SelectItem>
+              {assignmentAvailability.map((technician) => <SelectItem key={technician.id} value={technician.id} disabled={technician.availability.state !== "available"}>{technician.label} · {technician.availability.state === "available" ? "Disponible" : "Indisponible"}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          {techniciansQuery.isError && <p className="mt-1 text-xs text-destructive">Impossible de charger les techniciens actifs.</p>}
+          {assignmentChecksPending && <p className="mt-2 text-xs text-muted-foreground">Vérification des horaires, absences et interventions en cours…</p>}
+          {assignmentChecksError && <p role="alert" className="mt-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">Disponibilités non vérifiées : l'affectation est temporairement désactivée.</p>}
+          {!assignmentChecksPending && !assignmentChecksError && assignmentAvailability.length > 0 && <ul className="mt-2 space-y-1 rounded-md border p-2">
+            {assignmentAvailability.map((technician) => <li key={technician.id} className="flex flex-wrap items-start justify-between gap-2 text-xs">
+              <span className="font-medium">{technician.label}</span>
+              <span className={technician.availability.state === "available" ? "text-emerald-700" : "text-amber-800"}>{technician.availability.reason}</span>
+            </li>)}
+          </ul>}
+          <p className="mt-1 text-[11px] text-muted-foreground">Prévisualisation indicative en heure de France (Europe/Paris). La base vérifie à nouveau l'affectation lors de l'enregistrement.</p>
+        </div>}</div>
         <div><p className="text-xs text-muted-foreground">Créneau prévu</p><p className="font-medium">{new Date(intervention.planned_start).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })} – {new Date(intervention.planned_end).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" })}</p></div>
       </div>
       {assignedHoursWarning && <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{assignedHoursWarning} Fuseau horaire utilisé : Europe/Paris.</p>}
