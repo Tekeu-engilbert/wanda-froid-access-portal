@@ -83,6 +83,9 @@ function TechnicianWorkingHoursPanel({ technicians }: { technicians: Technician[
     },
   });
   const [selectedTechnicianId, setSelectedTechnicianId] = useState(technicians[0]?.id ?? "");
+  useEffect(() => {
+    if (!selectedTechnicianId && technicians.length > 0) setSelectedTechnicianId(technicians[0].id);
+  }, [selectedTechnicianId, technicians]);
   const technicianId = canManage ? selectedTechnicianId : currentUserQuery.data ?? "";
   const [rows, setRows] = useState(() => weekdayLabels.map((_, index) => ({
     weekday: index + 1, is_working_day: false, starts_at: "08:00", ends_at: "17:00",
@@ -151,7 +154,7 @@ function TechnicianWorkingHoursPanel({ technicians }: { technicians: Technician[
   return <Card><CardContent className="space-y-4 p-4 sm:p-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="font-semibold text-navy">Horaires habituels des techniciens</h2><p className="text-sm text-muted-foreground">Définissez les jours travaillés, les heures et les pauses de chaque technicien (heure de Paris).</p></div>
-      {canManage && <select aria-label="Technicien pour les horaires" className="rounded-md border bg-background px-3 py-2 text-sm" value={technicianId} onChange={(event) => { setSelectedTechnicianId(event.target.value); setDirty(false); }}><option value="">Sélectionner un technicien</option>{technicians.map((tech) => <option key={tech.id} value={tech.id}>{displayTech(tech)}</option>)}</select>}
+      {canManage && <select aria-label="Technicien pour les horaires" className="rounded-md border bg-background px-3 py-2 text-sm" value={technicianId} onChange={(event) => { if (dirty && !window.confirm("Abandonner les modifications non enregistrées de ce planning hebdomadaire ?")) return; setSelectedTechnicianId(event.target.value); setDirty(false); }}><option value="">Sélectionner un technicien</option>{technicians.map((tech) => <option key={tech.id} value={tech.id}>{displayTech(tech)}</option>)}</select>}
       {!canManage && <p className="text-sm text-muted-foreground">Vos horaires personnels · {displayTech(technicians.find((tech) => tech.id === technicianId))}</p>}
     </div>
     {currentUserQuery.isPending && !canManage ? <p className="py-4 text-center text-sm text-muted-foreground">Identification du compte…</p>
