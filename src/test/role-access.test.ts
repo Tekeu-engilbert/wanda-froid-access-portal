@@ -44,6 +44,9 @@ describe("role-based application access", () => {
     expect(canAccessAppPage("pieces", ["admin"])).toBe(true);
     expect(canAccessAppPage("pieces", ["secretaire"])).toBe(true);
     expect(canAccessAppPage("pieces", ["technicien"])).toBe(false);
+    expect(canAccessAppPage("rentabilite", ["admin"])).toBe(true);
+    expect(canAccessAppPage("rentabilite", ["secretaire"])).toBe(false);
+    expect(canAccessAppPage("rentabilite", ["technicien"])).toBe(false);
   });
 
   it("supports multiple assigned roles without inventing privileges", () => {
@@ -70,6 +73,7 @@ describe("role-based application access", () => {
     expect(isRealWorkflowEnabled("/app/utilisateurs")).toBe(true);
     expect(isRealWorkflowEnabled("/app/checklists")).toBe(true);
     expect(isRealWorkflowEnabled("/app/pieces")).toBe(true);
+    expect(isRealWorkflowEnabled("/app/rentabilite")).toBe(true);
   });
 
   it("sends each role to its own first permitted workspace", () => {
