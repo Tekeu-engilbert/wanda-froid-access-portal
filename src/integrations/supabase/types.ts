@@ -803,6 +803,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_client_contract_tracking: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_client_quote_tracking: {
         Args: Record<PropertyKey, never>
         Returns: Json
