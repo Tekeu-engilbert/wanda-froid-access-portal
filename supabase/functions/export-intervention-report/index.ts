@@ -90,6 +90,13 @@ Deno.serve(async (request: Request) => {
     intervention.equipment_id ? admin.from("equipments").select("asset_code,designation,brand,model,serial_number").eq("id", intervention.equipment_id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
 
+  const { data: usedParts, error: usedPartsError } = await admin
+    .from("intervention_part_usages")
+    .select("quantity,unit_cost_ht,total_cost_ht,status,spare_parts(reference,designation,unit)")
+    .eq("intervention_id", intervention.id)
+    .order("created_at", { ascending: true });
+  if (usedPartsError) return json(502, { error: "Impossible de récupérer les pièces utilisées." });
+
   const pdf = await PDFDocument.create();
   pdf.setTitle(`Bon d'intervention ${report.reference ?? intervention.reference ?? ""}`);
   pdf.setAuthor("WANDA FROID");
@@ -163,6 +170,17 @@ Deno.serve(async (request: Request) => {
   line("N° de série", equipment?.serial_number);
   line("Type d'intervention", intervention.intervention_type);
   line("Technicien", report.technician_name);
+
+  section("Pièces détachées utilisées");
+  const activeParts = (usedParts ?? []).filter((item) => item.status === "active");
+  if ((usedParts ?? []).length === 0) line("Pièces", "Aucune pièce enregistrée.");
+  for (const item of usedParts ?? []) {
+    const part = Array.isArray(item.spare_parts) ? item.spare_parts[0] : item.spare_parts;
+    const label = `${part?.reference ?? "Référence"} — ${part?.designation ?? "Pièce"}`;
+    line(item.status === "active" ? "Utilisée" : "Annulée", `${label} · ${item.quantity} ${part?.unit ?? "unité"} · ${Number(item.unit_cost_ht).toFixed(2)} EUR HT/unité · ${Number(item.total_cost_ht).toFixed(2)} EUR HT`);
+  }
+  const partsTotal = activeParts.reduce((sum, item) => sum + Number(item.total_cost_ht), 0);
+  line("Total des pièces actives HT", `${partsTotal.toFixed(2)} EUR`);
 
   section("Checklist technique");
   const checklist = Array.isArray(report.checklist) ? report.checklist as Array<Record<string, unknown>> : [];
