@@ -233,7 +233,7 @@ export function RealProfitabilityPage() {
     }).sort((a,b)=>b.contribution-a.contribution);
     const clientsRows = [...clientRows.entries()].map(([id,row])=>{
       const linkedIds = new Set(data.quotes.filter((q) => q.client_id === id && q.currency === "EUR" && q.intervention_id && acceptedEURByIntervention.has(q.intervention_id)).map((q) => q.intervention_id!));
-      const contributionComplete = linkedIds.size > 0 && [...linkedIds].every((interventionId) => interventionRows.find((item) => item.id === interventionId)?.laborCostComplete === true);
+      const contributionComplete = linkedIds.size === 0 || [...linkedIds].every((interventionId) => interventionRows.find((item) => item.id === interventionId)?.laborCostComplete === true);
       return {id,...row,eurContribution:row.eurQuotes-row.eurCosts,contributionComplete};
     }).sort((a,b)=>b.eurQuotes-a.eurQuotes);
     const weeklyRows = [...weeklySummary.values()].sort((a,b) => b.weekStart.localeCompare(a.weekStart) || a.technician.localeCompare(b.technician));
