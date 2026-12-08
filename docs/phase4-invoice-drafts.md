@@ -30,3 +30,10 @@
 - Lorsqu’un projet de facture provient d’un devis lié à une intervention, la fiche de facture recherche le rapport validé associé à cette intervention.
 - Le rappel du rapport (diagnostic, travaux, pièces, recommandations) est affiché comme contexte de traçabilité ; il ne modifie pas les lignes, montants, TVA ou totaux copiés depuis le devis.
 - Sans intervention associée ou sans rapport validé, aucun contenu de rapport n’est ajouté.
+
+## Suivi des projets — 8 décembre 2026
+- La page présente des indicateurs distincts pour les brouillons actifs, les échéances indicatives dépassées, les échéances dans les sept jours et les projets sans échéance.
+- Les échéances de brouillons ne sont jamais qualifiées d'impayés.
+- La liste des projets affiche la référence interne, le statut brouillon et l'échéance éventuelle.
+- Une aide-mémoire visible rappelle les informations encore absentes des paramètres avant toute émission : siège social, forme juridique, régime de TVA et conditions de paiement.
+- Ces indicateurs ne constituent ni une émission de facture, ni un registre de paiements, ni une validation juridique ou fiscale.
