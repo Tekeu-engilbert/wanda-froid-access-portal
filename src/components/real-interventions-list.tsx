@@ -52,11 +52,27 @@ export function RealInterventionsList() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("tous");
   const [urgency, setUrgency] = useState("tous");
-  const [showForm, setShowForm] = useState(false);
+  const planningPrefill = (() => {
+    if (typeof window === "undefined") return null;
+    const params = new URLSearchParams(window.location.search);
+    const plannedDate = params.get("plannedDate") ?? "";
+    const startTime = params.get("startTime") ?? "";
+    const endTime = params.get("endTime") ?? "";
+    const technicianId = params.get("technicianId") ?? "";
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(plannedDate)
+      || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(startTime)
+      || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(endTime)
+      || endTime <= startTime || !technicianId) return null;
+    return { plannedDate, startTime, endTime, technicianId };
+  })();
+  const [showForm, setShowForm] = useState(Boolean(planningPrefill));
   const [form, setForm] = useState({
     client_id: "", site_id: "", equipment_id: "", title: "", description: "",
-    intervention_type: "depannage", urgency: "normale", planned_date: today(),
-    start_time: "08:00", end_time: "09:00", assigned_technician_id: "",
+    intervention_type: "depannage", urgency: "normale",
+    planned_date: planningPrefill?.plannedDate ?? today(),
+    start_time: planningPrefill?.startTime ?? "08:00",
+    end_time: planningPrefill?.endTime ?? "09:00",
+    assigned_technician_id: planningPrefill?.technicianId ?? "",
     internal_notes: "",
   });
 
@@ -297,6 +313,7 @@ export function RealInterventionsList() {
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["business", "interventions"] });
       setShowForm(false);
+      clearPlanningPrefill();
       setForm({ client_id: "", site_id: "", equipment_id: "", title: "", description: "", intervention_type: "depannage", urgency: "normale", planned_date: today(), start_time: "08:00", end_time: "09:00", assigned_technician_id: "", internal_notes: "" });
       toast.success("Intervention enregistrée dans la base partagée.");
     },
@@ -336,6 +353,10 @@ export function RealInterventionsList() {
   }, [interventionsQuery.data]);
 
   const updateForm = (patch: Partial<typeof form>) => setForm((current) => ({ ...current, ...patch }));
+  const clearPlanningPrefill = () => {
+    if (typeof window === "undefined" || !planningPrefill) return;
+    window.history.replaceState(window.history.state, "", window.location.pathname);
+  };
 
   return <div className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -426,7 +447,7 @@ export function RealInterventionsList() {
         <div className="space-y-1"><Label>Urgence *</Label><Select value={form.urgency} onValueChange={(v) => updateForm({ urgency: v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{Object.entries(urgencyLabels).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select></div>
         <div className="space-y-1"><Label>Date prévue *</Label><Input type="date" required value={form.planned_date} onChange={(e) => updateForm({ planned_date: e.target.value })} /><p className="text-xs text-muted-foreground">Heure locale de France métropolitaine (Europe/Paris).</p></div>
         <div className="grid grid-cols-2 gap-2"><div className="space-y-1"><Label>Début *</Label><Input type="time" required value={form.start_time} onChange={(e) => updateForm({ start_time: e.target.value })} /></div><div className="space-y-1"><Label>Fin *</Label><Input type="time" required value={form.end_time} onChange={(e) => updateForm({ end_time: e.target.value })} /></div></div>
-        {!isTechnicianOnly && <div className="space-y-1"><Label>Technicien *</Label><Select value={form.assigned_technician_id} onValueChange={(v) => updateForm({ assigned_technician_id: v })}><SelectTrigger><SelectValue placeholder="Affecter un technicien" /></SelectTrigger><SelectContent>{(techniciansQuery.data ?? []).map((t) => <SelectItem key={t.id} value={t.id}>{technicianName(t)}</SelectItem>)}</SelectContent></Select>{techniciansQuery.isError && <p className="text-xs text-destructive">Impossible de charger les techniciens.</p>}</div>}
+        {!isTechnicianOnly && <div className="space-y-1"><Label>Technicien *</Label><Select value={form.assigned_technician_id} onValueChange={(v) => updateForm({ assigned_technician_id: v })}><SelectTrigger><SelectValue placeholder="Affecter un technicien" /></SelectTrigger><SelectContent>{(techniciansQuery.data ?? []).map((t) => <SelectItem key={t.id} value={t.id}>{technicianName(t)}</SelectItem>)}</SelectContent></Select>{techniciansQuery.isError && <p className="text-xs text-destructive">Impossible de charger les techniciens.</p>}{planningPrefill && <p className="text-xs text-muted-foreground">Technicien et créneau préremplis depuis le comparateur. Vérifiez la disponibilité avant validation.</p>}</div>}
         <div className="space-y-1 sm:col-span-2"><Label>Description</Label><Input maxLength={2000} value={form.description} onChange={(e) => updateForm({ description: e.target.value })} placeholder="Précisions utiles pour l'intervention" /></div>
         <div className="space-y-1 sm:col-span-2"><Label>Notes internes</Label><Input maxLength={2000} value={form.internal_notes} onChange={(e) => updateForm({ internal_notes: e.target.value })} placeholder="Visible uniquement par le personnel habilité" /></div>
         {availabilityWarning && <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 sm:col-span-2">{availabilityWarning} Fuseau horaire : Europe/Paris. Cet avertissement n’empêche pas l’enregistrement ; les conflits réels et les absences restent bloqués par la base de données.</p>}
