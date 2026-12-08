@@ -192,10 +192,12 @@ revoke all on public.suppliers, public.purchase_orders, public.purchase_order_it
   public.purchase_receipts, public.purchase_receipt_items from anon;
 grant select, insert, update on public.suppliers to authenticated;
 grant select, insert, update on public.purchase_orders to authenticated;
-grant select, insert, update, delete on public.purchase_order_items to authenticated;
+grant select, delete on public.purchase_order_items to authenticated;
+grant insert (purchase_order_id,spare_part_id,description,ordered_quantity,unit_cost_ht_snapshot) on public.purchase_order_items to authenticated;
+grant update (spare_part_id,description,ordered_quantity,unit_cost_ht_snapshot) on public.purchase_order_items to authenticated;
 grant select on public.purchase_receipts, public.purchase_receipt_items to authenticated;
 revoke insert, update, delete on public.purchase_receipts, public.purchase_receipt_items from authenticated;
-revoke update (received_quantity) on public.purchase_order_items from authenticated;
+
 
 create or replace function private.submit_purchase_order(p_order_id uuid)
 returns void
