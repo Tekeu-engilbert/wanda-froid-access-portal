@@ -59,16 +59,18 @@ export function AdminSettingsPage() {
     setLoading(true);
     setError("");
     const db = supabase as any;
-    const [{ data, error: settingsError }, { data: auditData }] = await Promise.all([
-      db.from("company_settings").select("*").eq("id", 1).maybeSingle(),
+    const [{ data, error: settingsError }, { data: bankData, error: bankError }, { data: auditData }] = await Promise.all([
+      db.from("company_settings").select("id,company_name,country,activity_code,siren,siret,vat_number,registered_address,postal_code,city,legal_form,share_capital,registration_details,tax_regime,vat_status,vat_rate_default,contact_phone,contact_email,website,payment_terms,legal_mentions,timezone,currency,profile_completed,fiscal_information_confirmed,updated_at").eq("id", 1).maybeSingle(),
+      db.rpc("get_company_bank_details"),
       db.from("audit_log").select("id,action,created_at,details").eq("table_name", "company_settings").order("created_at", { ascending: false }).limit(10),
     ]);
-    if (settingsError) {
+    if (settingsError || bankError) {
       setError("Impossible de charger les paramètres. Vérifiez votre connexion et vos droits administrateur.");
     } else if (data) {
+      const combined = { ...data, ...(bankData ?? {}) };
       setForm({
         ...emptySettings,
-        ...Object.fromEntries(Object.entries(data).map(([key, value]) => [key, value == null ? "" : String(value)])),
+        ...Object.fromEntries(Object.entries(combined).map(([key, value]) => [key, value == null ? "" : String(value)])),
         fiscal_information_confirmed: Boolean(data.fiscal_information_confirmed),
         vat_rate_default: data.vat_rate_default == null ? "" : String(data.vat_rate_default),
       } as Settings);
@@ -109,12 +111,11 @@ export function AdminSettingsPage() {
 
     const payload = {
       ...form,
-      id: 1,
       vat_rate_default: form.vat_rate_default.trim() ? Number(form.vat_rate_default) : null,
       profile_completed: profileComplete,
       fiscal_information_confirmed: fiscalReady,
     };
-    const { error: saveError } = await (supabase as any).from("company_settings").upsert(payload, { onConflict: "id" });
+    const { error: saveError } = await (supabase as any).from("company_settings").update(payload).eq("id", 1);
     if (saveError) {
       setError(saveError.message?.includes("row-level security")
         ? "Enregistrement refusé : seuls les administrateurs actifs peuvent modifier ces informations."
