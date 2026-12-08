@@ -179,6 +179,9 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
       visit_date: report.visit_date,
       arrival_time: report.arrival_time?.slice(0, 5) ?? "",
       departure_time: report.departure_time?.slice(0, 5) ?? "",
+      break_minutes: String(report.break_minutes ?? 0),
+      overtime_minutes: String(report.overtime_minutes ?? 0),
+      billable_minutes: report.billable_minutes == null ? "" : String(report.billable_minutes),
       technician_name: report.technician_name ?? "",
       findings: report.findings, work_done: report.work_done,
       measurements: Object.fromEntries(Object.keys(emptyMeasurements).map((key) => [key, typeof m[key] === "string" ? m[key] as string : ""])),
@@ -211,6 +214,9 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
     visit_date: form.visit_date,
     arrival_time: form.arrival_time || null,
     departure_time: form.departure_time || null,
+    break_minutes: Math.max(0, Math.trunc(Number(form.break_minutes) || 0)),
+    overtime_minutes: Math.max(0, Math.trunc(Number(form.overtime_minutes) || 0)),
+    billable_minutes: form.billable_minutes.trim() === "" ? null : Math.max(0, Math.trunc(Number(form.billable_minutes))),
     technician_name: form.technician_name.trim() || null,
     findings: form.findings.trim(),
     work_done: form.work_done.trim(),
@@ -232,7 +238,8 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
         !Number.isFinite(payload.refrigerant_recovered_kg) || payload.refrigerant_recovered_kg < 0) {
         throw new Error("Vérifiez la date et les quantités de fluide.");
       }
-      if (submit && checklist.some((item) => item.required && !item.checked)) throw new Error("Cochez tous les contrôles obligatoires de la checklist avant de soumettre.");\n      if (submit) { const toMinutes = (value: string) => { const [h,m] = value.split(":").map(Number); return h * 60 + m; }; const gross = toMinutes(form.departure_time) - toMinutes(form.arrival_time); const breaks = Number(form.break_minutes || 0); const overtime = Number(form.overtime_minutes || 0); const billable = form.billable_minutes.trim() === "" ? gross - breaks : Number(form.billable_minutes); if (![breaks,overtime,billable].every(Number.isInteger) || breaks < 0 || overtime < 0 || billable < 0 || breaks > gross || overtime > gross - breaks || billable > gross - breaks) throw new Error("Vérifiez les pauses, heures supplémentaires et heures facturables : elles doivent rester cohérentes avec la durée de présence."); }
+      if (submit && checklist.some((item) => item.required && !item.checked)) throw new Error("Cochez tous les contrôles obligatoires de la checklist avant de soumettre.");
+      if (submit) { const toMinutes = (value: string) => { const [h,m] = value.split(":").map(Number); return h * 60 + m; }; const gross = toMinutes(form.departure_time) - toMinutes(form.arrival_time); const breaks = Number(form.break_minutes || 0); const overtime = Number(form.overtime_minutes || 0); const billable = form.billable_minutes.trim() === "" ? gross - breaks : Number(form.billable_minutes); if (![breaks,overtime,billable].every(Number.isInteger) || breaks < 0 || overtime < 0 || billable < 0 || breaks > gross || overtime > gross - breaks || billable > gross - breaks) throw new Error("Vérifiez les pauses, heures supplémentaires et heures facturables : elles doivent rester cohérentes avec la durée de présence."); }
       if (submit && (!form.arrival_time || !form.departure_time || form.departure_time <= form.arrival_time ||
         form.technician_name.trim().length < 2 || form.findings.trim().length < 10 || form.work_done.trim().length < 10)) {
         throw new Error("Pour soumettre : renseignez les heures, le nom du technicien, un constat et les travaux (10 caractères minimum).");
@@ -319,12 +326,16 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
           {input("Date de visite", "visit_date", "date")}
           {input("Heure d’arrivée réelle", "arrival_time", "time")}
           {input("Heure de départ réelle", "departure_time", "time")}
+          {input("Temps de pause (minutes)", "break_minutes", "number")}
+          {input("Heures supplémentaires (minutes)", "overtime_minutes", "number")}
+          {input("Temps facturable (minutes, vide = automatique)", "billable_minutes", "number")}
           {input("Nom du technicien", "technician_name")}
           {input("Nom du représentant client", "client_contact_name")}
           {input("Fluide ajouté (kg)", "refrigerant_added_kg", "number")}
           {input("Fluide récupéré (kg)", "refrigerant_recovered_kg", "number")}
         </div>
         <section className="space-y-3 rounded-lg border p-4">
+          <div className="rounded-md bg-muted/40 p-3 text-xs text-muted-foreground">La durée travaillée nette est calculée à partir des heures réelles moins les pauses. Les heures supplémentaires sont suivies séparément et incluses dans le temps travaillé. Si le temps facturable reste vide, il est égal au temps travaillé net.</div>
           <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-semibold">Checklist technique — {checklistTemplateQuery.data?.title ?? equipmentCategory}</h3><p className="text-xs text-muted-foreground">Contrôles adaptés à la catégorie de l’équipement. Les contrôles obligatoires doivent être cochés avant soumission.</p></div><span className="text-xs font-medium">{checklist.filter((item) => item.checked).length}/{checklist.length} contrôles</span></div>
           {checklistTemplateQuery.isPending ? <p className="text-xs text-muted-foreground">Chargement de la checklist…</p> : checklistTemplateQuery.isError ? <p className="text-xs text-destructive">Impossible de charger la checklist technique.</p> : checklist.length === 0 ? <p className="text-xs text-muted-foreground">Aucun contrôle configuré pour cette catégorie.</p> : <div className="space-y-2">{checklist.map((item,index) => <label key={item.id} className="flex items-start gap-2 rounded-md bg-muted/30 p-2 text-sm"><input type="checkbox" className="mt-1" checked={item.checked} disabled={readOnly} onChange={(event) => setChecklist((current) => current.map((entry,i) => i === index ? { ...entry, checked: event.target.checked } : entry))} /><span className="flex-1">{item.label}{item.required && <span className="ml-1 text-xs text-destructive">Obligatoire</span>}</span><span className="text-xs text-muted-foreground">{item.checked ? "Effectué" : "À faire"}</span></label>)}</div>}
         </section>
