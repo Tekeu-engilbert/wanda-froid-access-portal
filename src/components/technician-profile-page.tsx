@@ -19,7 +19,7 @@ type Profile = {
 };
 
 export function TechnicianProfilePage() {
-  const { roles } = useRole();
+  const { role } = useRole();
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState({ prenom: "", nom: "", telephone: "" });
 
@@ -60,7 +60,7 @@ export function TechnicianProfilePage() {
   const save = useMutation({
     mutationFn: async () => {
       if (!account.data?.id) throw new Error("Session expirée. Reconnectez-vous.");
-      if (roles.includes("client")) throw new Error("Cette fiche est réservée au profil technicien.");
+      if (role !== "technicien") throw new Error("Cette fiche est réservée au profil technicien.");
       const prenom = draft.prenom.trim();
       const nom = draft.nom.trim();
       const telephone = draft.telephone.trim();
