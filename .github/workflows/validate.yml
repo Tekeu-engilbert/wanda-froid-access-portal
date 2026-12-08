@@ -28,3 +28,20 @@ jobs:
         run: bun run test
       - name: Build application
         run: bun run build
+      - name: Install Playwright Chromium
+        run: npx --yes playwright install --with-deps chromium
+      - name: Start preview server
+        run: |
+          bun run preview -- --host 127.0.0.1 --port 4173 > /tmp/wanda-froid-preview.log 2>&1 &
+      - name: Wait for preview server
+        run: |
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:4173/connexion > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/wanda-froid-preview.log
+          exit 1
+      - name: Run multi-role browser tests
+        run: deno run --allow-all scripts/e2e/role-access.ts
+        env:
+          E2E_BASE_URL: http://127.0.0.1:4173
