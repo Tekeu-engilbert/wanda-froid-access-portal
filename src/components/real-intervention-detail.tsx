@@ -49,7 +49,7 @@ const eventLabels: Record<string, string> = {
   rapport_valide: "Rapport validé",
 };
 
-function eventDetails(event: Event): string[] {
+function eventDetails(event: Event, technicianNames: Map<string, string>): string[] {
   const details = event.details as Record<string, unknown>;
   const lines: string[] = [];
   if (typeof details.reference === "string") lines.push("Référence : " + details.reference);
@@ -67,7 +67,13 @@ function eventDetails(event: Event): string[] {
   } else if (typeof details.new_planned_start === "string" && typeof details.new_planned_end === "string") {
     lines.push(`Rendez-vous initial : ${new Date(details.new_planned_start).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })} – ${new Date(details.new_planned_end).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris" })}`);
   }
-  if (details.assignment_changed === true) lines.push("Technicien affecté modifié");
+  if (details.assignment_changed === true) {
+    const oldId = typeof details.old_assigned_technician_id === "string" ? details.old_assigned_technician_id : null;
+    const newId = typeof details.new_assigned_technician_id === "string" ? details.new_assigned_technician_id : null;
+    const nameFor = (id: string | null) => id ? technicianNames.get(id) ?? "Technicien non disponible" : "Aucun technicien";
+    lines.push("Ancien technicien : " + nameFor(oldId));
+    lines.push("Nouveau technicien : " + nameFor(newId));
+  }
   if (typeof details.review_note === "string" && details.review_note.trim()) lines.push("Motif : " + details.review_note);
   return lines;
 }
@@ -482,7 +488,7 @@ export function RealInterventionDetail({ id }: { id: string }) {
     <InterventionPartsPanel interventionId={intervention.id} equipmentId={intervention.equipment_id} canRecord={roles.includes("admin") || roles.includes("secretaire") || (roles.includes("technicien") && intervention.assigned_technician_id === userQuery.data?.id)} canCancel={roles.includes("admin") || roles.includes("secretaire")} />
     <Card><CardContent className="space-y-3 p-5"><div className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-muted-foreground" /><h2 className="font-semibold text-navy">Historique</h2></div>
       {eventsQuery.isPending ? <p className="text-sm text-muted-foreground">Chargement de l'historique…</p> : eventsQuery.isError ? <p className="text-sm text-destructive">Impossible de charger l'historique.</p> : eventsQuery.data?.length ? <ol className="space-y-4">{eventsQuery.data.map((event) => {
-        const details = eventDetails(event);
+        const details = eventDetails(event, labels?.technicians ?? new Map<string, string>());
         const transition = event.old_status && event.new_status ? " : " + (statusLabels[event.old_status] ?? event.old_status) + " → " + (statusLabels[event.new_status] ?? event.new_status) : event.new_status ? " : " + (statusLabels[event.new_status] ?? event.new_status) : "";
         return <li key={event.id} className="relative border-l-2 border-border pb-1 pl-4 last:border-transparent">
           <span className="absolute -left-[5px] top-1 h-2 w-2 rounded-full bg-primary" />
