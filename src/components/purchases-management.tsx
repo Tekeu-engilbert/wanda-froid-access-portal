@@ -37,6 +37,8 @@ export function PurchasesManagementPage() {
   const [selectedOrderId, setSelectedOrderId] = useState("");
   const [receiveQuantities, setReceiveQuantities] = useState<Record<string, string>>({});
   const [receiptNotes, setReceiptNotes] = useState("");
+  const [returnQuantities, setReturnQuantities] = useState<Record<string, string>>({});
+  const [returnNotes, setReturnNotes] = useState("");
 
   const suppliersQuery = useQuery({ queryKey: ["business", "suppliers"], enabled: canManage, queryFn: async () => {
     const { data, error } = await db.from("suppliers").select("id,name,contact_name,email,phone,vat_number,active").eq("active", true).order("name");
@@ -56,6 +58,19 @@ export function PurchasesManagementPage() {
   }});
   const receiptsQuery = useQuery({ queryKey: ["business", "purchase-orders", selectedOrderId, "receipts"], enabled: canManage && !!selectedOrderId, queryFn: async () => {
     const { data, error } = await db.from("purchase_receipts").select("id,reference,received_at,notes,purchase_receipt_items(quantity_received,unit_cost_ht_snapshot,purchase_order_items(description))").eq("purchase_order_id", selectedOrderId).order("received_at", { ascending: false });
+    if (error) throw error; return data ?? [];
+  }});
+  const returnableItemsQuery = useQuery({ queryKey: ["business", "purchase-orders", selectedOrderId, "returnable-items"], enabled: canManage && !!selectedOrderId, queryFn: async () => {
+    const { data, error } = await db.from("purchase_receipt_items")
+      .select("id,quantity_received,returned_quantity,unit_cost_ht_snapshot,purchase_receipts!inner(purchase_order_id),purchase_order_items(description,spare_parts(reference,unit))")
+      .eq("purchase_receipts.purchase_order_id", selectedOrderId)
+      .order("created_at");
+    if (error) throw error; return data ?? [];
+  }});
+  const returnsQuery = useQuery({ queryKey: ["business", "purchase-orders", selectedOrderId, "returns"], enabled: canManage && !!selectedOrderId, queryFn: async () => {
+    const { data, error } = await db.from("supplier_returns")
+      .select("id,reference,returned_at,notes,supplier_return_items(quantity_returned,unit_cost_ht_snapshot,purchase_receipt_items(purchase_order_items(description)))")
+      .eq("purchase_order_id", selectedOrderId).order("returned_at", { ascending: false });
     if (error) throw error; return data ?? [];
   }});
   const selectedOrder = useMemo(() => (ordersQuery.data ?? []).find((order: any) => order.id === selectedOrderId), [ordersQuery.data, selectedOrderId]);
@@ -106,6 +121,31 @@ export function PurchasesManagementPage() {
     ]);
     setReceiveQuantities({}); setReceiptNotes(""); toast.success("Réception enregistrée. Le stock a été mis à jour.");
   }, onError: (e: any) => toast.error(e.message || "Réception impossible.") });
+
+  const returnGoods = useMutation({ mutationFn: async () => {
+    const lines = (returnableItemsQuery.data ?? []).map((item: any) => ({
+      receipt_item_id: item.id,
+      quantity: Number(returnQuantities[item.id] || 0),
+    })).filter((line: any) => Number.isFinite(line.quantity) && line.quantity > 0);
+    if (!lines.length) throw new Error("Indiquez au moins une quantité à retourner.");
+    const { data, error } = await db.rpc("return_supplier_goods", {
+      p_order_id: selectedOrderId,
+      p_lines: lines,
+      p_returned_at: new Date().toISOString(),
+      p_notes: returnNotes.trim() || null,
+    });
+    if (error) throw error; return data;
+  }, onSuccess: async () => {
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: ["business", "purchase-orders"] }),
+      qc.invalidateQueries({ queryKey: ["business", "purchase-orders", selectedOrderId, "returnable-items"] }),
+      qc.invalidateQueries({ queryKey: ["business", "purchase-orders", selectedOrderId, "returns"] }),
+      qc.invalidateQueries({ queryKey: ["business", "spare-parts"] }),
+      qc.invalidateQueries({ queryKey: ["business", "spare-part-movements"] }),
+    ]);
+    setReturnQuantities({}); setReturnNotes("");
+    toast.success("Retour fournisseur enregistré. Le stock a été décrémenté.");
+  }, onError: (e: any) => toast.error(e.message || "Retour fournisseur impossible.") });
 
   if (!canManage) return <Card><CardContent className="p-8 text-center">Accès réservé à l’administration et au secrétariat.</CardContent></Card>;
 
@@ -167,6 +207,21 @@ export function PurchasesManagementPage() {
         <div className="space-y-1"><Label>Note de réception</Label><Input maxLength={500} value={receiptNotes} onChange={e=>setReceiptNotes(e.target.value)} placeholder="Bon de livraison, réserve, colis manquant…"/></div>
         <Button type="submit" disabled={receiveOrder.isPending}>{receiveOrder.isPending ? "Enregistrement…" : "Valider cette réception et mettre le stock à jour"}</Button>
       </form>}
+      {["recue","partiellement_recue"].includes(selectedOrder.status) && <form className="space-y-3 rounded-lg border p-3" onSubmit={e => { e.preventDefault(); returnGoods.mutate(); }}>
+        <div className="flex items-center gap-2 font-semibold"><Truck className="h-4 w-4"/>Retourner des articles au fournisseur</div>
+        {returnableItemsQuery.isPending ? <p className="text-sm text-muted-foreground">Chargement des articles reçus…</p> : returnableItemsQuery.isError ? <p className="text-sm text-destructive">Impossible de charger les articles reçus pour retour.</p> : (returnableItemsQuery.data ?? []).filter((item: any) => Number(item.quantity_received)>Number(item.returned_quantity)).length ? (returnableItemsQuery.data ?? []).filter((item: any) => Number(item.quantity_received)>Number(item.returned_quantity)).map((item: any) => {
+          const available = Number(item.quantity_received)-Number(item.returned_quantity);
+          return <div key={item.id} className="grid items-center gap-2 sm:grid-cols-[1fr_160px]">
+            <div className="text-sm"><p className="font-medium">{item.purchase_order_items?.spare_parts?.reference ?? "Pièce"} — {item.purchase_order_items?.description ?? "Article"}</p><p className="text-xs text-muted-foreground">Reçu : {qty(item.quantity_received)} · Déjà retourné : {qty(item.returned_quantity)} · Retournable : {qty(available)} {item.purchase_order_items?.spare_parts?.unit}</p></div>
+            <Input aria-label={"Quantité retournée pour "+(item.purchase_order_items?.description ?? "article")} type="number" min="0" max={available} step="0.001" placeholder="Quantité à retourner" value={returnQuantities[item.id] ?? ""} onChange={e=>setReturnQuantities({...returnQuantities,[item.id]:e.target.value})}/>
+          </div>;
+        }) : <p className="text-sm text-muted-foreground">Aucun article reçu disponible pour un nouveau retour.</p>}
+        <div className="space-y-1"><Label>Motif / note du retour</Label><Input maxLength={500} value={returnNotes} onChange={e=>setReturnNotes(e.target.value)} placeholder="Défaut, erreur de livraison, référence incorrecte…"/></div>
+        <Button type="submit" variant="outline" disabled={returnGoods.isPending || returnableItemsQuery.isPending || !(returnableItemsQuery.data ?? []).some((item: any)=>Number(item.quantity_received)>Number(item.returned_quantity))}>{returnGoods.isPending ? "Enregistrement…" : "Enregistrer le retour et mettre le stock à jour"}</Button>
+      </form>}
+      <div><h3 className="mb-2 font-semibold">Historique des retours fournisseur</h3>
+        {returnsQuery.isPending ? <p className="text-sm text-muted-foreground">Chargement…</p> : returnsQuery.isError ? <p className="text-sm text-destructive">Impossible de charger les retours fournisseur.</p> : returnsQuery.data?.length ? <div className="space-y-2">{returnsQuery.data.map((ret: any)=><div key={ret.id} className="rounded-lg border p-3"><div className="flex flex-wrap justify-between gap-2"><p className="font-medium">{ret.reference}</p><p className="text-xs text-muted-foreground">{new Date(ret.returned_at).toLocaleString("fr-FR",{timeZone:"Europe/Paris"})}</p></div>{ret.notes && <p className="text-xs text-muted-foreground">{ret.notes}</p>}<ul className="mt-2 space-y-1 text-sm">{(ret.supplier_return_items ?? []).map((line: any,i: number)=><li key={i}>{line.purchase_receipt_items?.purchase_order_items?.description ?? "Article"} : {qty(line.quantity_returned)} × {money(line.unit_cost_ht_snapshot)} HT</li>)}</ul></div>)}</div> : <p className="text-sm text-muted-foreground">Aucun retour fournisseur enregistré.</p>}
+      </div>
       <div><h3 className="mb-2 font-semibold">Historique des réceptions</h3>{receiptsQuery.isPending ? <p className="text-sm text-muted-foreground">Chargement…</p> : receiptsQuery.isError ? <p className="text-sm text-destructive">Impossible de charger l’historique des réceptions.</p> : receiptsQuery.data?.length ? <div className="space-y-2">{receiptsQuery.data.map((receipt: any)=><div key={receipt.id} className="rounded-lg border p-3"><div className="flex flex-wrap justify-between gap-2"><p className="font-medium">{receipt.reference}</p><p className="text-xs text-muted-foreground">{new Date(receipt.received_at).toLocaleString("fr-FR",{timeZone:"Europe/Paris"})}</p></div>{receipt.notes && <p className="text-xs text-muted-foreground">{receipt.notes}</p>}<ul className="mt-2 space-y-1 text-sm">{(receipt.purchase_receipt_items ?? []).map((line: any,i: number)=><li key={i}>{line.purchase_order_items?.description ?? "Ligne"} : {qty(line.quantity_received)} × {money(line.unit_cost_ht_snapshot)} HT</li>)}</ul></div>)}</div> : <p className="text-sm text-muted-foreground">Aucune réception enregistrée.</p>}</div>
     </CardContent></Card>}
   </div>;
