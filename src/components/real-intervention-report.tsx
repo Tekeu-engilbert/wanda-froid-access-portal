@@ -169,7 +169,7 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
         throw new Error("Pour soumettre : renseignez les heures, le nom du technicien, un constat et les travaux (10 caractères minimum).");
       }
       if (report) {
-        const { error } = await supabase.from("intervention_reports").update({ ...payload, status: submit ? "soumis" : "brouillon" }).eq("id", report.id);
+        const { error } = await supabase.from("intervention_reports").update({ ...payload, status: submit ? "soumis" : report.status === "a_corriger" ? "a_corriger" : "brouillon" }).eq("id", report.id);
         if (error) throw error;
       } else {
         const { error } = await supabase.from("intervention_reports").insert({
