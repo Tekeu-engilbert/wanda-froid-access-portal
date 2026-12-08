@@ -122,7 +122,7 @@ export function RealInterventionDetail({ id }: { id: string }) {
         supabase.from("clients").select("display_name").eq("id", current.client_id).maybeSingle(),
         supabase.from("client_sites").select("name,address,city,access_instructions").eq("id", current.site_id).maybeSingle(),
         current.equipment_id
-          ? supabase.from("equipments").select("asset_code,designation,brand,model").eq("id", current.equipment_id).maybeSingle()
+          ? supabase.from("equipments").select("asset_code,designation,brand,model,category").eq("id", current.equipment_id).maybeSingle()
           : Promise.resolve({ data: null, error: null }),
         supabase.rpc("list_active_technicians"),
       ]);
@@ -334,6 +334,7 @@ export function RealInterventionDetail({ id }: { id: string }) {
       siteName={labels?.site?.name}
       siteAddress={labels?.site ? [labels.site.address, labels.site.city].filter(Boolean).join(", ") : undefined}
       equipmentName={labels?.equipment ? `${labels.equipment.asset_code} · ${labels.equipment.designation}` : undefined}
+      equipmentCategory={labels?.equipment?.category ?? "Autre"}
       technicianName={labels?.technician}
     />
     <Card><CardContent className="space-y-3 p-5"><div className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-muted-foreground" /><h2 className="font-semibold text-navy">Historique</h2></div>
