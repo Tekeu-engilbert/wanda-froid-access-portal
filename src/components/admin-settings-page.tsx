@@ -88,7 +88,7 @@ export function AdminSettingsPage() {
 
   const profileComplete = Boolean(form.company_name.trim() && form.registered_address.trim() && form.postal_code.trim()
     && form.city.trim() && form.legal_form.trim() && form.siren.trim() && form.siret.trim());
-  const fiscalReady = Boolean(form.tax_regime.trim() && form.vat_status !== "a_confirmer" && form.fiscal_information_confirmed);
+  const fiscalReady = Boolean(profileComplete && form.tax_regime.trim() && form.vat_status !== "a_confirmer" && form.fiscal_information_confirmed);
 
   async function save() {
     setSaving(true);
@@ -103,8 +103,8 @@ export function AdminSettingsPage() {
       setSaving(false);
       return;
     }
-    if (form.fiscal_information_confirmed && (form.vat_status === "a_confirmer" || !form.tax_regime.trim())) {
-      setError("Renseignez le régime fiscal et le statut TVA avant de confirmer les informations fiscales.");
+    if (form.fiscal_information_confirmed && (!profileComplete || form.vat_status === "a_confirmer" || !form.tax_regime.trim())) {
+      setError("Complétez d’abord l’identité officielle et le siège de l’entreprise, puis renseignez le régime fiscal et la situation TVA avant de confirmer.");
       setSaving(false);
       return;
     }
@@ -191,7 +191,7 @@ export function AdminSettingsPage() {
         <FormField label="Taux de TVA par défaut (%)" name="vat_rate_default" value={form.vat_rate_default} onChange={update} type="number" placeholder="À définir" help="Les taux spécifiques par ligne de document restent gérés séparément." />
       </div>
       <label className="mt-4 flex items-start gap-3 rounded-lg border p-3 text-sm">
-        <input type="checkbox" className="mt-1 h-4 w-4" checked={form.fiscal_information_confirmed} onChange={(e) => update("fiscal_information_confirmed", e.target.checked)} disabled={!form.tax_regime.trim() || form.vat_status === "a_confirmer"} />
+        <input type="checkbox" className="mt-1 h-4 w-4" checked={form.fiscal_information_confirmed} onChange={(e) => update("fiscal_information_confirmed", e.target.checked)} disabled={!profileComplete || !form.tax_regime.trim() || form.vat_status === "a_confirmer"} />
         <span><strong>Je confirme avoir vérifié les informations fiscales et le régime de TVA.</strong><span className="mt-1 block text-xs text-muted-foreground">Cette confirmation sera enregistrée et auditée. Elle ne doit être cochée qu’après contrôle des justificatifs.</span></span>
       </label>
       {!fiscalReady && <p className="mt-2 text-xs text-amber-700">L’émission des factures définitives doit rester désactivée tant que cette section n’est pas complétée et confirmée.</p>}
