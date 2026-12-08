@@ -38,7 +38,7 @@ const typeLabels: Record<string, string> = {
 };
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 const addBusinessDays = (date: string, offset: number) => {
-  const [year, month, day] = date.split("-").map(Number);
+  const [year, month, day] = date.split("-").map(Number) as [number, number, number];
   return new Date(Date.UTC(year, month - 1, day + offset)).toISOString().slice(0, 10);
 };
 const technicianName = (t: TechnicianOption) => [t.prenom, t.nom].filter(Boolean).join(" ") || "Technicien";

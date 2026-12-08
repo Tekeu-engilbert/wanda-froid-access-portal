@@ -17,7 +17,7 @@ export type TechnicianAbsenceInterval = {
 };
 
 function addBusinessDays(date: string, offset: number) {
-  const [year, month, day] = date.split("-").map(Number);
+  const [year, month, day] = date.split("-").map(Number) as [number, number, number];
   return new Date(Date.UTC(year, month - 1, day + offset)).toISOString().slice(0, 10);
 }
 
@@ -134,7 +134,7 @@ export type TechnicianFreeSlotResult = {
 export function calculateTechnicianFreeSlots(input: {
   technicianId: string;
   date: string;
-  schedule?: TechnicianScheduleRow;
+  schedule?: TechnicianScheduleRow | undefined;
   absences: TechnicianBusyInterval[];
   interventions: TechnicianBusyInterval[];
   /** Current instant in milliseconds; defaults to the browser clock. */
@@ -239,7 +239,7 @@ export function evaluateTechnicianAssignment(input: {
   technicianId: string;
   plannedStart: string;
   plannedEnd: string;
-  schedule?: TechnicianScheduleRow;
+  schedule?: TechnicianScheduleRow | undefined;
   absences: TechnicianBusyInterval[];
   interventions: TechnicianBusyInterval[];
   now?: number;

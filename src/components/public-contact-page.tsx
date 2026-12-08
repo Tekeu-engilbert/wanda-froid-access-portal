@@ -4,7 +4,7 @@ import { ArrowRight, Building2, Clock3, House, Send } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
-const enabled = import.meta.env.VITE_PUBLIC_INTAKE_ENABLED === "true";
+const enabled = import.meta.env["VITE_PUBLIC_INTAKE_ENABLED"] === "true";
 
 type FormValues = {
   clientType: "professionnel" | "particulier";

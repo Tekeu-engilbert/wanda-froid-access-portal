@@ -7,7 +7,7 @@ export const visitStateLabels: Record<VisitState, string> = { planifiee: "Planif
 export function visitDates(startIso: string, endIso: string, freq: Frequency): string[] {
   const step: Record<Frequency, number> = { mensuelle: 1, trimestrielle: 3, semestrielle: 6, annuelle: 12 };
   const monthStep = step[freq];
-  const [y, m, d] = startIso.split("-").map(Number);
+  const [y, m, d] = startIso.split("-").map(Number) as [number, number, number];
   const out: string[] = [];
   for (let i = 0; ; i += monthStep) {
     const dt = new Date(Date.UTC(y ?? 0, (m ?? 1) - 1 + i, d ?? 1));

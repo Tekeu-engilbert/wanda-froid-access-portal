@@ -252,7 +252,7 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
         throw new Error("Vérifiez la date et les quantités de fluide.");
       }
       if (submit && checklist.some((item) => item.required && !item.checked)) throw new Error("Cochez tous les contrôles obligatoires de la checklist avant de soumettre.");
-      if (submit) { const toMinutes = (value: string) => { const [h,m] = value.split(":").map(Number); return h * 60 + m; }; const gross = toMinutes(form.departure_time) - toMinutes(form.arrival_time); const breaks = Number(form.break_minutes || 0); const overtime = Number(form.overtime_minutes || 0); const billable = form.billable_minutes.trim() === "" ? gross - breaks : Number(form.billable_minutes); if (![breaks,overtime,billable].every(Number.isInteger) || breaks < 0 || overtime < 0 || billable < 0 || breaks > gross || overtime > gross - breaks || billable > gross - breaks) throw new Error("Vérifiez les pauses, heures supplémentaires et heures facturables : elles doivent rester cohérentes avec la durée de présence."); }
+      if (submit) { const toMinutes = (value: string) => { const [h,m] = value.split(":").map(Number) as [number, number, number]; return h * 60 + m; }; const gross = toMinutes(form.departure_time) - toMinutes(form.arrival_time); const breaks = Number(form.break_minutes || 0); const overtime = Number(form.overtime_minutes || 0); const billable = form.billable_minutes.trim() === "" ? gross - breaks : Number(form.billable_minutes); if (![breaks,overtime,billable].every(Number.isInteger) || breaks < 0 || overtime < 0 || billable < 0 || breaks > gross || overtime > gross - breaks || billable > gross - breaks) throw new Error("Vérifiez les pauses, heures supplémentaires et heures facturables : elles doivent rester cohérentes avec la durée de présence."); }
       if (submit && (!form.arrival_time || !form.departure_time || form.departure_time <= form.arrival_time ||
         form.technician_name.trim().length < 2 || form.findings.trim().length < 10 || form.work_done.trim().length < 10)) {
         throw new Error("Pour soumettre : renseignez les heures, le nom du technicien, un constat et les travaux (10 caractères minimum).");
@@ -319,12 +319,12 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
       <div className="hidden border-b-2 border-navy pb-3 print:block">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h1 className="text-xl font-bold text-navy">{companyProfile.company_name || company.name}</h1>
-            {(companyProfile.registered_address || companyProfile.city) && <p className="text-xs text-muted-foreground">{[companyProfile.registered_address, companyProfile.postal_code, companyProfile.city, companyProfile.country].filter(Boolean).join(", ")}</p>}
-            <p className="text-xs text-muted-foreground">SIREN : {companyProfile.siren || company.siren} · SIRET : {companyProfile.siret || company.siret}</p>
-            <p className="text-xs text-muted-foreground">TVA : {companyProfile.vat_number || company.vatNumber} · NAF : {companyProfile.activity_code || company.activityCode}</p>
-            {(companyProfile.contact_phone || companyProfile.contact_email) && <p className="text-xs text-muted-foreground">{[companyProfile.contact_phone, companyProfile.contact_email].filter(Boolean).join(" · ")}</p>}
-            {(companyProfile.legal_form || companyProfile.share_capital) && <p className="text-xs text-muted-foreground">{[companyProfile.legal_form, companyProfile.share_capital].filter(Boolean).join(" · ")}</p>}
+            <h1 className="text-xl font-bold text-navy">{companyProfile["company_name"] || company.name}</h1>
+            {(companyProfile["registered_address"] || companyProfile["city"]) && <p className="text-xs text-muted-foreground">{[companyProfile["registered_address"], companyProfile["postal_code"], companyProfile["city"], companyProfile["country"]].filter(Boolean).join(", ")}</p>}
+            <p className="text-xs text-muted-foreground">SIREN : {companyProfile["siren"] || company.siren} · SIRET : {companyProfile["siret"] || company.siret}</p>
+            <p className="text-xs text-muted-foreground">TVA : {companyProfile["vat_number"] || company.vatNumber} · NAF : {companyProfile["activity_code"] || company.activityCode}</p>
+            {(companyProfile["contact_phone"] || companyProfile["contact_email"]) && <p className="text-xs text-muted-foreground">{[companyProfile["contact_phone"], companyProfile["contact_email"]].filter(Boolean).join(" · ")}</p>}
+            {(companyProfile["legal_form"] || companyProfile["share_capital"]) && <p className="text-xs text-muted-foreground">{[companyProfile["legal_form"], companyProfile["share_capital"]].filter(Boolean).join(" · ")}</p>}
           </div>
           <div className="text-right"><h2 className="font-bold">BON D’INTERVENTION</h2><p className="text-sm">{intervention.reference}</p><p className="text-xs text-muted-foreground">Édité le {new Date().toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}</p></div>
         </div>

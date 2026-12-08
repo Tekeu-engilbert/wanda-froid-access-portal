@@ -52,29 +52,29 @@ const eventLabels: Record<string, string> = {
 function eventDetails(event: Event, technicianNames: Map<string, string>): string[] {
   const details = event.details as Record<string, unknown>;
   const lines: string[] = [];
-  if (typeof details.reference === "string") lines.push("Référence : " + details.reference);
-  if (typeof details.title === "string") lines.push("Objet : " + details.title);
-  if (details.title_changed === true) lines.push("Objet de l'intervention modifié");
-  if (details.schedule_changed === true) {
+  if (typeof details["reference"] === "string") lines.push("Référence : " + details["reference"]);
+  if (typeof details["title"] === "string") lines.push("Objet : " + details["title"]);
+  if (details["title_changed"] === true) lines.push("Objet de l'intervention modifié");
+  if (details["schedule_changed"] === true) {
     lines.push("Date ou horaires du rendez-vous modifiés");
     const slotLabel = (start: string, end: string) =>
       `${new Date(start).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })} – ${new Date(end).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris" })}`;
-    if (typeof details.old_planned_start === "string" && typeof details.old_planned_end === "string"
-      && typeof details.new_planned_start === "string" && typeof details.new_planned_end === "string") {
-      lines.push(`Ancien rendez-vous : ${slotLabel(details.old_planned_start, details.old_planned_end)}`);
-      lines.push(`Nouveau rendez-vous : ${slotLabel(details.new_planned_start, details.new_planned_end)}`);
+    if (typeof details["old_planned_start"] === "string" && typeof details["old_planned_end"] === "string"
+      && typeof details["new_planned_start"] === "string" && typeof details["new_planned_end"] === "string") {
+      lines.push(`Ancien rendez-vous : ${slotLabel(details["old_planned_start"], details["old_planned_end"])}`);
+      lines.push(`Nouveau rendez-vous : ${slotLabel(details["new_planned_start"], details["new_planned_end"])}`);
     }
-  } else if (typeof details.new_planned_start === "string" && typeof details.new_planned_end === "string") {
-    lines.push(`Rendez-vous initial : ${new Date(details.new_planned_start).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })} – ${new Date(details.new_planned_end).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris" })}`);
+  } else if (typeof details["new_planned_start"] === "string" && typeof details["new_planned_end"] === "string") {
+    lines.push(`Rendez-vous initial : ${new Date(details["new_planned_start"]).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })} – ${new Date(details["new_planned_end"]).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris" })}`);
   }
-  if (details.assignment_changed === true) {
-    const oldId = typeof details.old_assigned_technician_id === "string" ? details.old_assigned_technician_id : null;
-    const newId = typeof details.new_assigned_technician_id === "string" ? details.new_assigned_technician_id : null;
+  if (details["assignment_changed"] === true) {
+    const oldId = typeof details["old_assigned_technician_id"] === "string" ? details["old_assigned_technician_id"] : null;
+    const newId = typeof details["new_assigned_technician_id"] === "string" ? details["new_assigned_technician_id"] : null;
     const nameFor = (id: string | null) => id ? technicianNames.get(id) ?? "Technicien non disponible" : "Aucun technicien";
     lines.push("Ancien technicien : " + nameFor(oldId));
     lines.push("Nouveau technicien : " + nameFor(newId));
   }
-  if (typeof details.review_note === "string" && details.review_note.trim()) lines.push("Motif : " + details.review_note);
+  if (typeof details["review_note"] === "string" && details["review_note"].trim()) lines.push("Motif : " + details["review_note"]);
   return lines;
 }
 

@@ -10,17 +10,17 @@ function partsInBusinessTimeZone(date: Date) {
 
 export function formatBusinessDateTimeLocal(date: Date) {
   const p = partsInBusinessTimeZone(date);
-  return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
+  return { date: `${p["year"]}-${p["month"]}-${p["day"]}`, time: `${p["hour"]}:${p["minute"]}` };
 }
 
 export function businessDateTimeToUtc(date: string, time: string) {
-  const [year, month, day] = date.split("-").map(Number);
-  const [hour, minute] = time.split(":").map(Number);
+  const [year, month, day] = date.split("-").map(Number) as [number, number, number];
+  const [hour, minute] = time.split(":").map(Number) as [number, number, number];
   const target = Date.UTC(year, month - 1, day, hour, minute);
   let guess = target;
   for (let i = 0; i < 3; i += 1) {
     const p = partsInBusinessTimeZone(new Date(guess));
-    const represented = Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour), Number(p.minute));
+    const represented = Date.UTC(Number(p["year"]), Number(p["month"]) - 1, Number(p["day"]), Number(p["hour"]), Number(p["minute"]));
     guess += target - represented;
   }
   const result = new Date(guess);
@@ -30,7 +30,7 @@ export function businessDateTimeToUtc(date: string, time: string) {
 }
 
 export function businessWeekday(date: string) {
-  const [year, month, day] = date.split("-").map(Number);
+  const [year, month, day] = date.split("-").map(Number) as [number, number, number];
   const dayOfWeek = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
   return dayOfWeek === 0 ? 7 : dayOfWeek;
 }

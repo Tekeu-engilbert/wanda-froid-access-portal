@@ -139,7 +139,7 @@ export function RealProfitabilityPage() {
       coverage.reports += 1;
       laborCoverageByIntervention.set(report.intervention_id, coverage);
       if (!report.arrival_time || !report.departure_time) { coverage.unpriced += 1; continue; }
-      const toMinutes = (value: string) => { const [h,m,s] = value.split(":").map(Number); return h * 60 + m + (s || 0) / 60; };
+      const toMinutes = (value: string) => { const [h,m,s] = value.split(":").map(Number) as [number, number, number]; return h * 60 + m + (s || 0) / 60; };
       const grossDuration = toMinutes(report.departure_time) - toMinutes(report.arrival_time);
       const breakMinutes = Math.max(0, number(report.break_minutes));
       const duration = grossDuration - breakMinutes;
@@ -148,7 +148,7 @@ export function RealProfitabilityPage() {
       totalBillableMinutes += report.billable_minutes == null ? duration : Math.min(duration, Math.max(0, number(report.billable_minutes)));
       const technicianId = interventions.get(report.intervention_id)?.assigned_technician_id;
       if (!technicianId) { coverage.unpriced += 1; continue; }
-      const [year, month, day] = report.visit_date.split("-").map(Number);
+      const [year, month, day] = report.visit_date.split("-").map(Number) as [number, number, number];
       const visitDay = new Date(Date.UTC(year, month - 1, day));
       const weekday = visitDay.getUTCDay() || 7;
       visitDay.setUTCDate(visitDay.getUTCDate() - weekday + 1);
@@ -333,7 +333,7 @@ export function RealProfitabilityPage() {
     }
     const rows = [...grouped.values()];
     const previousCost = new Map(rows.map((row) => {
-      const [year, month] = row.month.split("-").map(Number);
+      const [year, month] = row.month.split("-").map(Number) as [number, number, number];
       const previous = new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 7);
       const match = grouped.get(`${row.technicianId}:${previous}`);
       return [row.key, match && match.pricedInterventions > 0 ? match.laborCost + match.premiumCost : null] as const;

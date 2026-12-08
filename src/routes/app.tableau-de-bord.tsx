@@ -56,16 +56,16 @@ function Dashboard() {
       setError("Les indicateurs n'ont pas pu être chargés. Vérifiez les autorisations de votre compte ou réessayez.");
     } else {
       setCounts({
-        clients: results[0].count ?? 0,
-        equipments: results[1].count ?? 0,
-        interventions: results[2].count ?? 0,
-        plannedInterventions: results[3].count ?? 0,
-        contracts: results[4].count ?? 0,
-        quotes: results[5].count ?? 0,
-        quotesAwaiting: canViewCommercial ? results[6].count ?? 0 : 0,
-        remindersDue: canViewCommercial ? results[7].count ?? 0 : 0,
-        quotesExpired: canViewCommercial ? results[8].count ?? 0 : 0,
-        invoiceDrafts: canViewCommercial ? results[9].count ?? 0 : 0,
+        clients: results[0]?.count ?? 0,
+        equipments: results[1]?.count ?? 0,
+        interventions: results[2]?.count ?? 0,
+        plannedInterventions: results[3]?.count ?? 0,
+        contracts: results[4]?.count ?? 0,
+        quotes: results[5]?.count ?? 0,
+        quotesAwaiting: canViewCommercial ? results[6]?.count ?? 0 : 0,
+        remindersDue: canViewCommercial ? results[7]?.count ?? 0 : 0,
+        quotesExpired: canViewCommercial ? results[8]?.count ?? 0 : 0,
+        invoiceDrafts: canViewCommercial ? results[9]?.count ?? 0 : 0,
       });
     }
     setLoading(false);

@@ -116,7 +116,7 @@ export function PurchasesManagementPage() {
   }, [financeInvoicesQuery.data, financeFrom, financeTo, financeSupplierId]);
 
   const reconciliation = useMemo(() => {
-    const rows = (financeInvoicesQuery.data ?? []).filter((invoice) =>
+    const rows = (financeInvoicesQuery.data ?? []).filter((invoice: any) =>
       (!financeFrom || invoice.invoice_date >= financeFrom) &&
       (!financeTo || invoice.invoice_date <= financeTo) &&
       (financeSupplierId === "all" || invoice.supplier_id === financeSupplierId)
@@ -133,16 +133,16 @@ export function PurchasesManagementPage() {
     for (const invoice of rows) {
       const messages = [];
       const lines = invoice.supplier_invoice_items ?? [];
-      const activePayments = (invoice.supplier_invoice_payments ?? []).filter((payment) => !(payment.supplier_invoice_payment_reversals ?? []).length);
-      const paid = activePayments.reduce((sum, payment) => sum + Number(payment.amount), 0);
-      const credits = (invoice.supplier_credit_notes ?? []).reduce((sum, note) => sum + Number(note.total_ttc), 0);
-      const refunds = (invoice.supplier_credit_notes ?? []).flatMap(note => note.supplier_credit_note_refunds ?? []).reduce((sum, refund) => sum + Number(refund.amount), 0);
+      const activePayments = (invoice.supplier_invoice_payments ?? []).filter((payment: any) => !(payment.supplier_invoice_payment_reversals ?? []).length);
+      const paid = activePayments.reduce((sum: any, payment: any) => sum + Number(payment.amount), 0);
+      const credits = (invoice.supplier_credit_notes ?? []).reduce((sum: any, note: any) => sum + Number(note.total_ttc), 0);
+      const refunds = (invoice.supplier_credit_notes ?? []).flatMap(note: any => note.supplier_credit_note_refunds ?? []).reduce((sum: any, refund: any) => sum + Number(refund.amount), 0);
       const total = Number(invoice.total_ttc);
       if (paid - refunds - (total - credits) > 0.01) { overpaidCount += 1; messages.push("Règlements nets supérieurs à la dette après avoirs (remboursement à vérifier)"); }
       if (!lines.length) { missingLinesCount += 1; messages.push("Aucune ligne de facture"); }
-      const lineHt = lines.reduce((sum, line) => sum + Number(line.line_ht ?? 0), 0);
-      const lineVat = lines.reduce((sum, line) => sum + Number(line.line_vat ?? 0), 0);
-      const lineTtc = lines.reduce((sum, line) => sum + Number(line.line_ttc ?? 0), 0);
+      const lineHt = lines.reduce((sum: any, line: any) => sum + Number(line.line_ht ?? 0), 0);
+      const lineVat = lines.reduce((sum: any, line: any) => sum + Number(line.line_vat ?? 0), 0);
+      const lineTtc = lines.reduce((sum: any, line: any) => sum + Number(line.line_ttc ?? 0), 0);
       if (lines.length && (Math.abs(lineHt - Number(invoice.total_ht)) > 0.02 || Math.abs(lineVat - Number(invoice.total_vat)) > 0.02 || Math.abs(lineTtc - total) > 0.02)) {
         totalsMismatchCount += 1; messages.push("Somme des lignes différente des totaux de facture");
       }
@@ -152,9 +152,9 @@ export function PurchasesManagementPage() {
       for (const line of lines) {
         if (!line.purchase_order_item_id || !line.purchase_order_items) { unlinkedLinesCount += 1; continue; }
         const receiptLines = line.purchase_order_items.purchase_receipt_items ?? [];
-        const netReceived = receiptLines.reduce((sum, receiptLine) => {
+        const netReceived = receiptLines.reduce((sum: any, receiptLine: any) => {
           const returnEntries = receiptLine.supplier_return_items ?? [];
-          const ledgerReturned = returnEntries.reduce((returnSum, entry) => returnSum + Number(entry.quantity_returned), 0);
+          const ledgerReturned = returnEntries.reduce((returnSum: any, entry: any) => returnSum + Number(entry.quantity_returned), 0);
           if (Math.abs(ledgerReturned - Number(receiptLine.returned_quantity ?? 0)) > 0.0001) invoiceHasReturnLedgerMismatch = true;
           return sum + Math.max(0, Number(receiptLine.quantity_received) - ledgerReturned);
         }, 0);
@@ -229,15 +229,15 @@ export function PurchasesManagementPage() {
       const remaining = Math.max(0, Number(item.received_quantity) - (billedByItem.get(item.id) ?? 0));
       const values = invoiceLineValues[item.id] ?? { quantity: String(remaining), unit_price_ht: String(item.unit_cost_ht_snapshot), vat_rate: "20" };
       return { order_item_id: item.id, description: item.description, quantity: Number(values.quantity), unit_price_ht: Number(values.unit_price_ht), vat_rate: Number(values.vat_rate), remaining };
-    }).filter(line => line.quantity > 0);
-    if (!invoiceForm.invoice_number.trim() || !lines.length || lines.some(line => !Number.isFinite(line.quantity) || line.quantity <= 0 || line.quantity > line.remaining || !Number.isFinite(line.unit_price_ht) || line.unit_price_ht < 0 || !Number.isFinite(line.vat_rate) || line.vat_rate < 0 || line.vat_rate > 100)) throw new Error("Vérifiez le numéro de facture et les quantités, prix HT et taux de TVA saisis.");
+    }).filter(line: any => line.quantity > 0);
+    if (!invoiceForm.invoice_number.trim() || !lines.length || lines.some(line: any => !Number.isFinite(line.quantity) || line.quantity <= 0 || line.quantity > line.remaining || !Number.isFinite(line.unit_price_ht) || line.unit_price_ht < 0 || !Number.isFinite(line.vat_rate) || line.vat_rate < 0 || line.vat_rate > 100)) throw new Error("Vérifiez le numéro de facture et les quantités, prix HT et taux de TVA saisis.");
     const { error } = await db.rpc("register_supplier_invoice", {
       p_supplier_id: (selectedOrder as any).supplier_id,
       p_purchase_order_id: selectedOrderId,
       p_invoice_number: invoiceForm.invoice_number.trim(),
       p_invoice_date: invoiceForm.invoice_date,
       p_due_date: invoiceForm.due_date || null,
-      p_lines: lines.map(({ remaining, ...line }) => line),
+      p_lines: lines.map(({ remaining, ...line }: any) => line),
       p_notes: invoiceForm.notes.trim() || null,
     });
     if (error) throw error;

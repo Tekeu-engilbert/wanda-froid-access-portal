@@ -51,13 +51,13 @@ export function DocShell({ title, children }: { title: string; children: ReactNo
 export function CompanyHeader({ docTitle, number, lines }: { docTitle: string; number: string; lines: [string, string][] }) {
   const profile = useCompanyDocumentProfile();
   const data = profile.data ?? {};
-  const name = data.company_name || company.name;
-  const siren = data.siren;
-  const siret = data.siret;
-  const vat = data.vat_number;
-  const naf = data.activity_code;
-  const address = [data.registered_address, data.postal_code, data.city, data.country].filter(Boolean).join(", ");
-  const contact = [data.contact_phone, data.contact_email, data.website].filter(Boolean).join(" · ");
+  const name = data["company_name"] || company.name;
+  const siren = data["siren"];
+  const siret = data["siret"];
+  const vat = data["vat_number"];
+  const naf = data["activity_code"];
+  const address = [data["registered_address"], data["postal_code"], data["city"], data["country"]].filter(Boolean).join(", ");
+  const contact = [data["contact_phone"], data["contact_email"], data["website"]].filter(Boolean).join(" · ");
   return (
     <header className="flex items-start justify-between gap-6 border-b-2 border-navy pb-3">
       <div>
@@ -68,7 +68,7 @@ export function CompanyHeader({ docTitle, number, lines }: { docTitle: string; n
         {vat && <p>TVA intracommunautaire : {vat}</p>}
         {naf && <p>Code NAF : {naf}</p>}
         {contact && <p>{contact}</p>}
-        {(data.legal_form || data.share_capital || data.registration_details) && <p>{[data.legal_form, data.share_capital, data.registration_details].filter(Boolean).join(" · ")}</p>}
+        {(data["legal_form"] || data["share_capital"] || data["registration_details"]) && <p>{[data["legal_form"], data["share_capital"], data["registration_details"]].filter(Boolean).join(" · ")}</p>}
       </div>
       <div className="text-right">
         <p className="text-2xl font-bold uppercase tracking-wide text-navy">{docTitle}</p>
@@ -84,9 +84,9 @@ export function LegalFooter() {
   const data = profile.data ?? {};
   return (
     <footer className="mt-auto border-t pt-2 text-center text-[8.5px] text-neutral-600">
-      {[data.company_name || company.name, data.siren ? "SIREN " + data.siren : "", data.siret ? "SIRET " + data.siret : "", data.vat_number ? "TVA " + data.vat_number : ""].filter(Boolean).join(" · ")}
-      {data.legal_mentions ? " · " + data.legal_mentions : ""}
-      {!data.fiscal_information_confirmed && " · Informations fiscales à confirmer"}
+      {[data["company_name"] || company.name, data["siren"] ? "SIREN " + data["siren"] : "", data["siret"] ? "SIRET " + data["siret"] : "", data["vat_number"] ? "TVA " + data["vat_number"] : ""].filter(Boolean).join(" · ")}
+      {data["legal_mentions"] ? " · " + data["legal_mentions"] : ""}
+      {!data["fiscal_information_confirmed"] && " · Informations fiscales à confirmer"}
     </footer>
   );
 }

@@ -44,7 +44,7 @@ const toDateKey = (date: Date) => `${date.getUTCFullYear()}-${String(date.getUTC
 const calendarDate = (date: Date) => {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: BUSINESS_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date);
   const values = Object.fromEntries(parts.filter((part) => part.type !== "literal").map((part) => [part.type, part.value]));
-  return new Date(Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day), 12));
+  return new Date(Date.UTC(Number(values["year"]), Number(values["month"]) - 1, Number(values["day"]), 12));
 };
 const businessDayStart = (date: Date) => businessDateTimeToUtc(toDateKey(date), "00:00");
 const startOfWeek = (date: Date) => {
