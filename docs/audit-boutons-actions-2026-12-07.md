@@ -1,77 +1,97 @@
 # Audit fonctionnel des boutons et actions — WANDA FROID
 
-Date : 7 décembre 2026  
-Périmètre : interface publique, authentification, espace interne, espace client, documents et boîte des demandes publiques.
+**Mise à jour :** 8 décembre 2026  
+**Dépôt :** `Tekeu-engilbert/wanda-froid-access-portal`  
+**Branche :** `main`  
+**Révision de référence :** `9750993bae0a4e83ef3d8e916699d913bb557396`  
+**Projet Supabase observé :** `teko-test` (`gfvsdjtnbupckfuxrozy`)
 
-## Règle de validation
+## 1. Objet et règle de validation
 
-Un bouton est considéré comme réellement opérationnel uniquement si son action a un effet vérifiable et cohérent avec son libellé : navigation vers la bonne page, validation puis persistance des données, génération locale annoncée comme telle, impression, ouverture d'un lien ou appel d'un service réel. Une notification « succès » ne suffit pas si aucune opération réelle n'a eu lieu.
+Cet audit remplace l'inventaire du 7 décembre, devenu obsolète après le raccordement progressif des modules métier à Supabase.
 
-Les fonctions locales de démonstration sont autorisées uniquement dans le mode Démonstration, clairement signalé. Elles ne doivent pas être présentées comme des actions serveur.
+Une action est considérée comme réellement opérationnelle uniquement si son effet est cohérent avec son libellé et vérifiable : lecture/écriture serveur, transition métier autorisée, navigation, génération de document, impression ou ouverture d'un lien. Une notification de succès isolée ne prouve pas la persistance.
 
-## Correctif de sécurité fonctionnelle appliqué
+Les statuts ci-dessous distinguent :
+- **Connecté au backend** : le code appelle Supabase ou une fonction serveur ; cela ne certifie pas à lui seul tous les parcours.
+- **Opération locale** : effet limité au navigateur ou à l'appareil.
+- **À éprouver** : le code et/ou le schéma existent, mais les scénarios réels multi-comptes ou bout en bout ne sont pas encore validés.
+- **Non configuré / bloqué** : l'action ne doit pas être présentée comme disponible en production.
 
-Les comptes Supabase réels ne peuvent désormais plus interagir avec les écrans métier qui contiennent encore des jeux de données fictifs ou du stockage navigateur. Seule la boîte **Demandes reçues** (`/app/demandes`) reste accessible aux rôles autorisés, car elle est reliée à la table Supabase `public_intake_requests`.
+## 2. État actualisé des principales zones
 
-Sur les autres routes, un écran « Fonctionnalité non connectée » remplace les maquettes et bloque leurs boutons. Le mode Démonstration conserve les interactions locales afin de permettre les essais de parcours.
-
-Fonction commune : `isRealWorkflowEnabled()` dans `src/lib/role-access.ts`.  
-Garde d'interface : `src/routes/app.tsx`.  
-Test unitaire : `src/test/role-access.test.ts`.
-
-## Inventaire par zone
-
-| Zone / bouton ou action | Comportement constaté dans le code | Statut |
+| Zone / action | État observé au 8 décembre | Validation restante |
 |---|---|---|
-| Navigation du site public, menu mobile, liens CTA | Navigation interne vers les pages ciblées ; fermeture du menu mobile après sélection | Fonctionnel côté navigation |
-| « Devis / dépannage », « Préparer une demande » | Ouvre la page Contact ; ne transmet aucune demande tant que le formulaire public est désactivé | Navigation fonctionnelle, envoi non activé |
-| Formulaire public Contact | Soumission bloquée par défaut ; l'activation dépend de la configuration et des secrets du backend | Désactivé volontairement |
-| Connexion Démo | Vérifie les identifiants de démo et ouvre une session locale fictive | Fonctionnel en mode Démo |
-| Connexion compte réel | Authentification Supabase, contrôle du profil actif et des rôles attribués | Fonctionnel sous réserve d'un compte configuré |
-| « Remplir les identifiants de démonstration » | Préremplit les champs sans soumettre le formulaire | Fonctionnel |
-| Mot de passe oublié | Appelle Supabase Auth et demande l'envoi d'un lien de récupération | Dépend de la configuration e-mail Supabase |
-| Réinitialiser le mot de passe | Vérifie la session/lien, contrôle les deux mots de passe et appelle Supabase Auth | Fonctionnel sous réserve du lien valide |
-| Déconnexion | Vide le cache de requêtes, termine la session puis revient à la connexion | Fonctionnel |
-| Sélecteur de rôle | En Démo, change le rôle de simulation ; compte réel, ne propose que les rôles attribués | Fonctionnel avec limitation de sécurité |
-| Recherche globale de l'espace interne | Oriente vers une page selon les mots-clés ; ce n'est pas une recherche dans les données | Navigation seulement, libellé à améliorer ultérieurement |
-| Boîte « Demandes reçues » — Actualiser / Réessayer | Recharge les demandes depuis Supabase | Fonctionnel si backend disponible |
-| Boîte « Demandes reçues » — changement de statut | Met à jour le statut de la demande dans Supabase avec gestion d'état de chargement et d'erreur | Fonctionnel si RLS et session autorisent l'action |
-| Devis — nouveau, préparer depuis rapport, enregistrer, marquer envoyé/accepté/refusé, créer facture | Modifie les collections de démonstration dans le navigateur ; aucun envoi réel au client | Démo uniquement |
-| Factures — créer, enregistrer règlement, imprimer | Données locales de démonstration ; l'impression utilise la boîte de dialogue du navigateur ; aucune facture légale/écriture comptable n'est produite | Démo uniquement |
-| Demandes internes — prendre en charge / marquer traitée | Change un jeu de demandes fictives dans le navigateur | Démo uniquement |
-| Utilisateurs — ajouter / activer / désactiver | Modifie une liste fictive locale ; ne crée ni compte Auth ni rôle Supabase | Démo uniquement ; bloqué pour comptes réels |
-| Paramètres — enregistrer / interrupteurs | Préférences conservées localement dans le navigateur ; aucun paramétrage serveur | Démo uniquement |
-| Messages — ajouter à l'historique | Ajoute une entrée locale simulée ; aucun e-mail, SMS ou WhatsApp n'est envoyé | Démo uniquement |
-| Profil — enregistrer | Met à jour un profil local de démonstration ; ne modifie pas le profil Supabase | Démo uniquement |
-| Espace client — actualiser, nouvelle demande, sélectionner offre, enregistrer profil | Données fictives/locales et navigation ; aucune demande n'est enregistrée dans le système métier | Démo uniquement |
-| Espace client — télécharger/imprimer documents | Génération/affichage local à partir de données de démonstration | Démo uniquement |
-| Planning — nouvelle intervention / enregistrer | Crée une intervention dans la collection de démonstration du navigateur | Démo uniquement |
-| Interventions — enregistrer brouillon / valider / supprimer photo / imprimer | Sauvegarde le rapport dans le stockage local du navigateur ; l'impression ouvre la boîte de dialogue système | Démo uniquement |
-| Clients — ajouter | Ajoute un client à la collection locale de démonstration | Démo uniquement |
-| Équipements — ajouter | Ajoute un équipement à la collection locale de démonstration | Démo uniquement |
-| Contrats — créer | Ajoute un contrat à la collection locale de démonstration | Démo uniquement |
-| Boutons de retour, fermer, annuler, onglets et filtres | Changent l'affichage, la navigation ou l'état du formulaire | Fonctionnels côté interface |
+| Navigation publique, menus, liens et CTA | Pages publiques présentes ; navigation frontend | Vérifier tous les liens sur ordinateur et mobile |
+| Formulaire public de demande | Edge Function `public-intake` déployée ; table de réception et limitation de débit présentes | Vérifier secrets, origine autorisée, activation frontend et soumission réelle |
+| Connexion / déconnexion | Supabase Auth et contrôle du profil actif / rôles intégrés | Recette avec comptes réels et scénarios d'expiration |
+| Sélecteur d'espace / rôles | Rôles réels issus de `user_roles` ; choix limité aux rôles attribués | Tester les comptes multi-rôles et refus d'accès |
+| Administration des utilisateurs | Edge Function d'administration déclarée active | Tester invitation, activation, désactivation, attribution et retrait de rôles |
+| Paramètres de l'entreprise | Page d'administration consultative ; valeurs de base dans `src/lib/company.ts` | **Édition et sauvegarde par l'administrateur non encore raccordées** |
+| Clients et sites | Tables et politiques RLS présentes ; composants métier raccordés | Tester création, modification, recherche, archivage et séparation des clients |
+| Équipements et fluides | Tables et règles métier présentes | Tester calcul CO₂e, historique des fluides et autorisations |
+| Planning / disponibilités / absences | Tables de disponibilités de travail et d'absences présentes | Tester chevauchements, fuseau Europe/Paris et affectations simultanées |
+| Interventions / événements | Tables et composants métier présents | Tester cycle complet, changements d'état, réaffectation et journal |
+| Rapports d'intervention / pièces jointes | Table de rapports, bucket privé et politiques Storage présents | Tester dépôt, lecture, suppression autorisée, validation et verrouillage |
+| Contrats / visites | Tables et relations de visites présentes | Tester échéances, visites dues et génération d'interventions |
+| Devis / lignes / communications | Tables, RPC de création et journal des communications présents | Tester calculs, transitions, historique et envoi réellement confirmé |
+| Factures / lignes / archivage | Tables et création de brouillon depuis devis accepté présentes | L'émission fiscale définitive reste conditionnée aux paramètres légaux et TVA confirmés |
+| Pièces détachées / mouvements | Tables, composants et politiques de gestion présents | Tester inventaire, ajustements, consommation par intervention et interdiction de stock négatif |
+| Coûts / rentabilité / heures supplémentaires | Tables de coûts et historiques présents | Réconcilier les calculs avec des cas réels et des règles validées |
+| Portail client / demandes de service | Tables et règles d'accès client présentes | Tester l'isolation stricte entre deux clients et le parcours réel de demande |
+| Exports de rapports et documents | Edge Functions d'export déclarées actives | Tester autorisations, contenu, format, téléchargement et journalisation |
+| E-mails / WhatsApp / SMS | Journal des échanges disponible ; envoi automatique non confirmé | Ne déclarer un envoi que lorsque le fournisseur confirme réellement la livraison ou l'acceptation |
 
-## État réel de l'application
+## 3. Contrôles de sécurité observés
 
-- Le parcours de collecte des demandes publiques est le seul flux métier interne actuellement connecté à Supabase.
-- La gestion des utilisateurs n'est pas encore reliée à Supabase Auth et à `user_roles`.
-- Clients, équipements, interventions, rapports, planning, contrats, devis, factures, paiements, rentabilité, messagerie et portail client restent des maquettes/local stores.
-- Les documents affichés dans les aperçus sont des exemples statiques ; ils ne doivent pas être utilisés comme documents commerciaux ou réglementaires.
-- Le formulaire public demeure désactivé tant que domaines autorisés, secrets, politique de conservation et tests de bout en bout ne sont pas finalisés.
+- Les tables métier et de sécurité examinées ont RLS activé.
+- Aucune table publique examinée n'est dépourvue de politique RLS.
+- Aucun privilège direct de lecture/écriture n'a été relevé pour le rôle `anon` sur les tables publiques examinées.
+- Les fonctions privilégiées sont déplacées dans le schéma privé ; les politiques s'appuient sur les contrôles de profil actif et de rôles.
+- Le bucket `intervention-attachments` est privé et les politiques Storage contrôlent l'accès par rapport au rapport et à l'intervention.
+- La protection du dernier administrateur est présente dans le socle SQL.
 
-## Tests à exécuter dans un navigateur avant mise en production
+**Point à corriger :** activer dans Supabase Auth la protection contre les mots de passe compromis, signalée comme désactivée lors du contrôle.
 
-Ces essais exigent un environnement déployé et des comptes de test. Ils ne sont pas réputés exécutés par le seul contrôle statique du code.
+Ces vérifications statiques et SQL ne remplacent pas un test d'intrusion ni une recette avec plusieurs comptes.
 
-1. Ouvrir chaque page publique sur ordinateur et mobile ; vérifier chaque lien, menu et CTA.
-2. Tester le formulaire public après activation contrôlée : champs obligatoires, consentement, erreurs réseau, anti-spam, limitation de débit, réception effective dans la boîte interne.
-3. Tester connexion, compte inactif, compte sans rôle, rôles multiples, mot de passe oublié, lien expiré, nouveau mot de passe et déconnexion.
-4. Tester la boîte des demandes avec administrateur et secrétaire : chargement, actualisation, changement de statut, erreur RLS, session expirée.
-5. Pour chaque écran métier restant en maquette, vérifier qu'un compte réel voit l'écran de blocage et ne peut pas atteindre les boutons via navigation directe.
-6. En mode Démonstration, vérifier chaque création/modification, fermeture/annulation, filtre, impression et persistance après rechargement.
-7. Vérifier l'absence de notifications de succès lorsqu'une opération échoue ; vérifier les doubles clics, états de chargement et erreurs réseau.
+## 4. Paramètres de l'entreprise : règle fonctionnelle à respecter
 
-## Limites de cet audit
+Les informations officielles qui ne sont pas encore disponibles (adresse du siège, forme juridique, capital et mentions complémentaires, régime fiscal/TVA confirmé, coordonnées bancaires éventuelles) doivent être **saisies par un administrateur depuis son espace Paramètres**.
 
-L'audit de code confirme les destinations et les gestionnaires d'événements identifiés. Il ne remplace pas un test navigateur automatisé ou manuel. Aucun compte utilisateur réel n'était disponible dans le projet Supabase de test lors de l'audit ; les scénarios d'authentification réelle, les e-mails et les autorisations avec plusieurs profils restent à tester avec des comptes de test dédiés.
+Exigences :
+1. Le formulaire doit être réservé au rôle `admin`, avec contrôle serveur/RLS et non uniquement un masquage de bouton.
+2. Les valeurs doivent être persistées dans Supabase et réutilisées par les devis, factures, bons et exports.
+3. Chaque champ doit distinguer valeur renseignée, à confirmer et non applicable.
+4. Ne jamais inventer une adresse, une forme juridique, un IBAN/BIC ou un régime fiscal.
+5. Les changements doivent être historisés (auteur, date, champs modifiés).
+6. Les champs fiscaux doivent être validés avant d'autoriser l'émission d'une facture définitive.
+
+**État du code au moment de cette mise à jour :** `src/components/admin-settings-page.tsx` affiche la synthèse et les champs manquants ; `src/lib/company.ts` contient encore les valeurs statiques. Le formulaire d'édition persisté par l'administrateur reste à développer. Les factures définitives doivent donc rester verrouillées.
+
+## 5. Tests de recette à exécuter
+
+1. Exécuter les parcours avec un compte de chaque rôle : admin, secrétaire, technicien, employé et client.
+2. Vérifier les accès directs par URL et les refus côté serveur, pas seulement dans les menus.
+3. Créer deux clients distincts et vérifier qu'aucun utilisateur client ne peut consulter les données de l'autre.
+4. Créer un client, un site, un équipement puis une intervention ; affecter un technicien et vérifier son planning.
+5. Déclarer une absence et une disponibilité ; vérifier les conflits et les fuseaux horaires autour des changements d'heure.
+6. Créer, enregistrer, valider et consulter un rapport avec pièces jointes.
+7. Créer un devis, le faire accepter, générer un brouillon de facture et contrôler les totaux.
+8. Vérifier les mouvements de stock et la consommation de pièces sur une intervention.
+9. Tester les exports avec des utilisateurs autorisés et non autorisés.
+10. Tester les formulaires publics avec origine autorisée/interdite, limitation de débit et erreurs réseau.
+11. Vérifier les doublons, doubles clics, interruptions réseau et reprises après expiration de session.
+12. Tester l'application compilée dans un navigateur et sur des appareils mobiles physiques.
+
+## 6. CI et limites
+
+Le workflow GitHub associé à la révision de référence a terminé avec succès : contrôles Deno de la fonction Edge, installation des dépendances, tests unitaires, compilation et tests navigateur automatisés présents dans le workflow.
+
+Un workflow réussi ne certifie pas tous les scénarios métier ni la configuration du domaine public, des secrets, des e-mails, du stockage et de la production.
+
+## 7. Conclusion
+
+L'ancien constat « seule la boîte des demandes publiques est connectée » n'est plus exact. Le dépôt contient désormais un socle métier Supabase beaucoup plus large : clients, sites, équipements, interventions, rapports, planning, absences, contrats, devis, factures, pièces, coûts et portail client.
+
+La bonne conclusion est : **modules raccordés en profondeur, recette métier multi-rôles et validation de production encore à terminer**. Les écrans et actions ne doivent être déclarés définitivement opérationnels qu'après des essais de bout en bout avec des comptes et données de test réels.
