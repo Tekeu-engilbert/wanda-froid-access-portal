@@ -60,7 +60,7 @@ export function PurchasesManagementPage() {
     if (error) throw error; return data ?? [];
   }});
   const financeInvoicesQuery = useQuery({ queryKey: ["business", "supplier-invoice-finance"], enabled: canManage, queryFn: async () => {
-    const { data, error } = await db.from("supplier_invoices").select("id,supplier_id,purchase_order_id,invoice_number,invoice_date,due_date,total_ht,total_vat,total_ttc,suppliers(name),supplier_invoice_items(id,description,billed_quantity,unit_price_ht,line_ht,line_vat,line_ttc,purchase_order_items(unit_cost_ht_snapshot)),supplier_invoice_payments(id,amount,payment_date,supplier_invoice_payment_reversals(id,reversal_date,reason))").order("invoice_date", { ascending: false }).limit(1000);
+    const { data, error } = await db.from("supplier_invoices").select("id,supplier_id,purchase_order_id,invoice_number,invoice_date,due_date,total_ht,total_vat,total_ttc,suppliers(name),supplier_invoice_items(id,description,purchase_order_item_id,billed_quantity,unit_price_ht,line_ht,line_vat,line_ttc,purchase_order_items(unit_cost_ht_snapshot,purchase_receipt_items(quantity_received,returned_quantity,supplier_return_items(quantity_returned)))),supplier_invoice_payments(id,amount,payment_date,supplier_invoice_payment_reversals(id,reversal_date,reason))").order("invoice_date", { ascending: false }).limit(1000);
     if (error) throw error; return data ?? [];
   }});
   const itemsQuery = useQuery({ queryKey: ["business", "purchase-orders", selectedOrderId, "items"], enabled: canManage && !!selectedOrderId, queryFn: async () => {
@@ -123,6 +123,8 @@ export function PurchasesManagementPage() {
     let overpaidCount = 0;
     let totalsMismatchCount = 0;
     let missingLinesCount = 0;
+    let quantityMismatchCount = 0;
+    let unlinkedLinesCount = 0;
     for (const invoice of rows) {
       const messages = [];
       const lines = invoice.supplier_invoice_items ?? [];
@@ -138,7 +140,12 @@ export function PurchasesManagementPage() {
         totalsMismatchCount += 1; messages.push("Somme des lignes différente des totaux de facture");
       }
       let invoiceHasPriceVariance = false;
+      let invoiceHasQuantityMismatch = false;
       for (const line of lines) {
+        if (!line.purchase_order_item_id || !line.purchase_order_items) { unlinkedLinesCount += 1; continue; }
+        const receiptLines = line.purchase_order_items.purchase_receipt_items ?? [];
+        const netReceived = receiptLines.reduce((sum, receiptLine) => sum + Math.max(0, Number(receiptLine.quantity_received) - Number(receiptLine.returned_quantity ?? 0)), 0);
+        if (Number(line.billed_quantity) - netReceived > 0.0001) invoiceHasQuantityMismatch = true;
         const snapshot = line.purchase_order_items?.unit_cost_ht_snapshot;
         if (snapshot === null || snapshot === undefined) continue;
         const difference = Number(line.unit_price_ht) - Number(snapshot);
@@ -148,9 +155,10 @@ export function PurchasesManagementPage() {
         }
       }
       if (invoiceHasPriceVariance) { priceVarianceCount += 1; messages.push("Écart de prix avec le coût de commande"); }
+      if (invoiceHasQuantityMismatch) { quantityMismatchCount += 1; messages.push("Quantité facturée supérieure à la quantité nette réceptionnée après retours"); }
       if (messages.length) issues.push({ id: invoice.id, invoice: invoice.invoice_number, supplier: invoice.suppliers?.name ?? "Fournisseur inconnu", messages });
     }
-    return { issueCount: issues.length, issues, priceVarianceCount, priceVarianceTotal, overpaidCount, totalsMismatchCount, missingLinesCount };
+    return { issueCount: issues.length, issues, priceVarianceCount, priceVarianceTotal, overpaidCount, totalsMismatchCount, missingLinesCount, quantityMismatchCount, unlinkedLinesCount };
   }, [financeInvoicesQuery.data, financeFrom, financeTo, financeSupplierId]);
 
 
@@ -319,11 +327,13 @@ export function PurchasesManagementPage() {
             <div><p className="font-semibold">Contrôle de rapprochement</p><p className="text-xs text-muted-foreground">Vérification des montants enregistrés, des règlements et des prix comparés aux commandes.</p></div>
             <Badge variant={reconciliation.issueCount ? "destructive" : "secondary"}>{reconciliation.issueCount} facture(s) à vérifier</Badge>
           </div>
-          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4 text-sm">
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 text-sm">
             <div className="rounded-md bg-muted/40 p-2"><p className="text-muted-foreground">Écarts de prix</p><p className="font-semibold">{reconciliation.priceVarianceCount} facture(s)</p><p className="text-xs text-muted-foreground">Écart absolu cumulé : {money(reconciliation.priceVarianceTotal)} HT</p></div>
             <div className="rounded-md bg-muted/40 p-2"><p className="text-muted-foreground">Règlements excédentaires</p><p className="font-semibold">{reconciliation.overpaidCount}</p></div>
             <div className="rounded-md bg-muted/40 p-2"><p className="text-muted-foreground">Totaux incohérents</p><p className="font-semibold">{reconciliation.totalsMismatchCount}</p></div>
             <div className="rounded-md bg-muted/40 p-2"><p className="text-muted-foreground">Factures sans lignes</p><p className="font-semibold">{reconciliation.missingLinesCount}</p></div>
+            <div className="rounded-md bg-muted/40 p-2"><p className="text-muted-foreground">Quantités facturées supérieures au net réceptionné</p><p className="font-semibold">{reconciliation.quantityMismatchCount}</p></div>
+            <div className="rounded-md bg-muted/40 p-2"><p className="text-muted-foreground">Lignes non rattachées à une commande</p><p className="font-semibold">{reconciliation.unlinkedLinesCount}</p></div>
           </div>
           {reconciliation.issues.length > 0 ? <ul className="space-y-2">{reconciliation.issues.slice(0, 8).map(issue => <li key={issue.id} className="rounded-md border p-2 text-sm"><p className="font-medium">{issue.invoice} · {issue.supplier}</p><p className="text-xs text-muted-foreground">{issue.messages.join(" · ")}</p></li>)}</ul> : <p className="text-sm text-muted-foreground">Aucune anomalie détectée dans les factures de ce périmètre.</p>}
           {financeInvoicesQuery.data?.length === 1000 && <p className="text-xs text-amber-700">Attention : 1 000 factures chargées. Le contrôle peut être incomplet si votre historique dépasse cette limite.</p>}
