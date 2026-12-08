@@ -80,14 +80,15 @@ begin
   return v_intervention_id;
 end;
 $$;
-revoke all on function private.create_intervention_from_contract_visit(uuid,uuid,uuid,uuid,timestamptz,timestamptz) from public, anon, authenticated;
+grant usage on schema private to authenticated;
+grant execute on function private.create_intervention_from_contract_visit(uuid,uuid,uuid,uuid,timestamptz,timestamptz) to authenticated;
 revoke all on function private.create_intervention_from_contract_visit(uuid,uuid,uuid,uuid,timestamptz,timestamptz) from public, anon, authenticated;
 
 create or replace function public.create_intervention_from_contract_visit(
   p_visit_id uuid, p_site_id uuid, p_equipment_id uuid, p_technician_id uuid,
   p_planned_start timestamptz, p_planned_end timestamptz
 ) returns uuid
-language sql security definer set search_path = ''
+language sql security invoker set search_path = ''
 as $$
   select private.create_intervention_from_contract_visit(
     p_visit_id, p_site_id, p_equipment_id, p_technician_id, p_planned_start, p_planned_end
