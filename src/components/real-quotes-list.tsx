@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 
 type Quote = Tables<"quotes">;
+type QuoteWithFollowUp = Quote & { archived_at: string | null; next_reminder_at: string | null; };
 type Client = Tables<"clients">;
 const statusLabels: Record<string,string> = { brouillon:"Brouillon", envoye:"Envoyé", accepte:"Accepté", refuse:"Refusé", expire:"Expiré", annule:"Annulé" };
 const money = (value:number,currency:string) => new Intl.NumberFormat("fr-FR",{style:"currency",currency,maximumFractionDigits:2}).format(value);
@@ -29,13 +30,13 @@ export function RealQuotesList() {
  const [form,setForm] = useState({client_id:"",intervention_id:"",subject:"",description:"",valid_until:"",currency:"EUR" as "EUR"|"XAF"|"USD",payment_terms:"",delivery_terms:""});
  const clients = useQuery({queryKey:["business","quotes","clients"],queryFn:async()=>{const {data,error}=await supabase.from("clients").select("id,display_name").eq("status","actif").order("display_name");if(error)throw error;return data as Pick<Client,"id"|"display_name">[]}});
  const interventions = useQuery({queryKey:["business","quotes","interventions",form.client_id],enabled:!!form.client_id,queryFn:async()=>{const {data,error}=await supabase.from("interventions").select("id,reference,title,status").eq("client_id",form.client_id).order("planned_start",{ascending:false}).limit(100);if(error)throw error;return data;}});
- const quotes = useQuery({queryKey:["business","quotes"],queryFn:async()=>{const {data,error}=await supabase.from("quotes").select("*").order("created_at",{ascending:false});if(error)throw error;return data as Quote[]}});
+ const quotes = useQuery({queryKey:["business","quotes"],queryFn:async()=>{const {data,error}=await supabase.from("quotes").select("*").order("created_at",{ascending:false});if(error)throw error;return data as QuoteWithFollowUp[]}});
  const create = useMutation({mutationFn:async()=>{if(!allowed)throw new Error("Accès réservé à l’administration et au secrétariat.");if(!form.client_id)throw new Error("Sélectionnez un client.");if(form.subject.trim().length<3)throw new Error("L’objet du devis doit contenir au moins 3 caractères.");const {data,error}=await supabase.from("quotes").insert({client_id:form.client_id,intervention_id:form.intervention_id||null,subject:form.subject.trim(),description:form.description.trim()||null,valid_until:form.valid_until||null,currency:form.currency,payment_terms:form.payment_terms.trim()||null,delivery_terms:form.delivery_terms.trim()||null}).select("id").single();if(error)throw error;return data;},onSuccess:async(data)=>{await qc.invalidateQueries({queryKey:["business","quotes"]});setShowForm(false);toast.success("Devis brouillon créé.");window.location.assign("/app/documents/devis/"+data.id);},onError:e=>toast.error(e instanceof Error?e.message:"Création impossible.")});
  const clientsMap = useMemo(()=>new Map((clients.data??[]).map(c=>[c.id,c.display_name])),[clients.data]);
  const parisToday = new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
- const activeQuotes = (quotes.data??[]).filter(q=>!(q as any).archived_at);
+ const activeQuotes = (quotes.data??[]).filter(q=>!q.archived_at);
  const awaitingResponse = activeQuotes.filter(q=>q.status==="envoye");
- const dueReminders = awaitingResponse.filter(q=>!!(q as any).next_reminder_at&&(q as any).next_reminder_at<=parisToday);
+ const dueReminders = awaitingResponse.filter(q=>!!q.next_reminder_at&&(q as any).next_reminder_at<=parisToday);
  const expiredValidity = awaitingResponse.filter(q=>!!q.valid_until&&q.valid_until<parisToday);
  const needsAction = (q:Quote)=>q.status==="envoye"&&(
   (!!(q as any).next_reminder_at&&(q as any).next_reminder_at<=parisToday)||
