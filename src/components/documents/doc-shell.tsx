@@ -52,10 +52,10 @@ export function CompanyHeader({ docTitle, number, lines }: { docTitle: string; n
   const profile = useCompanyDocumentProfile();
   const data = profile.data ?? {};
   const name = data.company_name || company.name;
-  const siren = data.siren || company.siren;
-  const siret = data.siret || company.siret;
-  const vat = data.vat_number || company.vatNumber;
-  const naf = data.activity_code || company.activityCode;
+  const siren = data.siren;
+  const siret = data.siret;
+  const vat = data.vat_number;
+  const naf = data.activity_code;
   const address = [data.registered_address, data.postal_code, data.city, data.country].filter(Boolean).join(", ");
   const contact = [data.contact_phone, data.contact_email, data.website].filter(Boolean).join(" · ");
   return (
@@ -64,7 +64,7 @@ export function CompanyHeader({ docTitle, number, lines }: { docTitle: string; n
         <img src="/logo-wanda-froid.svg" alt={`${name} — L'excellence au service de vos équipements`} className="mb-2 h-auto w-36 object-contain" />
         <p className="font-semibold">{name}</p>
         {address && <p className="mt-1">{address}</p>}
-        <p>SIREN : {siren} · SIRET : {siret}</p>
+        {(siren || siret) && <p>{siren ? "SIREN : " + siren : ""}{siren && siret ? " · " : ""}{siret ? "SIRET : " + siret : ""}</p>}
         {vat && <p>TVA intracommunautaire : {vat}</p>}
         {naf && <p>Code NAF : {naf}</p>}
         {contact && <p>{contact}</p>}
@@ -84,7 +84,7 @@ export function LegalFooter() {
   const data = profile.data ?? {};
   return (
     <footer className="mt-auto border-t pt-2 text-center text-[8.5px] text-neutral-600">
-      {[data.company_name || company.name, data.siren || company.siren ? "SIREN " + (data.siren || company.siren) : "", data.siret || company.siret ? "SIRET " + (data.siret || company.siret) : "", data.vat_number || company.vatNumber ? "TVA " + (data.vat_number || company.vatNumber) : ""].filter(Boolean).join(" · ")}
+      {[data.company_name || company.name, data.siren ? "SIREN " + data.siren : "", data.siret ? "SIRET " + data.siret : "", data.vat_number ? "TVA " + data.vat_number : ""].filter(Boolean).join(" · ")}
       {data.legal_mentions ? " · " + data.legal_mentions : ""}
       {!data.fiscal_information_confirmed && " · Informations fiscales à confirmer"}
     </footer>
