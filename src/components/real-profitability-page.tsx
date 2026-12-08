@@ -220,16 +220,16 @@ export function RealProfitabilityPage() {
       const laborCostComplete = Boolean(laborCoverage && laborCoverage.reports > 0 && laborCoverage.unpriced === 0);
       return { id, reference: intervention?.reference ?? "Intervention", client: intervention ? clientNames.get(intervention.client_id) ?? "Client" : "Client", revenue, cost, partsCost, laborCost, overtimePremiumCost, travelCost, otherCost, contribution: revenue - cost, laborCostComplete, technicianId: intervention?.assigned_technician_id ?? null, technician: intervention?.assigned_technician_id ? profileNames.get(intervention.assigned_technician_id) ?? "Technicien" : "Non affecté" };
     }).sort((a,b) => b.contribution-a.contribution);
-    const technicianIds = new Set([...costsByTechnician.keys(), ...laborByTechnician.keys()]);
+    const technicianIds = new Set(interventionRows.map((row) => row.technicianId).filter((id): id is string => Boolean(id)));
     const technicianRows = [...technicianIds].map((id) => {
-      const cost = (costsByTechnician.get(id) ?? 0) + (laborByTechnician.get(id) ?? 0) + (overtimePremiumByTechnician.get(id) ?? 0);
       const linked = interventionRows.filter((row) => row.technicianId === id);
       const acceptedRevenue = linked.reduce((sum, row) => sum + row.revenue, 0);
       const linkedPartsCost = linked.reduce((sum, row) => sum + row.partsCost, 0);
-      const laborCost = laborByTechnician.get(id) ?? 0;
-      const directCosts = linked.reduce((sum,row)=>sum+row.travelCost+row.otherCost,0);
-      const overtimePremiumCost = overtimePremiumByTechnician.get(id) ?? 0;
-      return { id, name: profileNames.get(id) ?? "Technicien", cost, acceptedRevenue, linkedPartsCost, laborCost, overtimePremiumCost, directCosts, contribution: acceptedRevenue - linkedPartsCost - laborCost - overtimePremiumCost - directCosts, contributionComplete: linked.length > 0 && linked.every((row) => row.laborCostComplete) };
+      const laborCost = linked.reduce((sum, row) => sum + row.laborCost, 0);
+      const directCosts = linked.reduce((sum, row) => sum + row.travelCost + row.otherCost, 0);
+      const overtimePremiumCost = linked.reduce((sum, row) => sum + row.overtimePremiumCost, 0);
+      const cost = linkedPartsCost + laborCost + overtimePremiumCost + directCosts;
+      return { id, name: profileNames.get(id) ?? "Technicien", cost, acceptedRevenue, linkedPartsCost, laborCost, overtimePremiumCost, directCosts, contribution: acceptedRevenue - cost, contributionComplete: linked.length > 0 && linked.every((row) => row.laborCostComplete) };
     }).sort((a,b)=>b.contribution-a.contribution);
     const clientsRows = [...clientRows.entries()].map(([id,row])=>{
       const linkedIds = new Set(data.quotes.filter((q) => q.client_id === id && q.currency === "EUR" && q.intervention_id && acceptedEURByIntervention.has(q.intervention_id)).map((q) => q.intervention_id!));
