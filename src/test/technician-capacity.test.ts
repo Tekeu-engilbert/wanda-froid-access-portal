@@ -103,6 +103,7 @@ describe("technician free slots", () => {
       schedule: mondaySchedule,
       absences: [],
       interventions: [],
+      now: businessDateTimeToUtc("2026-12-07", "00:00").getTime(),
     });
     expect(result.state).toBe("available");
     expect(result.slots.map((slot) => [
@@ -135,6 +136,7 @@ describe("technician free slots", () => {
         starts_at: businessDateTimeToUtc("2026-12-07", "09:30").toISOString(),
         ends_at: businessDateTimeToUtc("2026-12-07", "11:00").toISOString(),
       }],
+      now: businessDateTimeToUtc("2026-12-07", "00:00").getTime(),
     });
     expect(result.state).toBe("available");
     expect(result.slots.map((slot) => [
@@ -147,6 +149,31 @@ describe("technician free slots", () => {
       ],
       [
         businessDateTimeToUtc("2026-12-07", "11:00").toISOString(),
+        businessDateTimeToUtc("2026-12-07", "12:00").toISOString(),
+      ],
+      [
+        businessDateTimeToUtc("2026-12-07", "13:00").toISOString(),
+        businessDateTimeToUtc("2026-12-07", "17:00").toISOString(),
+      ],
+    ]);
+  });
+
+  it("does not return working time that has already elapsed", () => {
+    const result = calculateTechnicianFreeSlots({
+      technicianId,
+      date: "2026-12-07",
+      schedule: mondaySchedule,
+      absences: [],
+      interventions: [],
+      now: businessDateTimeToUtc("2026-12-07", "10:00").getTime(),
+    });
+    expect(result.state).toBe("available");
+    expect(result.slots.map((slot) => [
+      new Date(slot.startsAt).toISOString(),
+      new Date(slot.endsAt).toISOString(),
+    ])).toEqual([
+      [
+        businessDateTimeToUtc("2026-12-07", "10:00").toISOString(),
         businessDateTimeToUtc("2026-12-07", "12:00").toISOString(),
       ],
       [
