@@ -5,6 +5,7 @@ import { ClientPortalPage } from "@/components/client-portal";
 import { WorkspacePage } from "@/components/workspace-pages";
 import { PublicIntakeInbox } from "@/components/public-intake-inbox";
 import { AdminUsersPage } from "@/components/admin-users-page";
+import { AdminChecklistsPage } from "@/components/admin-checklists-page";
 
 export const Route = createFileRoute("/app/$page")({
   loader: ({ params }) => {
@@ -36,6 +37,7 @@ function PageView() {
   }
   if (page === "demandes") return <PublicIntakeInbox />;
   if (page === "utilisateurs") return <AdminUsersPage />;
+  if (page === "checklists") return <AdminChecklistsPage />;
   const completedPages = ["devis", "factures", "rentabilite", "parametres", "envois", "mon-profil"];
   if (completedPages.includes(page)) return <WorkspacePage page={page} />;
   if (clientPages.includes(page)) return <div className="rounded-xl border bg-card p-8 text-center"><h1 className="text-xl font-bold text-navy">Espace réservé aux clients</h1><p className="mt-2 text-muted-foreground">Choisissez le rôle Client dans « Voir en tant que » pour afficher cette maquette.</p></div>;
