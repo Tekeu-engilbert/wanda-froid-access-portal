@@ -73,7 +73,7 @@ export function RealProfitabilityPage() {
       clientRows.set(quote.client_id, row);
     }
     for (const [clientId, row] of clientRows) {
-      row.eurCosts = data.quotes.filter((q) => q.client_id === clientId && q.currency === "EUR" && q.intervention_id && acceptedEURByIntervention.has(q.intervention_id)).reduce((sum, q) => sum + (costsByIntervention.get(q.intervention_id!) ?? 0), 0);
+      const clientInterventionIds = new Set(data.quotes.filter((q) => q.client_id === clientId && q.currency === "EUR" && q.intervention_id && acceptedEURByIntervention.has(q.intervention_id)).map((q) => q.intervention_id!));\n      row.eurCosts = [...clientInterventionIds].reduce((sum, interventionId) => sum + (costsByIntervention.get(interventionId) ?? 0), 0);
     }
     const interventionRows = [...acceptedEURByIntervention.entries()].map(([id, revenue]) => {
       const intervention = interventions.get(id);
