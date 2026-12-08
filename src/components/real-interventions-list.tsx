@@ -151,11 +151,34 @@ export function RealInterventionsList() {
       return data ?? [];
     },
   });
+  const selectedTechnicianConflictsQuery = useQuery({
+    queryKey: ["business", "technician-assignment-conflicts", effectiveTechnicianId, form.planned_date, form.start_time, form.end_time],
+    enabled: showForm && canViewWorkload && Boolean(effectiveTechnicianId) && Boolean(form.planned_date) && Boolean(form.start_time) && Boolean(form.end_time),
+    queryFn: async () => {
+      const slotStart = businessDateTimeToUtc(form.planned_date, form.start_time).toISOString();
+      const slotEnd = businessDateTimeToUtc(form.planned_date, form.end_time).toISOString();
+      const { data, error } = await supabase.from("interventions")
+        .select("id,reference,title,planned_start,planned_end")
+        .eq("assigned_technician_id", effectiveTechnicianId)
+        .not("status", "in", '("terminee","annulee")')
+        .lt("planned_start", slotEnd)
+        .gt("planned_end", slotStart)
+        .order("planned_start");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
   const availabilityWarning = useMemo(() => {
     if (!effectiveTechnicianId || !form.planned_date || !form.start_time || !form.end_time) return null;
     if (selectedTechnicianHoursQuery.isPending || selectedTechnicianAbsencesQuery.isPending) return "Vérification des horaires et des absences du technicien…";
     if (selectedTechnicianHoursQuery.isError) return "Les horaires habituels n'ont pas pu être vérifiés. Contrôlez manuellement la disponibilité.";
     if (selectedTechnicianAbsencesQuery.isError) return "Les absences du technicien n'ont pas pu être vérifiées. Contrôlez manuellement la disponibilité.";
+    if (canViewWorkload && selectedTechnicianConflictsQuery.isPending) return "Vérification des autres interventions de ce technicien…";
+    if (canViewWorkload && selectedTechnicianConflictsQuery.isError) return "Les autres interventions du technicien n'ont pas pu être vérifiées. L'affectation doit être contrôlée avant validation.";
+    if (canViewWorkload && selectedTechnicianConflictsQuery.data?.length) {
+      const conflict = selectedTechnicianConflictsQuery.data[0];
+      return `Conflit avec l'intervention ${conflict.reference} — ${conflict.title} (${new Date(conflict.planned_start).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}). Choisissez un autre créneau ou un autre technicien.`;
+    }
     const weekday = businessWeekday(form.planned_date);
     const schedule = selectedTechnicianHoursQuery.data?.find((row) => row.weekday === weekday);
     if (!schedule) return "Aucun horaire habituel n'est défini pour ce jour. Vérifiez la disponibilité du technicien.";
@@ -176,7 +199,7 @@ export function RealInterventionsList() {
       return `Attention : une absence (${absenceType}) est enregistrée du ${start} au ${end} sur ce créneau.`;
     }
     return null;
-  }, [effectiveTechnicianId, form.planned_date, form.start_time, form.end_time, selectedTechnicianHoursQuery.data, selectedTechnicianHoursQuery.isPending, selectedTechnicianHoursQuery.isError, selectedTechnicianAbsencesQuery.data, selectedTechnicianAbsencesQuery.isPending, selectedTechnicianAbsencesQuery.isError]);
+  }, [effectiveTechnicianId, form.planned_date, form.start_time, form.end_time, selectedTechnicianHoursQuery.data, selectedTechnicianHoursQuery.isPending, selectedTechnicianHoursQuery.isError, selectedTechnicianAbsencesQuery.data, selectedTechnicianAbsencesQuery.isPending, selectedTechnicianAbsencesQuery.isError, canViewWorkload, selectedTechnicianConflictsQuery.data, selectedTechnicianConflictsQuery.isPending, selectedTechnicianConflictsQuery.isError]);
 
   const interventionsQuery = useQuery({
     queryKey: ["business", "interventions"],
