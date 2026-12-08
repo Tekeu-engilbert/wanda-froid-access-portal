@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CompanyHeader } from "@/components/documents/doc-shell";
+import { downloadCommercialPdf } from "@/lib/commercial-pdf";
 
 const db = supabase as any;
 const money = (value: number, currency: string) => new Intl.NumberFormat("fr-FR", { style: "currency", currency, maximumFractionDigits: 2 }).format(value);
@@ -21,6 +22,7 @@ export function RealInvoicesPage() {
   const qc = useQueryClient();
   const [dueDate, setDueDate] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [exportingPdf, setExportingPdf] = useState(false);
   const invoices = useQuery({ queryKey: ["business", "invoices"], queryFn: async () => {
     const { data, error } = await db.from("invoices").select("*").order("created_at", { ascending: false });
     if (error) throw error; return data ?? [];
@@ -95,7 +97,7 @@ export function RealInvoicesPage() {
         })}</div>}
     </CardContent></Card>
     {selected && <Card id="invoice-print-area" className="print-sheet"><CardContent className="space-y-5 p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden"><Button variant="ghost" onClick={() => setSelectedId(null)}><ArrowLeft className="mr-2 h-4 w-4"/>Fermer le document</Button><Button variant="outline" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4"/>Imprimer le projet</Button></div>
+      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden"><Button variant="ghost" onClick={() => setSelectedId(null)}><ArrowLeft className="mr-2 h-4 w-4"/>Fermer le document</Button><Button variant="outline" disabled={exportingPdf} onClick={async () => { setExportingPdf(true); try { await downloadCommercialPdf("invoice", selected.id); toast.success("PDF du projet de facture téléchargé."); } catch (error) { toast.error(error instanceof Error ? error.message : "Export PDF impossible."); } finally { setExportingPdf(false); } }}><Printer className="mr-2 h-4 w-4"/>{exportingPdf ? "Génération du PDF…" : "Télécharger le PDF"}</Button><Button variant="ghost" onClick={() => window.print()}>Aperçu / imprimer</Button></div>
       <div className="hidden print:block"><CompanyHeader docTitle="Projet de facture" number={selected.internal_reference} lines={[["Date du projet",dateLabel(selected.issue_date)],["Échéance",selected.due_date?dateLabel(selected.due_date):"Non définie"],["Statut","Brouillon interne"]]}/></div>
       <div className="border-2 border-amber-500 p-3 text-center text-sm font-bold uppercase tracking-wide text-amber-800">Projet de facture — brouillon non fiscal</div>
       
