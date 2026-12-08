@@ -75,10 +75,9 @@ export function RealContractsList() {
     queryKey: ["business", "contract-visit-overview"],
     queryFn: async () => {
       const { data, error } = await db.from("contract_visits")
-        .select("id,contract_id,scheduled_date,status,contracts(reference,clients(display_name))")
-        .eq("status", "planifiee")
+        .select("id,contract_id,scheduled_date,status,intervention_id,interventions(reference,status),contracts(reference,clients(display_name))")
         .order("scheduled_date")
-        .limit(250);
+        .limit(500);
       if (error) throw error;
       return data ?? [];
     },
@@ -87,9 +86,18 @@ export function RealContractsList() {
     timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit",
   }).format(new Date());
   const horizon = format(addDays(parseISO(parisToday), 30), "yyyy-MM-dd");
-  const overdueVisits = (visitOverview.data ?? []).filter((visit: any) => visit.scheduled_date < parisToday);
-  const upcomingVisits = (visitOverview.data ?? []).filter((visit: any) => visit.scheduled_date >= parisToday && visit.scheduled_date <= horizon);
-  const highlightedVisits = [...overdueVisits, ...upcomingVisits].slice(0, 6);
+  const allVisits = visitOverview.data ?? [];
+  const plannedVisits = allVisits.filter((visit: any) => visit.status === "planifiee");
+  const overdueVisits = plannedVisits.filter((visit: any) => visit.scheduled_date < parisToday && visit.interventions?.status !== "annulee");
+  const upcomingVisits = plannedVisits.filter((visit: any) => visit.scheduled_date >= parisToday && visit.scheduled_date <= horizon && visit.interventions?.status !== "annulee");
+  const cancelledVisits = allVisits.filter((visit: any) => visit.status === "annulee");
+  const cancelledInterventions = plannedVisits.filter((visit: any) => visit.interventions?.status === "annulee");
+  const visitAttentionItems = [
+    ...overdueVisits.map((visit: any) => ({ ...visit, attention: "En retard — non réalisée", attentionType: "overdue" })),
+    ...cancelledInterventions.map((visit: any) => ({ ...visit, attention: "Intervention annulée — à reprogrammer", attentionType: "cancelled-intervention" })),
+    ...cancelledVisits.map((visit: any) => ({ ...visit, attention: "Visite annulée", attentionType: "cancelled-visit" })),
+    ...upcomingVisits.map((visit: any) => ({ ...visit, attention: "À effectuer", attentionType: "upcoming" })),
+  ].slice(0, 8);
   const contractHorizon = format(addDays(parseISO(parisToday), 60), "yyyy-MM-dd");
   const expiredContracts = (rows.data ?? []).filter((contract: any) => contract.status === "actif" && contract.end_date < parisToday);
   const endingSoonContracts = (rows.data ?? []).filter((contract: any) => contract.status === "actif" && contract.end_date >= parisToday && contract.end_date <= contractHorizon);
@@ -146,23 +154,31 @@ export function RealContractsList() {
     <Card>
       <CardHeader><CardTitle className="flex items-center gap-2"><CalendarDays className="h-5 w-5" />Suivi des visites d’entretien</CardTitle></CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-lg border p-3">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground"><AlertTriangle className="h-4 w-4" />Visites en retard</div>
+            <div className="flex items-center gap-2 text-sm text-muted-foreground"><AlertTriangle className="h-4 w-4" />En retard / non réalisées</div>
             <p className="mt-1 text-2xl font-semibold tabular-nums">{visitOverview.isPending ? "…" : overdueVisits.length}</p>
           </div>
           <div className="rounded-lg border p-3">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground"><Clock3 className="h-4 w-4" />À effectuer sous 30 jours</div>
+            <div className="flex items-center gap-2 text-sm text-muted-foreground"><Clock3 className="h-4 w-4" />Interventions annulées</div>
+            <p className="mt-1 text-2xl font-semibold tabular-nums">{visitOverview.isPending ? "…" : cancelledInterventions.length}</p>
+          </div>
+          <div className="rounded-lg border p-3">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground"><AlertTriangle className="h-4 w-4" />Visites annulées</div>
+            <p className="mt-1 text-2xl font-semibold tabular-nums">{visitOverview.isPending ? "…" : cancelledVisits.length}</p>
+          </div>
+          <div className="rounded-lg border p-3">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground"><CalendarDays className="h-4 w-4" />À effectuer sous 30 jours</div>
             <p className="mt-1 text-2xl font-semibold tabular-nums">{visitOverview.isPending ? "…" : upcomingVisits.length}</p>
           </div>
         </div>
-        {visitOverview.isError ? <p className="text-sm text-destructive">Le suivi des visites est momentanément indisponible.</p> : highlightedVisits.length > 0 ? <div className="divide-y">
-          {highlightedVisits.map((visit: any) => <Link key={visit.id} to="/app/contrats/$id" params={{ id: visit.contract_id }} className="flex flex-wrap items-center justify-between gap-2 py-2 hover:text-primary">
-            <div><p className="font-medium">{visit.contracts?.reference ?? "Contrat"} · {visit.contracts?.clients?.display_name ?? "Client"}</p><p className="text-sm text-muted-foreground">{dateLabel(visit.scheduled_date)}</p></div>
-            <StatusBadge status={visit.scheduled_date < parisToday ? "en_retard" : "planifiee"} />
+        {visitOverview.isError ? <p className="text-sm text-destructive">Le suivi des visites est momentanément indisponible.</p> : visitAttentionItems.length > 0 ? <div className="divide-y">
+          {visitAttentionItems.map((visit: any) => <Link key={visit.id} to="/app/contrats/$id" params={{ id: visit.contract_id }} className="flex flex-wrap items-center justify-between gap-2 py-2 hover:text-primary">
+            <div><p className="font-medium">{visit.contracts?.reference ?? "Contrat"} · {visit.contracts?.clients?.display_name ?? "Client"}</p><p className="text-sm text-muted-foreground">{dateLabel(visit.scheduled_date)}{visit.interventions?.reference ? ` · ${visit.interventions.reference}` : ""}</p></div>
+            <Badge variant={visit.attentionType === "overdue" || visit.attentionType === "cancelled-intervention" || visit.attentionType === "cancelled-visit" ? "destructive" : "secondary"}>{visit.attention}</Badge>
           </Link>)}
-        </div> : <p className="text-sm text-muted-foreground">Aucune visite en retard ou prévue dans les 30 prochains jours.</p>}
-        {highlightedVisits.length > 6 && <p className="text-xs text-muted-foreground">Affichage des 6 premières visites à traiter.</p>}
+        </div> : <p className="text-sm text-muted-foreground">Aucune visite en retard, annulée ou à effectuer dans les 30 prochains jours.</p>}
+        {visitAttentionItems.length > 8 && <p className="text-xs text-muted-foreground">Affichage des 8 premières visites à traiter.</p>}
       </CardContent>
     </Card>
     <Card>
