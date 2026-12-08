@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertCircle, Building2, CalendarDays, Cpu, FileText, RefreshCw, UserRound } from "lucide-react";
+import { AlertCircle, Building2, CalendarDays, CheckCircle2, Cpu, FileText, RefreshCw, UserRound, XCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -194,6 +194,22 @@ export function ClientPortalLivePage({ page }: { page: string }) {
   const [requestMessage, setRequestMessage] = useState("");
   const [sendingRequest, setSendingRequest] = useState(false);
   const [requestFeedback, setRequestFeedback] = useState<string | null>(null);
+  const [respondingQuoteId, setRespondingQuoteId] = useState<string | null>(null);
+
+  const respondToQuote = async (quote: ClientQuote, decision: "accepte" | "refuse") => {
+    const actionLabel = decision === "accepte" ? "accepter" : "refuser";
+    if (!window.confirm(`Confirmez-vous vouloir ${actionLabel} le devis ${quote.reference} ? Cette décision sera enregistrée dans votre dossier.`)) return;
+    setRespondingQuoteId(quote.id);
+    try {
+      const { error } = await supabase.rpc("respond_to_client_quote", { p_quote_id: quote.id, p_decision: decision });
+      if (error) throw error;
+      setRefreshKey((value) => value + 1);
+    } catch (responseError) {
+      window.alert(responseError instanceof Error ? responseError.message : "Impossible d’enregistrer votre décision. Contactez WANDA FROID.");
+    } finally {
+      setRespondingQuoteId(null);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -445,7 +461,17 @@ export function ClientPortalLivePage({ page }: { page: string }) {
               {quote.payment_terms && <div><p className="font-medium">Conditions de paiement</p><p className="mt-1 whitespace-pre-wrap text-muted-foreground">{quote.payment_terms}</p></div>}
               {quote.delivery_terms && <div><p className="font-medium">Conditions d’exécution</p><p className="mt-1 whitespace-pre-wrap text-muted-foreground">{quote.delivery_terms}</p></div>}
             </div>}
-            {quote.status === "envoye" && <p className="mt-4 rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">Ce devis est en attente de traitement. Pour donner votre accord ou demander une précision, contactez directement l’équipe Wanda Froid. La décision sera enregistrée par l’entreprise.</p>}
+            {quote.status === "envoye" && <div className="mt-4 space-y-3 rounded-lg bg-muted/50 p-3">
+              <p className="text-sm text-muted-foreground">Après vérification des prestations, des montants et des conditions, vous pouvez enregistrer votre décision depuis cet espace. Une décision enregistrée ne peut pas être annulée depuis le portail.</p>
+              <div className="flex flex-wrap gap-2">
+                <Button onClick={() => void respondToQuote(quote, "accepte")} disabled={respondingQuoteId !== null}>
+                  <CheckCircle2 className="mr-2 h-4 w-4"/>{respondingQuoteId === quote.id ? "Enregistrement…" : "Accepter le devis"}
+                </Button>
+                <Button variant="outline" onClick={() => void respondToQuote(quote, "refuse")} disabled={respondingQuoteId !== null}>
+                  <XCircle className="mr-2 h-4 w-4"/>Refuser le devis
+                </Button>
+              </div>
+            </div>}
           </article>)}
         </CardContent>
       </Card>}
