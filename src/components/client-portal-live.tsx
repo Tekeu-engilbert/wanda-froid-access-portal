@@ -71,6 +71,37 @@ type ClientQuote = {
   total_ttc: number;
 };
 
+type ClientContractVisit = {
+  id: string;
+  scheduled_date: string;
+  status: string;
+  completed_at: string | null;
+};
+
+type ClientContractEquipment = {
+  id: string;
+  asset_code: string;
+  designation: string;
+  category: string;
+  brand: string | null;
+  model: string | null;
+};
+
+type ClientContract = {
+  id: string;
+  reference: string;
+  start_date: string;
+  end_date: string;
+  frequency: string;
+  annual_amount: number;
+  currency: string;
+  status: string;
+  description: string | null;
+  service_scope: string | null;
+  equipment: ClientContractEquipment[];
+  visits: ClientContractVisit[];
+};
+
 type PortalData = {
   profile: { prenom: string | null; nom: string | null; telephone: string | null; actif: boolean; client_id: string | null };
   client: {
@@ -82,6 +113,7 @@ type PortalData = {
   requests: Array<{ id: string; request_type: string; subject: string; message: string; urgency: string; status: string; created_at: string; updated_at: string }>;
   interventions: ClientIntervention[];
   quotes: ClientQuote[];
+  contracts: ClientContract[];
   equipments: Array<{
     id: string; asset_code: string; category: string; designation: string; brand: string | null;
     model: string | null; serial_number: string | null; capacity_kw: number | null;
@@ -99,6 +131,19 @@ const quoteStatusLabels: Record<string, string> = {
 
 const moneyLabel = (value: number, currency: string) =>
   new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(Number(value) || 0);
+
+const contractStatusLabels: Record<string, string> = {
+  actif: "Actif", suspendu: "Suspendu", termine: "Terminé", resilie: "Résilié",
+};
+
+const visitStatusLabels: Record<string, string> = {
+  planifiee: "Planifiée", realisee: "Réalisée", annulee: "Annulée",
+};
+
+const frequencyLabels: Record<string, string> = {
+  mensuelle: "Mensuelle", trimestrielle: "Trimestrielle",
+  semestrielle: "Semestrielle", annuelle: "Annuelle",
+};
 
 const titles: Record<ClientPage, string> = {
   "mon-tableau-de-bord": "Mon tableau de bord",
@@ -151,7 +196,7 @@ export function ClientPortalLivePage({ page }: { page: string }) {
         if (!profile || !profile.actif) throw new Error("Votre profil est inactif. Contactez Wanda Froid.");
         if (!profile.client_id) throw new Error("Votre compte n’est pas encore rattaché à une fiche client. Contactez Wanda Froid pour finaliser son activation.");
 
-        const [clientResult, sitesResult, equipmentResult, requestsResult, trackingResult, quoteTrackingResult] = await Promise.all([
+        const [clientResult, sitesResult, equipmentResult, requestsResult, trackingResult, quoteTrackingResult, contractTrackingResult] = await Promise.all([
           supabase.from("clients")
             .select("id,display_name,legal_name,contact_name,email,phone,billing_address,billing_postal_code,billing_city,status")
             .eq("id", profile.client_id).maybeSingle(),
@@ -166,6 +211,7 @@ export function ClientPortalLivePage({ page }: { page: string }) {
             .order("created_at", { ascending: false }).limit(50),
           supabase.rpc("get_client_intervention_tracking"),
           supabase.rpc("get_client_quote_tracking"),
+          supabase.rpc("get_client_contract_tracking"),
         ]);
         if (clientResult.error) throw clientResult.error;
         if (sitesResult.error) throw sitesResult.error;
@@ -173,6 +219,7 @@ export function ClientPortalLivePage({ page }: { page: string }) {
         if (requestsResult.error) throw requestsResult.error;
         if (trackingResult.error) throw trackingResult.error;
         if (quoteTrackingResult.error) throw quoteTrackingResult.error;
+        if (contractTrackingResult.error) throw contractTrackingResult.error;
         if (!clientResult.data) throw new Error("La fiche client associée à votre compte est introuvable.");
 
         if (!cancelled) setData({
@@ -183,6 +230,7 @@ export function ClientPortalLivePage({ page }: { page: string }) {
           requests: requestsResult.data ?? [],
           interventions: ((trackingResult.data as unknown as { interventions?: ClientIntervention[] } | null)?.interventions ?? []),
           quotes: ((quoteTrackingResult.data as unknown as { quotes?: ClientQuote[] } | null)?.quotes ?? []),
+          contracts: ((contractTrackingResult.data as unknown as { contracts?: ClientContract[] } | null)?.contracts ?? []),
         });
       } catch (cause) {
         if (!cancelled) setError(cause instanceof Error ? cause.message : "Impossible de charger votre espace client.");
@@ -380,6 +428,61 @@ export function ClientPortalLivePage({ page }: { page: string }) {
         </CardContent>
       </Card>}
 
+      {!loading && !error && data && current === "mes-contrats" && <Card>
+        <CardHeader>
+          <CardTitle className="text-navy">Mes contrats de maintenance</CardTitle>
+          <p className="text-sm text-muted-foreground">Consultez vos contrats, les équipements couverts et le calendrier des visites associées.</p>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {data.contracts.length === 0 ? <div className="rounded-lg border border-dashed p-6 text-center">
+            <CalendarDays className="mx-auto mb-2 h-8 w-8 text-muted-foreground" />
+            <p className="font-medium text-navy">Aucun contrat disponible</p>
+            <p className="mt-1 text-sm text-muted-foreground">Les contrats apparaîtront ici lorsqu’ils seront activés et rattachés à votre dossier client.</p>
+          </div> : data.contracts.map((contract) => <article key={contract.id} className="rounded-xl border p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div><p className="font-semibold text-navy">{contract.reference}</p><p className="mt-1 text-xs text-muted-foreground">{frequencyLabels[contract.frequency] ?? contract.frequency}</p></div>
+              <Badge variant={contract.status === "actif" ? "default" : "secondary"}>{contractStatusLabels[contract.status] ?? contract.status}</Badge>
+            </div>
+            {contract.description && <p className="mt-3 whitespace-pre-wrap text-sm text-muted-foreground">{contract.description}</p>}
+            {contract.service_scope && <div className="mt-3"><p className="text-sm font-medium">Prestations incluses</p><p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{contract.service_scope}</p></div>}
+            <div className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+              <p><span className="text-muted-foreground">Début : </span>{dateLabel(contract.start_date)}</p>
+              <p><span className="text-muted-foreground">Fin : </span>{dateLabel(contract.end_date)}</p>
+              <p><span className="text-muted-foreground">Montant annuel : </span><span className="font-semibold">{moneyLabel(contract.annual_amount, contract.currency)}</span></p>
+            </div>
+            {contract.equipment.length > 0 && <div className="mt-4 border-t pt-3">
+              <p className="text-sm font-semibold text-navy">Équipements couverts</p>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                {contract.equipment.map((equipment) => <div key={equipment.id} className="rounded-lg bg-muted/40 p-3">
+                  <p className="text-sm font-medium">{equipment.designation}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{equipment.asset_code} · {equipment.category}{equipment.brand ? ` · ${equipment.brand}` : ""}{equipment.model ? ` ${equipment.model}` : ""}</p>
+                </div>)}
+              </div>
+            </div>}
+            {contract.visits.length > 0 && <div className="mt-4 border-t pt-3">
+              <p className="text-sm font-semibold text-navy">Visites de maintenance</p>
+              <div className="mt-2 space-y-2">
+                {contract.visits.map((visit) => <div key={visit.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 px-3 py-2">
+                  <div><p className="text-sm font-medium">{dateLabel(visit.scheduled_date)}</p>{visit.completed_at && <p className="text-xs text-muted-foreground">Terminée le {dateTimeLabel(visit.completed_at)}</p>}</div>
+                  <Badge variant={visit.status === "realisee" ? "default" : "secondary"}>{visitStatusLabels[visit.status] ?? visit.status}</Badge>
+                </div>)}
+              </div>
+            </div>}
+          </article>)}
+        </CardContent>
+      </Card>}
+
+      {!loading && !error && data && current === "mes-factures" && <Card>
+        <CardHeader><CardTitle className="text-navy">Mes factures</CardTitle><p className="text-sm text-muted-foreground">Retrouvez ici les factures définitivement émises par Wanda Froid.</p></CardHeader>
+        <CardContent>
+          <div className="rounded-lg border border-dashed p-6 text-center">
+            <FileText className="mx-auto mb-2 h-8 w-8 text-muted-foreground" />
+            <p className="font-medium text-navy">Aucune facture définitive disponible</p>
+            <p className="mt-1 text-sm text-muted-foreground">Les documents en brouillon restent réservés à l’équipe Wanda Froid. Vos factures apparaîtront ici après leur émission officielle.</p>
+          </div>
+        </CardContent>
+      </Card>}
+
       {!loading && !error && data && current === "mes-demandes" && <div className="grid gap-5 lg:grid-cols-[.9fr_1.1fr]">
         <Card>
           <CardHeader><CardTitle className="text-navy">Nouvelle demande</CardTitle><p className="text-sm text-muted-foreground">Votre message sera transmis à l’équipe administrative de Wanda Froid.</p></CardHeader>
@@ -417,7 +520,7 @@ export function ClientPortalLivePage({ page }: { page: string }) {
         </CardContent>
       </Card>}
 
-      {!loading && !error && data && !["mon-tableau-de-bord", "mes-appareils", "suivi-travaux", "mes-devis", "mes-demandes", "mon-profil"].includes(current) && <Card>
+      {!loading && !error && data && !["mon-tableau-de-bord", "mes-appareils", "suivi-travaux", "mes-devis", "mes-factures", "mes-contrats", "mes-demandes", "mon-profil"].includes(current) && <Card>
         <CardContent className="p-6"><div className="flex items-start gap-3"><CalendarDays className="mt-0.5 h-5 w-5 text-primary" /><div><p className="font-semibold text-navy">{titles[current]}</p><p className="mt-1 text-sm text-muted-foreground">Cette rubrique sera activée après connexion de ses données et actions au système métier. Aucune information fictive ni décision locale n’est affichée ici.</p></div></div></CardContent>
       </Card>}
     </div>
