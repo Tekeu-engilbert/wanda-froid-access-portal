@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { EquipmentPartUsageHistory } from "@/components/spare-parts-tracking";
 
 export function RealEquipmentDetail({ id }: { id: string }) {
   const { roles } = useRole();
@@ -105,5 +106,6 @@ export function RealEquipmentDetail({ id }: { id: string }) {
       </form>}
       {fluidsQuery.isPending ? <p className="text-sm text-muted-foreground">Chargement des fluides…</p> : fluidsQuery.isError ? <Button variant="outline" onClick={() => void fluidsQuery.refetch()}>Réessayer</Button> : fluidsQuery.data?.length ? fluidsQuery.data.map((item) => <div key={item.id} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-4"><div><p className="text-xs text-muted-foreground">Fluide</p><p className="font-medium">{item.refrigerant_code}</p></div><div><p className="text-xs text-muted-foreground">Charge</p><p className="font-medium">{item.charge_kg} kg</p></div><div><p className="text-xs text-muted-foreground">PRG / GWP</p><p className="font-medium">{item.gwp}</p></div><div><p className="text-xs text-muted-foreground">Éq. CO₂</p><p className="font-medium">{Number(item.co2e_tonnes).toLocaleString("fr-FR")} t</p></div>{canManage && <div className="flex justify-end sm:col-span-4"><Button size="sm" variant="outline" onClick={() => beginFluidEdit(item)} disabled={!!editingFluidId}><Pencil className="mr-1 h-3.5 w-3.5" />Corriger cette charge</Button></div>}</div>) : <p className="text-sm text-muted-foreground">Aucune charge de fluide enregistrée.</p>}
     </CardContent></Card>
+    <div className="print:hidden"><EquipmentPartUsageHistory equipmentId={id} /></div>
   </div>;
 }
