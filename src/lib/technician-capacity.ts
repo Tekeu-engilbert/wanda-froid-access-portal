@@ -137,8 +137,11 @@ export function calculateTechnicianFreeSlots(input: {
   schedule?: TechnicianScheduleRow;
   absences: TechnicianBusyInterval[];
   interventions: TechnicianBusyInterval[];
+  /** Current instant in milliseconds; defaults to the browser clock. */
+  now?: number;
 }): TechnicianFreeSlotResult {
   const { technicianId, date, schedule } = input;
+  const now = input.now ?? Date.now();
   if (!schedule || schedule.technician_id !== technicianId) {
     return { state: "missing", slots: [] };
   }
@@ -166,7 +169,9 @@ export function calculateTechnicianFreeSlots(input: {
     .map((interval) => [
       new Date(interval.starts_at).getTime(),
       new Date(interval.ends_at).getTime(),
-    ] as [number, number]);
+    ] as [number, number])
+    .filter(([busyStart, busyEnd]) => Number.isFinite(busyStart)
+      && Number.isFinite(busyEnd) && busyEnd > busyStart);
 
   if (hasBreakStart && hasBreakEnd) {
     const breakStart = toBusinessTimestamp(date, schedule.break_starts_at!);
@@ -183,9 +188,13 @@ export function calculateTechnicianFreeSlots(input: {
     busy.push([breakStart, breakEnd]);
   }
 
+  // Past portions of a working day must never be advertised as bookable.
+  const effectiveStart = Math.max(start, now);
+  if (effectiveStart >= end) return { state: "busy", slots: [] };
+
   const clipped = busy
     .map(([busyStart, busyEnd]) => [
-      Math.max(start, busyStart),
+      Math.max(effectiveStart, busyStart),
       Math.min(end, busyEnd),
     ] as [number, number])
     .filter(([busyStart, busyEnd]) => busyEnd > busyStart)
@@ -202,7 +211,7 @@ export function calculateTechnicianFreeSlots(input: {
   }
 
   const free: Array<[number, number]> = [];
-  let cursor = start;
+  let cursor = effectiveStart;
   for (const [busyStart, busyEnd] of merged) {
     if (busyStart > cursor) free.push([cursor, busyStart]);
     cursor = Math.max(cursor, busyEnd);
