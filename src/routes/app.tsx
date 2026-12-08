@@ -87,7 +87,7 @@ function AppLayout() {
   // Contrôle réactif à chaque navigation, même lorsque la route parent reste montée.
   const routeAllowed = canAccessAppPage(appPageFromPath(pathname), roles);
   // Les parcours métier connectés sont explicitement listés dans isRealWorkflowEnabled.
-  const realFeatureUnavailable = !isRealWorkflowEnabled(pathname) || (pathname.startsWith("/app/mon-profil") && role !== "client");
+  const realFeatureUnavailable = !isRealWorkflowEnabled(pathname) || (pathname.startsWith("/app/mon-profil") && role !== "client" && role !== "technicien");
 
   useEffect(() => {
     if (role === "client" && !clientPath) void navigate({ to: "/app/$page", params: { page: "mon-tableau-de-bord" } });
