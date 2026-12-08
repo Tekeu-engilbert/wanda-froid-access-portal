@@ -25,8 +25,7 @@ export const Route = createFileRoute("/app/clients/")({
 });
 
 function ClientsList() {
-  const { isDemo } = useRole();
-  return isDemo ? <DemoClientsList /> : <RealClientsList />;
+  return <RealClientsList />;
 }
 
 function DemoClientsList() {
