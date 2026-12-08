@@ -1,97 +1,239 @@
-import { Link } from "@tanstack/react-router";
-import { AlertCircle, Building2, CheckCircle2, Clock3, FileCheck2, Mail, ShieldCheck } from "lucide-react";
-import { company } from "@/lib/company";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useCallback, useEffect, useState } from "react";
+import { AlertCircle, Building2, CheckCircle2, Clock3, CreditCard, FileText, Landmark, Loader2, Mail, Save, ShieldCheck } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 
-function Value({ label, value }: { label: string; value: string }) {
-  return <div className="flex flex-col gap-1 border-b py-2 last:border-0 sm:flex-row sm:items-center sm:justify-between">
-    <span className="text-sm text-muted-foreground">{label}</span>
-    <span className="break-all text-sm font-medium">{value || "À renseigner après confirmation"}</span>
+type Settings = {
+  company_name: string; country: string; activity_code: string; siren: string; siret: string; vat_number: string;
+  registered_address: string; postal_code: string; city: string; legal_form: string; share_capital: string;
+  registration_details: string; tax_regime: string; vat_status: string; vat_rate_default: string;
+  contact_phone: string; contact_email: string; website: string; bank_name: string; iban: string; bic: string;
+  payment_terms: string; legal_mentions: string; timezone: string; currency: string;
+  fiscal_information_confirmed: boolean;
+};
+
+const emptySettings: Settings = {
+  company_name: "WANDA FROID", country: "France", activity_code: "43.22B", siren: "130953920",
+  siret: "13095392000019", vat_number: "FR35130953920", registered_address: "", postal_code: "", city: "",
+  legal_form: "", share_capital: "", registration_details: "", tax_regime: "", vat_status: "a_confirmer",
+  vat_rate_default: "", contact_phone: "", contact_email: "", website: "", bank_name: "", iban: "", bic: "",
+  payment_terms: "", legal_mentions: "", timezone: "Europe/Paris", currency: "EUR",
+  fiscal_information_confirmed: false,
+};
+
+type AuditEntry = { id: number; action: string; created_at: string; details: { changed_fields?: string[]; sensitive_bank_details_changed?: boolean } };
+
+function FormField({ label, name, value, onChange, placeholder, type = "text", help, required = false }: {
+  label: string; name: keyof Settings; value: string; onChange: (name: keyof Settings, value: string) => void;
+  placeholder?: string; type?: string; help?: string; required?: boolean;
+}) {
+  return <div className="space-y-1.5">
+    <Label htmlFor={name}>{label}{required && <span className="text-destructive"> *</span>}</Label>
+    <Input id={name} name={name} type={type} value={value} placeholder={placeholder ?? "À renseigner"} onChange={(e) => onChange(name, e.target.value)} />
+    {help && <p className="text-xs text-muted-foreground">{help}</p>}
   </div>;
 }
 
+function Section({ icon: Icon, title, description, children }: { icon: typeof Building2; title: string; description: string; children: React.ReactNode }) {
+  return <Card>
+    <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><Icon className="h-5 w-5 text-primary" />{title}</CardTitle><CardDescription>{description}</CardDescription></CardHeader>
+    <CardContent>{children}</CardContent>
+  </Card>;
+}
+
 export function AdminSettingsPage() {
+  const [form, setForm] = useState<Settings>(emptySettings);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [history, setHistory] = useState<AuditEntry[]>([]);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    const db = supabase as any;
+    const [{ data, error: settingsError }, { data: auditData }] = await Promise.all([
+      db.from("company_settings").select("*").eq("id", 1).maybeSingle(),
+      db.from("audit_log").select("id,action,created_at,details").eq("table_name", "company_settings").order("created_at", { ascending: false }).limit(10),
+    ]);
+    if (settingsError) {
+      setError("Impossible de charger les paramètres. Vérifiez votre connexion et vos droits administrateur.");
+    } else if (data) {
+      setForm({
+        ...emptySettings,
+        ...Object.fromEntries(Object.entries(data).map(([key, value]) => [key, value == null ? "" : String(value)])),
+        fiscal_information_confirmed: Boolean(data.fiscal_information_confirmed),
+        vat_rate_default: data.vat_rate_default == null ? "" : String(data.vat_rate_default),
+      } as Settings);
+      setSavedAt(data.updated_at ?? null);
+    }
+    setHistory((auditData ?? []) as AuditEntry[]);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const update = (name: keyof Settings, value: string | boolean) => {
+    setForm((current) => ({ ...current, [name]: value }));
+  };
+
+  const profileComplete = Boolean(form.company_name.trim() && form.registered_address.trim() && form.postal_code.trim()
+    && form.city.trim() && form.legal_form.trim() && form.siren.trim() && form.siret.trim());
+  const fiscalReady = Boolean(form.tax_regime.trim() && form.vat_status !== "a_confirmer" && form.fiscal_information_confirmed);
+
+  async function save() {
+    setSaving(true);
+    setError("");
+    if (form.contact_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contact_email)) {
+      setError("L’adresse e-mail de l’entreprise n’est pas valide.");
+      setSaving(false);
+      return;
+    }
+    if (form.vat_rate_default && (!Number.isFinite(Number(form.vat_rate_default)) || Number(form.vat_rate_default) < 0 || Number(form.vat_rate_default) > 100)) {
+      setError("Le taux de TVA doit être compris entre 0 et 100.");
+      setSaving(false);
+      return;
+    }
+    if (form.fiscal_information_confirmed && (form.vat_status === "a_confirmer" || !form.tax_regime.trim())) {
+      setError("Renseignez le régime fiscal et le statut TVA avant de confirmer les informations fiscales.");
+      setSaving(false);
+      return;
+    }
+
+    const payload = {
+      ...form,
+      id: 1,
+      vat_rate_default: form.vat_rate_default.trim() ? Number(form.vat_rate_default) : null,
+      profile_completed: profileComplete,
+      fiscal_information_confirmed: fiscalReady,
+    };
+    const { error: saveError } = await (supabase as any).from("company_settings").upsert(payload, { onConflict: "id" });
+    if (saveError) {
+      setError(saveError.message?.includes("row-level security")
+        ? "Enregistrement refusé : seuls les administrateurs actifs peuvent modifier ces informations."
+        : "L’enregistrement a échoué. Vérifiez les champs et réessayez.");
+    } else {
+      setSavedAt(new Date().toISOString());
+      await load();
+    }
+    setSaving(false);
+  }
+
+  if (loading) return <div className="flex min-h-64 items-center justify-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" />Chargement des paramètres de l’entreprise…</div>;
+
   const missing = [
-    ["Adresse officielle du siège", company.address],
-    ["Ville et code postal", company.city],
-    ["Téléphone de l’entreprise", company.phone],
-    ["Adresse e-mail de l’entreprise", company.email],
-    ["Forme juridique et mentions légales", company.legal],
-    ["Informations d’immatriculation complémentaires", company.registrationNumber],
-    ["Régime fiscal / TVA confirmé", company.taxConfigured ? company.taxRegime : ""],
-    ["Coordonnées bancaires", company.iban && company.bic ? "Renseignées" : ""],
-  ].filter(([, value]) => !value).map(([label]) => label);
+    ["Adresse officielle", form.registered_address], ["Code postal", form.postal_code], ["Ville", form.city],
+    ["Forme juridique", form.legal_form], ["Régime fiscal confirmé", fiscalReady ? "ok" : ""],
+    ["Téléphone", form.contact_phone], ["E-mail", form.contact_email],
+  ].filter(([, value]) => !value).length;
 
-  return (
-    <div className="mx-auto max-w-5xl space-y-5">
-      <div className="space-y-1">
-        <p className="flex items-center gap-2 text-sm text-muted-foreground"><Building2 className="h-4 w-4" />Administration</p>
-        <h1 className="text-3xl font-bold text-navy">Paramètres de WANDA FROID</h1>
-        <p className="max-w-3xl text-sm text-muted-foreground">Synthèse des informations de l’entreprise et de l’état de configuration des principaux modules. Les données officielles non confirmées restent explicitement signalées.</p>
+  return <div className="mx-auto max-w-5xl space-y-5">
+    <div className="space-y-2">
+      <p className="flex items-center gap-2 text-sm text-muted-foreground"><Building2 className="h-4 w-4" />Administration · Configuration officielle</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div><h1 className="text-3xl font-bold text-navy">Paramètres généraux de l’entreprise</h1>
+          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">Ces informations alimenteront les devis, factures, bons d’intervention et mentions légales. Seuls les administrateurs peuvent les consulter et les modifier.</p></div>
+        <Badge variant={profileComplete && fiscalReady ? "default" : "secondary"}>{profileComplete && fiscalReady ? "Configuration confirmée" : "Configuration à compléter"}</Badge>
       </div>
-
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-muted-foreground">Fuseau horaire</p><p className="mt-1 text-xl font-bold text-navy">Europe/Paris</p><p className="text-xs text-muted-foreground">France métropolitaine</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-muted-foreground">Devise de référence</p><p className="mt-1 text-xl font-bold text-navy">EUR (€)</p><p className="text-xs text-muted-foreground">Devise configurée</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-muted-foreground">Informations à confirmer</p><p className="mt-1 text-xl font-bold text-navy">{missing.length}</p><p className="text-xs text-muted-foreground">Éléments du dossier société</p></CardContent></Card>
-      </div>
-
-      <Card>
-        <CardHeader><CardTitle>Identité de l’entreprise</CardTitle></CardHeader>
-        <CardContent className="space-y-1">
-          <Value label="Dénomination" value={company.name} />
-          <Value label="Pays d’immatriculation" value={company.country} />
-          <Value label="Activité (code NAF)" value={company.activityCode} />
-          <Value label="SIREN" value={company.siren} />
-          <Value label="SIRET" value={company.siret} />
-          <Value label="TVA intracommunautaire communiquée" value={company.vatNumber} />
-          <Value label="Adresse du siège" value={company.address} />
-          <Value label="Forme juridique / capital / mentions complémentaires" value={company.legal} />
-          <div className="pt-3 text-xs text-muted-foreground">Les numéros affichés sont ceux communiqués pour le dossier WANDA FROID. Cette page ne constitue pas une vérification auprès d’un registre officiel.</div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between gap-3">
-          <CardTitle>Informations restant à confirmer</CardTitle>
-          <Badge variant={missing.length ? "secondary" : "default"}>{missing.length ? "Dossier incomplet" : "Dossier renseigné"}</Badge>
-        </CardHeader>
-        <CardContent>
-          {missing.length ? <ul className="space-y-2">{missing.map((label) => <li key={label} className="flex items-start gap-2 text-sm"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" /><span>{label}</span></li>)}</ul> : <p className="flex items-center gap-2 text-sm"><CheckCircle2 className="h-4 w-4 text-emerald-600" />Les informations requises ont été renseignées.</p>}
-          <p className="mt-3 text-sm text-muted-foreground">Aucune adresse, forme juridique, condition de règlement ou donnée bancaire n’a été inventée pour compléter ce dossier.</p>
-        </CardContent>
-      </Card>
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><FileCheck2 className="h-5 w-5" />Documents commerciaux</CardTitle></CardHeader>
-          <CardContent className="space-y-3">
-            <div className="flex items-center justify-between gap-2"><span className="text-sm">Devis commerciaux</span><Badge>Disponible</Badge></div>
-            <div className="flex items-center justify-between gap-2"><span className="text-sm">Factures définitives</span><Badge variant="secondary">Désactivées</Badge></div>
-            <p className="text-sm text-muted-foreground">La création de brouillons de facture est disponible. L’émission fiscale définitive reste verrouillée tant que les mentions légales et le régime de TVA ne sont pas confirmés.</p>
-            <Button asChild variant="outline" className="w-full"><Link to="/app/documents/facture">Ouvrir les factures brouillon</Link></Button>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader><CardTitle className="flex items-center gap-2"><Mail className="h-5 w-5" />Communications clients</CardTitle></CardHeader>
-          <CardContent className="space-y-3">
-            <div className="flex items-center justify-between gap-2"><span className="text-sm">Journal des échanges</span><Badge>Disponible</Badge></div>
-            <div className="flex items-center justify-between gap-2"><span className="text-sm">Envoi automatique d’e-mails</span><Badge variant="secondary">Non configuré</Badge></div>
-            <p className="text-sm text-muted-foreground">Les e-mails sont préparés puis transmis depuis une messagerie externe. L’application conserve uniquement la trace des envois confirmés par un utilisateur.</p>
-            <div className="flex items-center gap-2 text-xs text-muted-foreground"><Clock3 className="h-4 w-4" />Horodatage métier : Europe/Paris</div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck className="h-5 w-5" />Accès et responsabilités</CardTitle></CardHeader>
-        <CardContent className="space-y-2 text-sm text-muted-foreground">
-          <p>Les rôles et les autorisations sont pilotés par les attributions enregistrées dans Supabase et contrôlés par les politiques de sécurité de la base.</p>
-          <p>La gestion des comptes et des rôles demeure réservée à l’administration. Les utilisateurs peuvent uniquement modifier les informations de profil qui leur sont ouvertes par leurs droits.</p>
-        </CardContent>
-      </Card>
     </div>
-  );
+
+    <div className="grid gap-3 sm:grid-cols-3">
+      <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Identité et siège</p><p className="mt-1 text-2xl font-bold text-navy">{profileComplete ? "Complétés" : "À compléter"}</p><p className="text-xs text-muted-foreground">Adresse et statut juridique</p></CardContent></Card>
+      <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Fiscalité et TVA</p><p className="mt-1 text-2xl font-bold text-navy">{fiscalReady ? "Confirmées" : "À confirmer"}</p><p className="text-xs text-muted-foreground">Validation explicite de l’administrateur</p></CardContent></Card>
+      <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Informations manquantes</p><p className="mt-1 text-2xl font-bold text-navy">{missing}</p><p className="text-xs text-muted-foreground">Éléments du dossier entreprise</p></CardContent></Card>
+    </div>
+
+    {error && <div role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</div>}
+    <div className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950">
+      <p className="flex items-center gap-2 font-semibold"><ShieldCheck className="h-4 w-4" />Données officielles : aucune valeur inventée</p>
+      <p className="mt-1">Les champs non connus restent vides. La confirmation fiscale est une action volontaire et ne remplace pas la vérification des justificatifs officiels.</p>
+    </div>
+
+    <Section icon={Building2} title="Identité et adresse officielle" description="Dénomination, activité et adresse complète du siège social.">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField label="Dénomination sociale" name="company_name" value={form.company_name} onChange={update} required />
+        <FormField label="Pays d’immatriculation" name="country" value={form.country} onChange={update} required />
+        <FormField label="Adresse officielle du siège" name="registered_address" value={form.registered_address} onChange={update} required />
+        <FormField label="Code postal" name="postal_code" value={form.postal_code} onChange={update} required />
+        <FormField label="Ville" name="city" value={form.city} onChange={update} required />
+        <FormField label="Code NAF / APE" name="activity_code" value={form.activity_code} onChange={update} />
+        <FormField label="SIREN" name="siren" value={form.siren} onChange={update} required />
+        <FormField label="SIRET" name="siret" value={form.siret} onChange={update} required />
+      </div>
+    </Section>
+
+    <Section icon={FileText} title="Informations juridiques" description="À compléter à partir des documents d’immatriculation de l’entreprise.">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField label="Forme juridique" name="legal_form" value={form.legal_form} onChange={update} placeholder="Ex. SAS, SARL, entreprise individuelle…" required />
+        <FormField label="Capital social" name="share_capital" value={form.share_capital} onChange={update} placeholder="Montant et devise, si applicable" />
+        <FormField label="RCS / RM / numéro d’immatriculation complémentaire" name="registration_details" value={form.registration_details} onChange={update} />
+      </div>
+      <div className="mt-4 space-y-1.5"><Label htmlFor="legal_mentions">Mentions légales complémentaires</Label><Textarea id="legal_mentions" rows={4} value={form.legal_mentions} onChange={(e) => update("legal_mentions", e.target.value)} placeholder="Mentions obligatoires applicables, autorisations, assurances, médiation…" /></div>
+    </Section>
+
+    <Section icon={FileText} title="Fiscalité et TVA" description="Ne confirmez cette section qu’après vérification du régime applicable à WANDA FROID.">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField label="N° de TVA intracommunautaire" name="vat_number" value={form.vat_number} onChange={update} />
+        <FormField label="Régime fiscal / régime de TVA" name="tax_regime" value={form.tax_regime} onChange={update} placeholder="À confirmer selon justificatif" />
+        <div className="space-y-1.5"><Label htmlFor="vat_status">Situation au regard de la TVA</Label>
+          <select id="vat_status" value={form.vat_status} onChange={(e) => update("vat_status", e.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+            <option value="a_confirmer">À confirmer</option><option value="assujetti">Assujetti à la TVA</option><option value="franchise">Franchise en base</option><option value="exonere">Exonéré</option><option value="autre">Autre régime</option>
+          </select>
+        </div>
+        <FormField label="Taux de TVA par défaut (%)" name="vat_rate_default" value={form.vat_rate_default} onChange={update} type="number" placeholder="À définir" help="Les taux spécifiques par ligne de document restent gérés séparément." />
+      </div>
+      <label className="mt-4 flex items-start gap-3 rounded-lg border p-3 text-sm">
+        <input type="checkbox" className="mt-1 h-4 w-4" checked={form.fiscal_information_confirmed} onChange={(e) => update("fiscal_information_confirmed", e.target.checked)} disabled={!form.tax_regime.trim() || form.vat_status === "a_confirmer"} />
+        <span><strong>Je confirme avoir vérifié les informations fiscales et le régime de TVA.</strong><span className="mt-1 block text-xs text-muted-foreground">Cette confirmation sera enregistrée et auditée. Elle ne doit être cochée qu’après contrôle des justificatifs.</span></span>
+      </label>
+      {!fiscalReady && <p className="mt-2 text-xs text-amber-700">L’émission des factures définitives doit rester désactivée tant que cette section n’est pas complétée et confirmée.</p>}
+    </Section>
+
+    <Section icon={Mail} title="Coordonnées et contacts" description="Coordonnées affichées sur les documents et utilisées pour les échanges avec les clients.">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField label="Téléphone professionnel" name="contact_phone" value={form.contact_phone} onChange={update} type="tel" />
+        <FormField label="E-mail professionnel" name="contact_email" value={form.contact_email} onChange={update} type="email" />
+        <FormField label="Site internet" name="website" value={form.website} onChange={update} type="url" />
+      </div>
+    </Section>
+
+    <Section icon={Landmark} title="Coordonnées bancaires et règlement" description="Informations facultatives, à renseigner uniquement si elles doivent figurer sur les documents.">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField label="Banque" name="bank_name" value={form.bank_name} onChange={update} />
+        <FormField label="IBAN" name="iban" value={form.iban} onChange={update} />
+        <FormField label="BIC / SWIFT" name="bic" value={form.bic} onChange={update} />
+        <FormField label="Conditions de règlement" name="payment_terms" value={form.payment_terms} onChange={update} placeholder="À définir selon les conditions validées" />
+      </div>
+      <p className="mt-3 flex items-start gap-2 text-xs text-muted-foreground"><CreditCard className="h-4 w-4 shrink-0" />Les coordonnées bancaires sont accessibles uniquement aux administrateurs et ne sont jamais recopiées dans le journal d’audit.</p>
+    </Section>
+
+    <Section icon={Clock3} title="Paramètres régionaux" description="Valeurs utilisées pour l’affichage et les dates métier.">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField label="Fuseau horaire" name="timezone" value={form.timezone} onChange={update} help="Configuration actuelle : France métropolitaine." />
+        <FormField label="Devise" name="currency" value={form.currency} onChange={update} />
+      </div>
+    </Section>
+
+    <div className="flex flex-col-reverse justify-between gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center">
+      <div className="text-xs text-muted-foreground">{savedAt ? <>Dernière sauvegarde : {new Date(savedAt).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}</> : "Les paramètres seront enregistrés dans la base de données."}</div>
+      <Button onClick={() => void save()} disabled={saving} className="gap-2"><Save className="h-4 w-4" />{saving ? "Enregistrement…" : "Enregistrer les paramètres"}</Button>
+    </div>
+
+    <Section icon={Clock3} title="Historique des modifications" description="Journal des modifications de configuration. Les valeurs bancaires ne sont jamais exposées dans cet historique.">
+      {history.length === 0 ? <p className="text-sm text-muted-foreground">Aucune modification enregistrée pour le moment.</p> : <div className="space-y-3">
+        {history.map((entry) => <div key={entry.id} className="flex flex-col gap-1 border-b pb-3 last:border-0 sm:flex-row sm:items-start sm:justify-between">
+          <div><p className="text-sm font-medium">{entry.action === "INSERT" ? "Initialisation" : "Paramètres modifiés"}</p>
+            <p className="text-xs text-muted-foreground">{(entry.details?.changed_fields ?? []).join(", ") || "Configuration entreprise"}{entry.details?.sensitive_bank_details_changed ? " · coordonnées bancaires modifiées" : ""}</p></div>
+          <span className="text-xs text-muted-foreground">{new Date(entry.created_at).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}</span>
+        </div>)}
+      </div>}
+      <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground"><CheckCircle2 className="h-4 w-4" />Journal conservé dans Supabase, lecture réservée aux administrateurs.</p>
+    </Section>
+  </div>;
 }
