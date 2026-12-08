@@ -2,6 +2,7 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { pages } from "@/lib/menus";
 import { useRole } from "@/lib/role-context";
 import { ClientPortalPage } from "@/components/client-portal";
+import { ClientPortalLivePage } from "@/components/client-portal-live";
 import { WorkspacePage } from "@/components/workspace-pages";
 import { PublicIntakeInbox } from "@/components/public-intake-inbox";
 import { AdminUsersPage } from "@/components/admin-users-page";
@@ -25,10 +26,12 @@ export const Route = createFileRoute("/app/$page")({
 
 function PageView() {
   const { title } = Route.useLoaderData();
-  const { role } = useRole();
+  const { role, isDemo } = useRole();
   const page = Route.useParams().page;
   const clientPages = ["mon-tableau-de-bord", "mes-appareils", "suivi-travaux", "mes-devis", "mes-factures", "mes-contrats", "nos-offres", "mes-demandes", "mon-profil"];
-  if (role === "client" && clientPages.includes(page)) return <ClientPortalPage page={page} />;
+  if (role === "client" && clientPages.includes(page)) return isDemo
+    ? <ClientPortalPage page={page} />
+    : <ClientPortalLivePage page={page} />;
   if (page === "demandes" && role !== "admin" && role !== "secretaire") {
     return (
       <div className="rounded-xl border bg-card p-8 text-center">
