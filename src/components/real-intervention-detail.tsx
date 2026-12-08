@@ -188,7 +188,7 @@ export function RealInterventionDetail({ id }: { id: string }) {
       return "Le créneau chevauche la pause habituelle du technicien.";
     }
     return null;
-  }, [editing, interventionQuery.data, editForm.plannedDate, editForm.startTime, editForm.endTime, assignedHoursQuery.data, assignedHoursQuery.isPending, assignedHoursQuery.isError]);
+  }, [editing, interventionQuery.data, editForm.plannedDate, editForm.startTime, editForm.endTime, editForm.assignedTechnicianId, assignedHoursQuery.data, assignedHoursQuery.isPending, assignedHoursQuery.isError]);
 
   const techniciansQuery = useQuery({
     queryKey: ["business", "active-technicians"],
