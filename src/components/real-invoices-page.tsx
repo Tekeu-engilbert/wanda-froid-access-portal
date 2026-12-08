@@ -26,6 +26,16 @@ export function RealInvoicesPage() {
   const { roles } = useRole();
   const allowed = roles.includes("admin") || roles.includes("secretaire");
   const qc = useQueryClient();
+  const companyProfileQuery = useQuery({
+    queryKey: ["company", "document-profile"],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("company_document_profile").select("*").maybeSingle();
+      if (error) throw error;
+      return data as Record<string, any> | null;
+    },
+    staleTime: 60_000,
+  });
+  const companyProfile = companyProfileQuery.data ?? {};
   const [dueDate, setDueDate] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [exportingPdf, setExportingPdf] = useState(false);
@@ -90,10 +100,10 @@ export function RealInvoicesPage() {
     {allowed && <Card><CardContent className="space-y-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">Informations à compléter avant émission</h2><p className="text-sm text-muted-foreground">État des informations actuellement enregistrées dans les paramètres de WANDA FROID.</p></div><Badge variant="outline">Préparation incomplète</Badge></div>
       <ul className="grid gap-2 text-sm sm:grid-cols-2">
-        <li><strong>Siège social :</strong> {company.address && company.city ? "renseigné" : "adresse complète et ville à renseigner"}</li>
-        <li><strong>Forme juridique :</strong> {company.legal || "à confirmer"}</li>
-        <li><strong>Régime de TVA :</strong> {company.taxConfigured ? "configuré" : "à confirmer selon les opérations"}</li>
-        <li><strong>Conditions de paiement :</strong> à définir et valider</li>
+        <li><strong>Siège social :</strong> {companyProfile.registered_address && companyProfile.postal_code && companyProfile.city ? [companyProfile.registered_address, companyProfile.postal_code, companyProfile.city].join(", ") : "adresse complète à renseigner"}</li>
+        <li><strong>Forme juridique :</strong> {companyProfile.legal_form || "à confirmer"}</li>
+        <li><strong>Régime de TVA :</strong> {companyProfile.fiscal_information_confirmed ? companyProfile.tax_regime || "confirmé" : "à confirmer selon justificatifs"}</li>
+        <li><strong>Conditions de paiement :</strong> {companyProfile.payment_terms || "à définir et valider"}</li>
       </ul>
       <p className="text-xs text-muted-foreground">Les identifiants SIREN, SIRET et TVA déjà communiqués sont affichés comme données déclarées. Cette liste est un aide-mémoire, pas une validation juridique ou fiscale.</p>
     </CardContent></Card>}
