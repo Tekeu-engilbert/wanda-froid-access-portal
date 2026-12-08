@@ -9,6 +9,35 @@ type ClientPage =
   | "mon-tableau-de-bord" | "mes-appareils" | "suivi-travaux" | "mes-devis"
   | "mes-factures" | "mes-contrats" | "nos-offres" | "mes-demandes" | "mon-profil";
 
+type ClientInterventionReport = {
+  id: string;
+  reference: string;
+  visit_date: string;
+  arrival_time: string | null;
+  departure_time: string | null;
+  findings: string;
+  work_done: string;
+  follow_up: string | null;
+  recommendations: string | null;
+  client_comment: string | null;
+};
+
+type ClientIntervention = {
+  id: string;
+  reference: string;
+  title: string;
+  intervention_type: string;
+  status: string;
+  planned_start: string;
+  planned_end: string;
+  started_at: string | null;
+  completed_at: string | null;
+  site_name: string | null;
+  site_city: string | null;
+  equipment_name: string | null;
+  reports: ClientInterventionReport[];
+};
+
 type PortalData = {
   profile: { prenom: string | null; nom: string | null; telephone: string | null; actif: boolean; client_id: string | null };
   client: {
@@ -18,6 +47,7 @@ type PortalData = {
   };
   sites: Array<{ id: string; name: string; address: string; postal_code: string | null; city: string; contact_name: string | null; contact_phone: string | null; status: string }>;
   requests: Array<{ id: string; request_type: string; subject: string; message: string; urgency: string; status: string; created_at: string; updated_at: string }>;
+  interventions: ClientIntervention[];
   equipments: Array<{
     id: string; asset_code: string; category: string; designation: string; brand: string | null;
     model: string | null; serial_number: string | null; capacity_kw: number | null;
@@ -38,7 +68,11 @@ const titles: Record<ClientPage, string> = {
 };
 
 const dateLabel = (value: string | null) => value
-  ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(new Date(value))
+  ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeZone: "Europe/Paris" }).format(new Date(value))
+  : "Non renseignée";
+
+const dateTimeLabel = (value: string | null) => value
+  ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Paris" }).format(new Date(value))
   : "Non renseignée";
 
 export function ClientPortalLivePage({ page }: { page: string }) {
@@ -72,7 +106,7 @@ export function ClientPortalLivePage({ page }: { page: string }) {
         if (!profile || !profile.actif) throw new Error("Votre profil est inactif. Contactez Wanda Froid.");
         if (!profile.client_id) throw new Error("Votre compte n’est pas encore rattaché à une fiche client. Contactez Wanda Froid pour finaliser son activation.");
 
-        const [clientResult, sitesResult, equipmentResult, requestsResult] = await Promise.all([
+        const [clientResult, sitesResult, equipmentResult, requestsResult, trackingResult] = await Promise.all([
           supabase.from("clients")
             .select("id,display_name,legal_name,contact_name,email,phone,billing_address,billing_postal_code,billing_city,status")
             .eq("id", profile.client_id).maybeSingle(),
@@ -85,11 +119,13 @@ export function ClientPortalLivePage({ page }: { page: string }) {
           supabase.from("client_service_requests")
             .select("id,request_type,subject,message,urgency,status,created_at,updated_at")
             .order("created_at", { ascending: false }).limit(50),
+          supabase.rpc("get_client_intervention_tracking"),
         ]);
         if (clientResult.error) throw clientResult.error;
         if (sitesResult.error) throw sitesResult.error;
         if (equipmentResult.error) throw equipmentResult.error;
         if (requestsResult.error) throw requestsResult.error;
+        if (trackingResult.error) throw trackingResult.error;
         if (!clientResult.data) throw new Error("La fiche client associée à votre compte est introuvable.");
 
         if (!cancelled) setData({
@@ -98,6 +134,7 @@ export function ClientPortalLivePage({ page }: { page: string }) {
           sites: sitesResult.data ?? [],
           equipments: equipmentResult.data ?? [],
           requests: requestsResult.data ?? [],
+          interventions: ((trackingResult.data as { interventions?: ClientIntervention[] } | null)?.interventions ?? []),
         });
       } catch (cause) {
         if (!cancelled) setError(cause instanceof Error ? cause.message : "Impossible de charger votre espace client.");
@@ -193,6 +230,54 @@ export function ClientPortalLivePage({ page }: { page: string }) {
               <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-semibold text-navy">{equipment.designation}</p><p className="text-xs text-muted-foreground">{equipment.asset_code} · {equipment.category}</p></div><Badge variant="secondary">{equipment.status}</Badge></div>
               <div className="mt-3 grid gap-2 text-sm sm:grid-cols-2"><p><span className="text-muted-foreground">Marque / modèle : </span>{[equipment.brand, equipment.model].filter(Boolean).join(" ") || "Non renseignés"}</p><p><span className="text-muted-foreground">N° de série : </span>{equipment.serial_number || "Non renseigné"}</p><p><span className="text-muted-foreground">Puissance : </span>{equipment.capacity_kw ? `${equipment.capacity_kw} kW` : "Non renseignée"}</p><p><span className="text-muted-foreground">Installation : </span>{dateLabel(equipment.installation_date)}</p><p className="sm:col-span-2"><span className="text-muted-foreground">Site : </span>{site ? `${site.name} — ${site.city}` : "Non précisé"}</p></div>
             </div>;
+          })}
+        </CardContent>
+      </Card>}
+
+      {!loading && !error && data && current === "suivi-travaux" && <Card>
+        <CardHeader>
+          <CardTitle className="text-navy">Suivi de mes interventions</CardTitle>
+          <p className="text-sm text-muted-foreground">Retrouvez les rendez-vous planifiés, l’avancement de chaque intervention et les comptes rendus validés par Wanda Froid.</p>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {data.interventions.length === 0 ? <div className="rounded-lg border border-dashed p-6 text-center">
+            <CalendarDays className="mx-auto mb-2 h-8 w-8 text-muted-foreground" />
+            <p className="font-medium text-navy">Aucune intervention à afficher</p>
+            <p className="mt-1 text-sm text-muted-foreground">Vos interventions apparaîtront ici dès qu’elles seront enregistrées dans votre dossier.</p>
+          </div> : data.interventions.map((intervention) => {
+            const statusLabels: Record<string, string> = {
+              planifiee: "Planifiée", confirmee: "Confirmée", en_route: "Technicien en route",
+              en_cours: "En cours", en_attente: "En attente", terminee: "Terminée",
+              annulee: "Annulée", reportee: "Reportée",
+            };
+            return <article key={intervention.id} className="rounded-xl border p-4">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div><p className="font-semibold text-navy">{intervention.title}</p><p className="mt-1 text-xs text-muted-foreground">{intervention.reference} · {intervention.intervention_type}</p></div>
+                <Badge variant={intervention.status === "terminee" ? "default" : "secondary"}>{statusLabels[intervention.status] ?? intervention.status.replaceAll("_", " ")}</Badge>
+              </div>
+              <div className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+                <p><span className="text-muted-foreground">Début prévu : </span>{dateTimeLabel(intervention.planned_start)}</p>
+                <p><span className="text-muted-foreground">Fin prévue : </span>{dateTimeLabel(intervention.planned_end)}</p>
+                {intervention.started_at && <p><span className="text-muted-foreground">Début réel : </span>{dateTimeLabel(intervention.started_at)}</p>}
+                {intervention.completed_at && <p><span className="text-muted-foreground">Fin réelle : </span>{dateTimeLabel(intervention.completed_at)}</p>}
+                <p><span className="text-muted-foreground">Site : </span>{[intervention.site_name, intervention.site_city].filter(Boolean).join(" — ") || "Non précisé"}</p>
+                {intervention.equipment_name && <p><span className="text-muted-foreground">Équipement : </span>{intervention.equipment_name}</p>}
+              </div>
+              {intervention.reports.length > 0 && <div className="mt-4 space-y-3 border-t pt-4">
+                <p className="text-sm font-semibold text-navy">Comptes rendus validés</p>
+                {intervention.reports.map((report) => <div key={report.id} className="rounded-lg bg-muted/40 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-medium text-navy">{report.reference}</p><Badge variant="outline">Validé</Badge></div>
+                  <p className="mt-1 text-xs text-muted-foreground">Visite du {dateLabel(report.visit_date)}{report.arrival_time ? ` · Arrivée ${report.arrival_time.slice(0, 5)}` : ""}{report.departure_time ? ` · Départ ${report.departure_time.slice(0, 5)}` : ""}</p>
+                  <div className="mt-3 space-y-2 text-sm">
+                    <div><p className="font-medium">Constat</p><p className="whitespace-pre-wrap text-muted-foreground">{report.findings}</p></div>
+                    <div><p className="font-medium">Travaux réalisés</p><p className="whitespace-pre-wrap text-muted-foreground">{report.work_done}</p></div>
+                    {report.recommendations && <div><p className="font-medium">Recommandations</p><p className="whitespace-pre-wrap text-muted-foreground">{report.recommendations}</p></div>}
+                    {report.follow_up && <div><p className="font-medium">Suite à donner</p><p className="whitespace-pre-wrap text-muted-foreground">{report.follow_up}</p></div>}
+                    {report.client_comment && <div><p className="font-medium">Commentaire client</p><p className="whitespace-pre-wrap text-muted-foreground">{report.client_comment}</p></div>}
+                  </div>
+                </div>)}
+              </div>}
+            </article>;
           })}
         </CardContent>
       </Card>}
