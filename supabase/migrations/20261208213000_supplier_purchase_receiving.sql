@@ -218,7 +218,7 @@ begin
   end if;
   update public.purchase_orders set status='commandee',updated_at=now() where id=p_order_id;
   insert into public.audit_log (actor_id, action, table_name, record_id, details)
-  values (auth.uid(),'purchase_order_submitted','purchase_order',p_order_id,
+  values (auth.uid(),'purchase_order_submitted','purchase_orders',p_order_id::text,
           jsonb_build_object('reference',v_order.reference));
 end;
 $function$;
@@ -243,7 +243,6 @@ declare
   v_qty numeric(12,3);
   v_old_stock numeric(12,3);
   v_new_stock numeric(12,3);
-  v_total_lines integer;
   v_fully_received boolean;
 begin
   if auth.uid() is null or not public.is_profile_active()
@@ -289,7 +288,6 @@ begin
       where id=v_item.spare_part_id;
   end loop;
 
-  select count(*) into v_total_lines from public.purchase_order_items where purchase_order_id=p_order_id;
   select not exists(select 1 from public.purchase_order_items where purchase_order_id=p_order_id and received_quantity < ordered_quantity)
     into v_fully_received;
   update public.purchase_orders set status=case when v_fully_received then 'recue' else 'partiellement_recue' end,updated_at=now()
