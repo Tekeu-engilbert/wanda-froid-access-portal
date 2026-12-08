@@ -37,10 +37,8 @@ function Filter({ label, value, onChange, options }: { label: string; value: str
 }
 
 function InterventionsList() {
-  const { isDemo } = useRole();
-  return isDemo ? <DemoInterventionsList /> : <RealInterventionsList />;
+  return <RealInterventionsList />;
 }
-
 function DemoInterventionsList() {
   const [status, setStatus] = useState("tous");
   const [tech, setTech] = useState("tous");
