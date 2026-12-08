@@ -32,11 +32,11 @@ jobs:
         run: npx --yes playwright install --with-deps chromium
       - name: Start preview server
         run: |
-          bun run preview -- --host 127.0.0.1 --port 4173 > /tmp/wanda-froid-preview.log 2>&1 &
+          bun run dev -- --host 127.0.0.1 --port 4173 > /tmp/wanda-froid-preview.log 2>&1 &
       - name: Wait for preview server
         run: |
           for attempt in {1..30}; do
-            if curl --fail --silent http://127.0.0.1:4173/connexion > /dev/null; then exit 0; fi
+            if curl --connect-timeout 1 --max-time 2 --fail --silent http://127.0.0.1:4173/connexion > /dev/null; then exit 0; fi
             sleep 1
           done
           cat /tmp/wanda-froid-preview.log
