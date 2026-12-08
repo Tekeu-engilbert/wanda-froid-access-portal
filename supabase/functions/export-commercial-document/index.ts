@@ -11,7 +11,7 @@ function json(status: number, payload: Record<string, unknown>) {
 }
 function safe(value: unknown, fallback = "Non renseigné"): string {
   if (value === null || value === undefined || value === "") return fallback;
-  return String(value).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, " ").trim();
+  return String(value).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, " ").replace(/[\u202f\u00a0]/g, " ").replace(/[^\x00-\xFF]/g, "-").trim();
 }
 function wrap(value: string, font: any, size: number, width: number): string[] {
   const words = value.split(/\s+/); const lines: string[] = []; let line = "";
@@ -97,7 +97,7 @@ Deno.serve(async (request: Request) => {
   };
   const section = (label: string) => { ensure(30); y -= 8; textLine(label.toUpperCase(), { font: bold, fontSize: 10, color: rgb(0.04, 0.16, 0.3) }); page.drawLine({ start: { x: margin, y: y + 1 }, end: { x: right, y: y + 1 }, thickness: 0.7, color: rgb(0.78, 0.82, 0.86) }); y -= 8; };
   const labelValue = (label: string, value: unknown) => textLine(label + " : " + safe(value));
-  const money = (value: unknown) => new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value ?? 0)) + " " + safe(document.currency, "");
+  const money = (value: unknown) => new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value ?? 0)).replace(/[\u202f\u00a0]/g, " ") + " " + safe(document.currency, "");
   const total = items.reduce((sum, item) => sum + Number(item.line_total_ht ?? 0), 0);
 
   page.drawText("WANDA FROID", { x: margin, y, size: 20, font: bold, color: rgb(0.04, 0.16, 0.3) });
