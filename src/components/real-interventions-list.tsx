@@ -13,6 +13,11 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Tables, TablesInsert } from "@/integrations/supabase/types";
 import { businessDateTimeToUtc, businessWeekday } from "@/lib/business-time";
+import {
+  calculateTechnicianCapacityHours,
+  type TechnicianAbsenceInterval,
+  type TechnicianScheduleRow,
+} from "@/lib/technician-capacity";
 
 type InterventionRow = Tables<"interventions">;
 type InterventionInsert = TablesInsert<"interventions">;
@@ -20,6 +25,7 @@ type ClientOption = { id: string; display_name: string };
 type SiteOption = { id: string; client_id: string; name: string; city: string };
 type EquipmentOption = { id: string; client_id: string; site_id: string | null; asset_code: string; designation: string; status: string };
 type TechnicianOption = { id: string; prenom: string | null; nom: string | null };
+type WorkloadAbsence = TechnicianAbsenceInterval & { id: string };
 
 const statusLabels: Record<string, string> = {
   planifiee: "Planifiée", confirmee: "Confirmée", en_route: "En route",
@@ -31,11 +37,16 @@ const typeLabels: Record<string, string> = {
   installation: "Installation", controle: "Contrôle", autre: "Autre",
 };
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+const addBusinessDays = (date: string, offset: number) => {
+  const [year, month, day] = date.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day + offset)).toISOString().slice(0, 10);
+};
 const technicianName = (t: TechnicianOption) => [t.prenom, t.nom].filter(Boolean).join(" ") || "Technicien";
 
 export function RealInterventionsList() {
   const { roles } = useRole();
   const canCreate = canManageBusinessRecords(roles);
+  const canViewWorkload = roles.some((role) => role === "admin" || role === "secretaire");
   const isTechnicianOnly = roles.includes("technicien") && !roles.some((r) => r === "admin" || r === "secretaire");
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
@@ -166,27 +177,39 @@ export function RealInterventionsList() {
       if (error) throw error;
       return (data ?? []) as TechnicianOption[];
     },
-    enabled: canCreate,
+    enabled: canViewWorkload,
+  });
+  const workingHoursQuery = useQuery({
+    queryKey: ["business", "technician-working-hours", "workload"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("technician_working_hours")
+        .select("technician_id,weekday,is_working_day,starts_at,ends_at,break_starts_at,break_ends_at");
+      if (error) throw error;
+      return (data ?? []) as TechnicianScheduleRow[];
+    },
+    enabled: canViewWorkload,
   });
   const absencesQuery = useQuery({
     queryKey: ["business", "technician-absences", "upcoming-workload"],
     queryFn: async () => {
       const now = new Date().toISOString();
       const { data, error } = await supabase.from("technician_absences")
-        .select("id,technician_id,absence_type,starts_at,ends_at")
+        .select("id,technician_id,starts_at,ends_at")
         .gte("ends_at", now)
         .order("starts_at", { ascending: true });
       if (error) throw error;
-      return data ?? [];
+      return (data ?? []) as WorkloadAbsence[];
     },
-    enabled: canCreate,
+    enabled: canViewWorkload,
   });
   const workloadRows = useMemo(() => {
     const technicians = workforceQuery.data ?? [];
     const all = interventionsQuery.data ?? [];
     const absences = absencesQuery.data ?? [];
+    const schedules = workingHoursQuery.data ?? [];
     const now = Date.now();
-    const horizon = now + 7 * 24 * 60 * 60 * 1000;
+    const startDate = today();
+    const horizon = businessDateTimeToUtc(addBusinessDays(startDate, 7), "00:00").getTime();
     return technicians.map((technician) => {
       const assigned = all.filter((item) => item.assigned_technician_id === technician.id
         && item.status !== "terminee" && item.status !== "annulee");
@@ -201,17 +224,30 @@ export function RealInterventionsList() {
         return sum + Math.max(0, end - start) / 3_600_000;
       }, 0);
       const technicianAbsences = absences.filter((absence) => absence.technician_id === technician.id
-        && new Date(absence.starts_at).getTime() < horizon);
+        && new Date(absence.starts_at).getTime() < horizon
+        && new Date(absence.ends_at).getTime() > now);
+      const capacityHours = calculateTechnicianCapacityHours({
+        technicianId: technician.id,
+        schedules,
+        absences,
+        startDate,
+        now,
+        horizon,
+      });
       return {
         id: technician.id,
         name: technicianName(technician),
         activeCount: assigned.length,
         nextWeekCount: nextWeek.length,
         scheduledHours,
+        capacityHours,
+        loadPercent: capacityHours !== null && capacityHours > 0
+          ? (scheduledHours / capacityHours) * 100
+          : null,
         absences: technicianAbsences.length,
       };
     }).sort((a, b) => b.scheduledHours - a.scheduledHours || b.activeCount - a.activeCount || a.name.localeCompare(b.name, "fr"));
-  }, [workforceQuery.data, interventionsQuery.data, absencesQuery.data]);
+  }, [workforceQuery.data, interventionsQuery.data, absencesQuery.data, workingHoursQuery.data]);
 
   const labelsQuery = useQuery({
     queryKey: ["business", "interventions", "labels"],
@@ -342,36 +378,40 @@ export function RealInterventionsList() {
       </CardContent>
     </Card>
 
-    {canCreate && <Card>
+    {canViewWorkload && <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">Charge de travail des techniciens</CardTitle>
-        <p className="text-sm text-muted-foreground">Interventions actives affectées et créneaux prévus sur les sept prochains jours, avec les absences enregistrées. Les heures sont calculées à partir des créneaux planifiés, pas du temps réellement travaillé.</p>
+        <CardTitle className="text-base">Charge et capacité des techniciens</CardTitle>
+        <p className="text-sm text-muted-foreground">Comparaison des heures planifiées avec la capacité nette des sept prochains jours, calculée à partir des horaires configurés, pauses et absences. Les heures planifiées ne représentent pas le temps réellement travaillé.</p>
       </CardHeader>
       <CardContent>
-        {workforceQuery.isPending || interventionsQuery.isPending || absencesQuery.isPending
-          ? <p className="text-sm text-muted-foreground">Calcul de la charge des techniciens…</p>
-          : workforceQuery.isError || interventionsQuery.isError || absencesQuery.isError
-            ? <p className="text-sm text-destructive">La charge de travail n’a pas pu être calculée. Vérifiez les droits d’accès aux techniciens, interventions et absences.</p>
+        {workforceQuery.isPending || interventionsQuery.isPending || absencesQuery.isPending || workingHoursQuery.isPending
+          ? <p className="text-sm text-muted-foreground">Calcul de la charge et de la capacité des techniciens…</p>
+          : workforceQuery.isError || interventionsQuery.isError || absencesQuery.isError || workingHoursQuery.isError
+            ? <p className="text-sm text-destructive">La charge n’a pas pu être calculée. Vérifiez les droits d’accès aux techniciens, horaires, interventions et absences.</p>
             : workloadRows.length === 0
               ? <p className="text-sm text-muted-foreground">Aucun technicien actif n’est actuellement répertorié.</p>
               : <div className="overflow-x-auto">
-                <table className="w-full min-w-[620px] text-sm">
+                <table className="w-full min-w-[900px] text-sm">
                   <thead><tr className="border-b text-left text-muted-foreground">
                     <th className="py-2 pr-3 font-medium">Technicien</th>
                     <th className="py-2 pr-3 text-right font-medium">Interventions actives</th>
                     <th className="py-2 pr-3 text-right font-medium">Sous 7 jours</th>
+                    <th className="py-2 pr-3 text-right font-medium">Capacité nette</th>
                     <th className="py-2 pr-3 text-right font-medium">Heures planifiées</th>
-                    <th className="py-2 text-right font-medium">Absences à venir</th>
+                    <th className="py-2 pr-3 text-right font-medium">Taux de charge</th>
+                    <th className="py-2 text-right font-medium">Absences</th>
                   </tr></thead>
                   <tbody>{workloadRows.map((row) => <tr key={row.id} className="border-b last:border-0">
                     <td className="py-3 pr-3 font-medium">{row.name}</td>
                     <td className="py-3 pr-3 text-right tabular-nums">{row.activeCount}</td>
                     <td className="py-3 pr-3 text-right tabular-nums">{row.nextWeekCount}</td>
+                    <td className="py-3 pr-3 text-right tabular-nums">{row.capacityHours === null ? "Horaires incomplets" : row.capacityHours.toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " h"}</td>
                     <td className="py-3 pr-3 text-right tabular-nums">{row.scheduledHours.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} h</td>
+                    <td className="py-3 pr-3 text-right tabular-nums">{row.loadPercent === null ? "—" : row.loadPercent.toLocaleString("fr-FR", { maximumFractionDigits: 0 }) + " %"}</td>
                     <td className="py-3 text-right tabular-nums">{row.absences}</td>
                   </tr>)}</tbody>
                 </table>
-                <p className="mt-3 text-xs text-muted-foreground">Classement indicatif par volume horaire planifié. Aucun seuil automatique de surcharge n’est appliqué ; une absence est comptée si elle chevauche la période des sept prochains jours.</p>
+                <p className="mt-3 text-xs text-muted-foreground">La capacité n’est affichée que si les sept jours de planning sont configurés. Elle déduit les pauses et les absences. Un taux supérieur à 100 % signale davantage d’heures planifiées que de capacité disponible ; aucun seuil automatique n’est appliqué.</p>
               </div>}
       </CardContent>
     </Card>}
