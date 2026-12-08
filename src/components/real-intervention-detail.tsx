@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import type { Tables } from "@/integrations/supabase/types";
 import { businessDateTimeToUtc, formatBusinessDateTimeLocal, businessWeekday } from "@/lib/business-time";
 import { RealInterventionReport } from "@/components/real-intervention-report";
+import { InterventionPartsPanel } from "@/components/spare-parts-tracking";
 
 type Intervention = Tables<"interventions">;
 type Event = Tables<"intervention_events">;
@@ -337,6 +338,7 @@ export function RealInterventionDetail({ id }: { id: string }) {
       equipmentCategory={labels?.equipment?.category ?? "Autre"}
       technicianName={labels?.technician}
     />
+    <InterventionPartsPanel interventionId={intervention.id} equipmentId={intervention.equipment_id} canRecord={roles.includes("admin") || roles.includes("secretaire") || (roles.includes("technicien") && intervention.assigned_technician_id === userQuery.data?.id)} canCancel={roles.includes("admin") || roles.includes("secretaire")} />
     <Card><CardContent className="space-y-3 p-5"><div className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-muted-foreground" /><h2 className="font-semibold text-navy">Historique</h2></div>
       {eventsQuery.isPending ? <p className="text-sm text-muted-foreground">Chargement de l'historique…</p> : eventsQuery.isError ? <p className="text-sm text-destructive">Impossible de charger l'historique.</p> : eventsQuery.data?.length ? <ol className="space-y-4">{eventsQuery.data.map((event) => {
         const details = eventDetails(event);
