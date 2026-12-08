@@ -53,6 +53,55 @@ const scenarios = [
     path: "/app/rentabilite",
     expected: "/app/rentabilite",
   },
+  {
+    name: "admin: page Clients réelle",
+    roles: ["admin"],
+    path: "/app/clients",
+    expected: "/app/clients",
+    expectHeading: true,
+  },
+  {
+    name: "admin: page Équipements réelle",
+    roles: ["admin"],
+    path: "/app/equipements",
+    expected: "/app/equipements",
+    expectHeading: true,
+  },
+  {
+    name: "admin: page Interventions réelle",
+    roles: ["admin"],
+    path: "/app/interventions",
+    expected: "/app/interventions",
+    expectHeading: true,
+  },
+  {
+    name: "admin: page Planning réelle",
+    roles: ["admin"],
+    path: "/app/planning",
+    expected: "/app/planning",
+    expectHeading: true,
+  },
+  {
+    name: "admin: page Contrats réelle",
+    roles: ["admin"],
+    path: "/app/contrats",
+    expected: "/app/contrats",
+    expectHeading: true,
+  },
+  {
+    name: "admin: page Devis réelle",
+    roles: ["admin"],
+    path: "/app/documents/devis",
+    expected: "/app/documents/devis",
+    expectHeading: true,
+  },
+  {
+    name: "admin: page Factures réelle",
+    roles: ["admin"],
+    path: "/app/documents/facture",
+    expected: "/app/documents/facture",
+    expectHeading: true,
+  },
 ];
 
 const corsHeaders = {
@@ -176,12 +225,52 @@ try {
       );
     }
 
+    const bodyText = await page.locator("body").innerText();
+    const forbiddenDemoText = [
+      "MODE DÉMONSTRATION",
+      "DONNÉES FICTIVES",
+      "VERSION EN CONSTRUCTION",
+      "Accès de démonstration",
+      "demo@wandafroid.fr",
+      "WandaDemo2026!",
+    ];
+    const foundDemoText = forbiddenDemoText.filter((value) =>
+      bodyText.toLocaleLowerCase("fr-FR").includes(value.toLocaleLowerCase("fr-FR"))
+    );
+    if (foundDemoText.length > 0) {
+      throw new Error(
+        `${scenario.name}: texte de démonstration encore visible: ${foundDemoText.join(", ")}`,
+      );
+    }
+
+    if (scenario.expectHeading) {
+      await page.locator("main h1").first().waitFor({ state: "visible", timeout: 5000 });
+    }
+
     console.log(`✓ ${scenario.name}`);
     passed += 1;
     await context.close();
   }
+  // Public login must never expose the old development-only demo credentials.
+  const publicContext = await browser.newContext();
+  const publicPage = await publicContext.newPage();
+  await publicPage.goto(`${baseUrl}/connexion`, { waitUntil: "domcontentloaded" });
+  const loginText = await publicPage.locator("body").innerText();
+  for (const forbidden of [
+    "Accès de démonstration",
+    "demo@wandafroid.fr",
+    "WandaDemo2026!",
+    "MODE DÉMONSTRATION",
+  ]) {
+    if (loginText.toLocaleLowerCase("fr-FR").includes(forbidden.toLocaleLowerCase("fr-FR"))) {
+      throw new Error(`La page de connexion expose encore un accès fictif: ${forbidden}`);
+    }
+  }
+  console.log("✓ Connexion publique sans identifiants de démonstration");
+  passed += 1;
+  await publicContext.close();
 } finally {
   await browser.close();
 }
 
-console.log(`E2E multi-rôles: ${passed}/${scenarios.length} scénarios réussis.`);
+console.log(`E2E multi-rôles et parcours réels: ${passed} scénarios réussis.`);
