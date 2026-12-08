@@ -228,6 +228,7 @@ export function RealContractDetail({ contractId }: { contractId: string }) {
   });
   const [report, setReport] = useState("");
   const [transitionReason, setTransitionReason] = useState("");
+  const [transitionStatus, setTransitionStatus] = useState("");
   const [creatingForVisit, setCreatingForVisit] = useState<string | null>(null);
   const [visitForm, setVisitForm] = useState({ siteId: "", equipmentId: "", technicianId: "", date: "", start: "08:00", end: "09:00" });
   const generateVisits = useMutation({
@@ -363,10 +364,10 @@ export function RealContractDetail({ contractId }: { contractId: string }) {
       };
       const options = transitions[contract.status] ?? [];
       return options.length > 0 ? <Card><CardHeader><CardTitle>Gestion du contrat</CardTitle></CardHeader><CardContent className="grid gap-3 sm:grid-cols-[1fr_2fr_auto]">
-        <div className="space-y-1"><Label>Décision</Label><Select value={options[0]} onValueChange={value => setTransitionReason(current => current)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{options.map(status => <SelectItem key={status} value={status}>{statusLabel(status)}</SelectItem>)}</SelectContent></Select></div>
+        <div className="space-y-1"><Label>Décision</Label><Select value={options.includes(transitionStatus) ? transitionStatus : options[0]} onValueChange={setTransitionStatus}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{options.map(status => <SelectItem key={status} value={status}>{statusLabel(status)}</SelectItem>)}</SelectContent></Select></div>
         <div className="space-y-1"><Label>Motif (obligatoire pour suspension, clôture ou résiliation)</Label><Input value={transitionReason} onChange={event => setTransitionReason(event.target.value)} maxLength={1000} placeholder="Motif de la décision…" /></div>
         <div className="flex items-end"><Button onClick={() => {
-          const target = options[0];
+          const target = options.includes(transitionStatus) ? transitionStatus : options[0];
           if (["suspendu", "termine", "resilie"].includes(target) && transitionReason.trim().length < 5) {
             toast.error("Indiquez un motif d’au moins 5 caractères.");
             return;
