@@ -8,6 +8,9 @@ import { AdminChecklistsPage } from "@/components/admin-checklists-page";
 import { SparePartsManagementPage } from "@/components/spare-parts-tracking";
 import { RealProfitabilityPage } from "@/components/real-profitability-page";
 import { ServiceCatalogAdminPage } from "@/components/service-catalog-admin";
+import { AdminSettingsPage } from "@/components/admin-settings-page";
+import { OutgoingCommunicationsPage } from "@/components/outgoing-communications-page";
+import { TechnicianProfilePage } from "@/components/technician-profile-page";
 
 export const Route = createFileRoute("/app/$page")({
   loader: ({ params }) => {
@@ -43,6 +46,9 @@ function PageView() {
   if (page === "pieces") return <SparePartsManagementPage />;
   if (page === "catalogue-prestations" && (role === "admin" || role === "secretaire")) return <ServiceCatalogAdminPage />;
   if (page === "rentabilite" && role === "admin") return <RealProfitabilityPage />;
+  if (page === "parametres" && role === "admin") return <AdminSettingsPage />;
+  if (page === "envois" && role === "secretaire") return <OutgoingCommunicationsPage />;
+  if (page === "mon-profil" && role === "technicien") return <TechnicianProfilePage />;
   if (clientPages.includes(page)) return <div className="rounded-xl border bg-card p-8 text-center"><h1 className="text-xl font-bold text-navy">Espace réservé aux clients</h1><p className="mt-2 text-muted-foreground">Cette rubrique est réservée aux comptes clients associés à un dossier client actif.</p></div>;
   return (
     <div>
