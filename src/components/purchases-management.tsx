@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Package, Plus, RefreshCw, Truck, ClipboardCheck, ArrowDownToLine } from "lucide-react";
+import { Plus, RefreshCw, Truck, ClipboardCheck, ArrowDownToLine, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useRole } from "@/lib/role-context";
 import { Button } from "@/components/ui/button";
@@ -32,7 +32,8 @@ export function PurchasesManagementPage() {
   const qc = useQueryClient();
   const [supplierForm, setSupplierForm] = useState({ name: "", contact_name: "", email: "", phone: "", vat_number: "", notes: "" });
   const [showSupplierForm, setShowSupplierForm] = useState(false);
-  const [orderForm, setOrderForm] = useState({ reference: "", supplier_id: "", order_date: today(), expected_date: "", notes: "", spare_part_id: "", quantity: "1", unit_cost_ht: "" });
+  const [orderForm, setOrderForm] = useState({ reference: "", supplier_id: "", order_date: today(), expected_date: "", notes: "" });
+  const [orderLines, setOrderLines] = useState([{ id: "line-1", spare_part_id: "", quantity: "1", unit_cost_ht: "" }]);
   const [selectedOrderId, setSelectedOrderId] = useState("");
   const [receiveQuantities, setReceiveQuantities] = useState<Record<string, string>>({});
   const [receiptNotes, setReceiptNotes] = useState("");
@@ -58,7 +59,7 @@ export function PurchasesManagementPage() {
     if (error) throw error; return data ?? [];
   }});
   const selectedOrder = useMemo(() => (ordersQuery.data ?? []).find((order: any) => order.id === selectedOrderId), [ordersQuery.data, selectedOrderId]);
-  const selectedPart = (partsQuery.data ?? []).find((part: any) => part.id === orderForm.spare_part_id);
+
 
   const createSupplier = useMutation({ mutationFn: async () => {
     if (supplierForm.name.trim().length < 2) throw new Error("Le nom du fournisseur est obligatoire.");
@@ -67,20 +68,20 @@ export function PurchasesManagementPage() {
   }, onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["business", "suppliers"] }); setSupplierForm({ name: "", contact_name: "", email: "", phone: "", vat_number: "", notes: "" }); setShowSupplierForm(false); toast.success("Fournisseur enregistré."); }, onError: (e: any) => toast.error(e.message || "Création du fournisseur impossible.") });
 
   const createOrder = useMutation({ mutationFn: async () => {
-    const quantity = Number(orderForm.quantity);
-    const cost = Number(orderForm.unit_cost_ht);
-    if (!orderForm.reference.trim() || !orderForm.supplier_id || !orderForm.spare_part_id || !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(cost) || cost < 0) throw new Error("Complétez la référence, le fournisseur et la ligne de pièce avec une quantité et un coût valides.");
+    const lines = orderLines.map(line => ({ spare_part_id: line.spare_part_id, quantity: Number(line.quantity), unit_cost_ht: Number(line.unit_cost_ht) }));
+    if (!orderForm.reference.trim() || !orderForm.supplier_id || !lines.length || lines.some(line => !line.spare_part_id || !Number.isFinite(line.quantity) || line.quantity <= 0 || !Number.isFinite(line.unit_cost_ht) || line.unit_cost_ht < 0)) throw new Error("Complétez chaque ligne avec une pièce, une quantité et un coût unitaire valides.");
     const { data, error } = await db.rpc("create_purchase_order", {
       p_reference: orderForm.reference.trim(), p_supplier_id: orderForm.supplier_id,
       p_order_date: orderForm.order_date || null, p_expected_date: orderForm.expected_date || null,
       p_notes: orderForm.notes.trim() || null,
-      p_lines: [{ spare_part_id: orderForm.spare_part_id, quantity, unit_cost_ht: cost }],
+      p_lines: lines,
     });
     if (error) throw error; return data as string;
   }, onSuccess: async (id) => {
     await qc.invalidateQueries({ queryKey: ["business", "purchase-orders"] });
     setSelectedOrderId(id);
-    setOrderForm({ reference: "", supplier_id: "", order_date: today(), expected_date: "", notes: "", spare_part_id: "", quantity: "1", unit_cost_ht: "" });
+    setOrderForm({ reference: "", supplier_id: "", order_date: today(), expected_date: "", notes: "" });
+    setOrderLines([{ id: "line-1", spare_part_id: "", quantity: "1", unit_cost_ht: "" }]);
     toast.success("Commande fournisseur créée en brouillon.");
   }, onError: (e: any) => toast.error(e.message || "Création de la commande impossible.") });
 
@@ -133,10 +134,19 @@ export function PurchasesManagementPage() {
         <div className="space-y-1"><Label>Fournisseur *</Label><Select value={orderForm.supplier_id} onValueChange={v => setOrderForm({...orderForm,supplier_id:v})}><SelectTrigger><SelectValue placeholder="Choisir un fournisseur"/></SelectTrigger><SelectContent>{(suppliersQuery.data ?? []).map((s: any) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent></Select></div>
         <div className="space-y-1"><Label>Date de commande</Label><Input type="date" value={orderForm.order_date} onChange={e => setOrderForm({...orderForm,order_date:e.target.value})}/></div>
         <div className="space-y-1"><Label>Livraison prévue</Label><Input type="date" min={orderForm.order_date} value={orderForm.expected_date} onChange={e => setOrderForm({...orderForm,expected_date:e.target.value})}/></div>
-        <div className="space-y-1 sm:col-span-2"><Label>Pièce à commander *</Label><Select value={orderForm.spare_part_id} onValueChange={v => { const p=(partsQuery.data ?? []).find((x: any)=>x.id===v); setOrderForm({...orderForm,spare_part_id:v,unit_cost_ht:String(p?.unit_cost_ht ?? "0")}); }}><SelectTrigger><SelectValue placeholder="Choisir une pièce du catalogue"/></SelectTrigger><SelectContent>{(partsQuery.data ?? []).map((p: any) => <SelectItem key={p.id} value={p.id}>{p.reference} — {p.designation}</SelectItem>)}</SelectContent></Select></div>
-        <div className="space-y-1"><Label>Quantité commandée *</Label><Input required type="number" min="0.001" step="0.001" value={orderForm.quantity} onChange={e => setOrderForm({...orderForm,quantity:e.target.value})}/></div>
-        <div className="space-y-1"><Label>Coût unitaire d’achat HT (€) *</Label><Input required type="number" min="0" step="0.0001" value={orderForm.unit_cost_ht} onChange={e => setOrderForm({...orderForm,unit_cost_ht:e.target.value})}/></div>
-        {selectedPart && <p className="text-xs text-muted-foreground sm:col-span-2 lg:col-span-3">Stock actuel : {qty(selectedPart.current_stock)} {selectedPart.unit}. Le coût saisi sera conservé comme historique de cette commande.</p>}
+        <div className="space-y-3 sm:col-span-2 lg:col-span-3">
+          <div className="flex flex-wrap items-center justify-between gap-2"><Label>Articles à commander *</Label><Button type="button" size="sm" variant="outline" onClick={() => setOrderLines(lines => [...lines, { id: `line-${Date.now()}-${lines.length}`, spare_part_id: "", quantity: "1", unit_cost_ht: "" }])}><Plus className="mr-1 h-4 w-4"/>Ajouter une ligne</Button></div>
+          {orderLines.map((line, index) => {
+            const part = (partsQuery.data ?? []).find((item: any) => item.id === line.spare_part_id);
+            return <div key={line.id} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(110px,1fr)_minmax(140px,1fr)_auto]">
+              <div className="space-y-1"><Label>Pièce {index + 1} *</Label><Select value={line.spare_part_id} onValueChange={value => { const selected=(partsQuery.data ?? []).find((item: any)=>item.id===value); setOrderLines(lines => lines.map(current => current.id===line.id ? {...current,spare_part_id:value,unit_cost_ht:String(selected?.unit_cost_ht ?? "0")} : current)); }}><SelectTrigger><SelectValue placeholder="Choisir une pièce"/></SelectTrigger><SelectContent>{(partsQuery.data ?? []).map((p: any) => <SelectItem key={p.id} value={p.id}>{p.reference} — {p.designation}</SelectItem>)}</SelectContent></Select></div>
+              <div className="space-y-1"><Label>Quantité *</Label><Input required type="number" min="0.001" step="0.001" value={line.quantity} onChange={e => setOrderLines(lines => lines.map(current => current.id===line.id ? {...current,quantity:e.target.value} : current))}/></div>
+              <div className="space-y-1"><Label>Coût unitaire HT (€) *</Label><Input required type="number" min="0" step="0.0001" value={line.unit_cost_ht} onChange={e => setOrderLines(lines => lines.map(current => current.id===line.id ? {...current,unit_cost_ht:e.target.value} : current))}/></div>
+              <div className="flex items-end justify-between gap-2"><p className="text-xs text-muted-foreground">{part ? `Stock : ${qty(part.current_stock)} ${part.unit}` : "Stock actuel indisponible"}</p><Button type="button" size="icon" variant="ghost" aria-label={`Supprimer la ligne ${index + 1}`} disabled={orderLines.length===1} onClick={() => setOrderLines(lines => lines.filter(current => current.id!==line.id))}><Trash2 className="h-4 w-4"/></Button></div>
+            </div>;
+          })}
+          <p className="text-xs text-muted-foreground">Le coût unitaire saisi est conservé dans l’historique de chaque ligne. Une même pièce ne peut apparaître qu’une seule fois dans une commande.</p>
+        </div>
         <div className="space-y-1 sm:col-span-2 lg:col-span-3"><Label>Notes</Label><Textarea rows={2} maxLength={1000} value={orderForm.notes} onChange={e => setOrderForm({...orderForm,notes:e.target.value})}/></div>
         <div className="sm:col-span-2 lg:col-span-3"><Button type="submit" disabled={createOrder.isPending || !suppliersQuery.data?.length || !partsQuery.data?.length}>{createOrder.isPending ? "Création…" : "Créer la commande en brouillon"}</Button></div>
       </form>
