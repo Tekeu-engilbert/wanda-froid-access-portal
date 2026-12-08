@@ -46,3 +46,11 @@
 - L'archivage et la restauration des projets sont horodatés par PostgreSQL ; `archived_by` est imposé à l'identifiant de la session authentifiée et ne peut pas être choisi par le navigateur.
 - Les snapshots de versions restent générés automatiquement par les triggers sur la facture et ses lignes. Les versions ne sont pas modifiables par l'API client.
 - Aucun projet, ligne ou snapshot fictif n'a été créé pour tester en production ; la vérification des droits et des triggers a été faite par inspection SQL.
+
+## Audit de préparation à l’émission — 8 décembre 2026
+- Le schéma SQL impose actuellement `invoices.status = 'brouillon'` par contrainte CHECK. Il ne comporte pas de numéro fiscal, de date d’émission définitive, de date de paiement ni de statut de règlement.
+- L’export serveur vérifie le statut brouillon avant de générer le PDF. Le document est intitulé « PROJET DE FACTURE », affiche « PROJET — BROUILLON NON FISCAL — NON ÉMIS » et rappelle qu’il ne constitue pas une facture fiscale ni une preuve de paiement.
+- La table de paramètres indique actuellement `fiscal_information_confirmed = false`, `profile_completed = false` et `vat_status = 'a_confirmer'`. L’adresse du siège, le code postal, la ville, la forme juridique, le régime fiscal et les conditions de paiement sont absents. Aucun de ces champs n’a été rempli avec une valeur inventée.
+- Aucun module/table de paiements ou d’avoirs n’a été identifié dans le schéma audité. Les échéances de projets restent indicatives et ne doivent pas être assimilées à des créances émises ou à des impayés.
+- Aucune procédure d’émission définitive ne doit être ajoutée avant validation des mentions légales et fiscales applicables, des règles de TVA, de la numérotation chronologique, de l’archivage légal et du processus de correction par avoir.
+- Vérification de données : zéro facture, zéro ligne de facture et zéro snapshot de facture présents au moment de l’audit. Aucun jeu de données fictif n’a été créé.
