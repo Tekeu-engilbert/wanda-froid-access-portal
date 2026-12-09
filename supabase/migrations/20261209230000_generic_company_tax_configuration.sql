@@ -133,7 +133,11 @@ as $function$
 declare
   v_row public.company_tax_rates%rowtype;
 begin
-  v_row := case when tg_op = 'DELETE' then old else new end;
+  if tg_op = 'DELETE' then
+    v_row := old;
+  else
+    v_row := new;
+  end if;
   insert into public.audit_log(actor_id, action, table_name, record_id, details)
   values (
     auth.uid(),
@@ -148,7 +152,8 @@ begin
       'is_active', v_row.is_active
     )
   );
-  return case when tg_op = 'DELETE' then old else new end;
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
 end;
 $function$;
 
