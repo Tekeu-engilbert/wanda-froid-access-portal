@@ -15,6 +15,7 @@ import { businessDateTimeToUtc, formatBusinessDateTimeLocal, businessWeekday } f
 import { evaluateTechnicianAssignment } from "@/lib/technician-capacity";
 import { RealInterventionReport } from "@/components/real-intervention-report";
 import { InterventionPartsPanel } from "@/components/spare-parts-tracking";
+import { InterventionCommercialHandoff } from "@/components/intervention-commercial-handoff";
 
 type Intervention = Tables<"interventions">;
 type Event = Tables<"intervention_events">;
@@ -478,6 +479,13 @@ export function RealInterventionDetail({ id }: { id: string }) {
       {intervention.internal_notes && <div className="rounded-md bg-muted/60 p-3"><p className="text-xs font-semibold text-muted-foreground">Notes internes</p><p className="whitespace-pre-wrap text-sm">{intervention.internal_notes}</p></div>}
       {actions.length > 0 && <div className="space-y-2 border-t pt-4 print:hidden"><h3 className="font-semibold">Actions disponibles</h3><div className="flex flex-wrap gap-2">{actions.map((status) => <Button key={status} variant={status === "annulee" ? "destructive" : status === "terminee" ? "default" : "outline"} disabled={updateStatus.isPending} onClick={() => { if (status === "annulee" && !window.confirm("Confirmer l'annulation de cette intervention ?")) return; updateStatus.mutate(status); }}>{status === "annulee" ? "Annuler l'intervention" : status === "terminee" ? "Marquer terminée" : statusLabels[status]}</Button>)}</div></div>}
     </CardContent></Card>
+    <InterventionCommercialHandoff
+      interventionId={intervention.id}
+      clientId={intervention.client_id}
+      interventionReference={intervention.reference}
+      interventionTitle={intervention.title}
+      interventionStatus={intervention.status}
+    />
     <RealInterventionReport
       intervention={intervention}
       clientName={labels?.client}
