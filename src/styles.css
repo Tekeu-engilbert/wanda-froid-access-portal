@@ -201,8 +201,10 @@
 
 /* Accessibilité globale : focus clavier visible et respect du mouvement réduit. */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid #38C6E8;
+  /* Double liseré pour rester visible sur fonds clairs comme foncés. */
+  outline: 2px solid #0B2545;
   outline-offset: 3px;
+  box-shadow: 0 0 0 2px #FFFFFF;
 }
 
 @media (prefers-reduced-motion: reduce) {
