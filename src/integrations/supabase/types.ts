@@ -2882,6 +2882,10 @@ export type Database = {
         }[]
       }
       confirm_quote_email_sent: { Args: { p_quote_id: string }; Returns: Json }
+      convert_public_intake_request: {
+        Args: { p_create_client?: boolean; p_existing_client_id?: string | null; p_request_id: string }
+        Returns: Json
+      }
       consume_public_intake_rate_limit: {
         Args: { _ip_hash: string }
         Returns: boolean
