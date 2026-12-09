@@ -25,8 +25,8 @@ Cet audit est une revue du code et de la capture, pas une recette navigateur en 
 ### Défauts et risques relevés
 | Priorité | Constat | Conséquence |
 |---|---|---|
-| P1 | Les liens de navigation desktop ont un état de survol, mais pas de style de focus clavier explicite ni de distinction visuelle claire de la page active dans les classes du composant. | Repérage moins facile au clavier et dans le parcours de navigation. |
-| P1 | Le menu desktop est affiché dès le breakpoint `lg` (1024 px) avec huit liens, des espacements importants, le logo et un bouton d'action. | Risque de compression ou de débordement entre 1024 et les largeurs intermédiaires ; à mesurer sur navigateur. |
+| P1 | Le lien actif est identifié par `aria-current="page"` et une couleur dédiée ; le focus clavier dispose d'un anneau visible. Le repère animé de navigation reste toutefois principalement visuel. | Vérifier que l'état actif et le focus restent perceptibles avec les contrastes, le zoom et les préférences de mouvement du navigateur. |
+| P1 | Le menu desktop est affiché au breakpoint `xl` (1280 px) ; en dessous, le bouton de navigation mobile prend le relais. | Vérifier les largeurs réelles autour de 1280 px et le comportement du menu mobile sur les tablettes et petits ordinateurs. |
 | P2 | Les huit rubriques ont toutes le même poids visuel. Le bouton de conversion est séparé du groupe de navigation. | L'action principale « Devis / dépannage » peut être moins immédiatement repérable que les liens informatifs. |
 | P2 | La capture fournie montre uniquement la rangée de liens et ne permet pas de vérifier le logo, le bandeau supérieur, le bouton d'action, ni le comportement mobile. | Validation visuelle incomplète à partir de la capture seule. |
 
@@ -637,3 +637,14 @@ Fichier modifié : `src/components/public-site.tsx`.
 - [ ] Contrôler le comportement avec zoom navigateur et clavier virtuel sur petits écrans.
 
 Ce correctif améliore la restitution du focus dans le parcours clavier. Il ne constitue pas une recette complète d'accessibilité du menu.
+
+## 30. Mise à jour des constats de navigation — 9 décembre 2026
+
+La relecture du composant `PublicLayout` a permis de corriger deux constats devenus inexacts dans le tableau initial :
+- Le menu desktop bascule au breakpoint Tailwind `xl` (1280 px), et non `lg` (1024 px).
+- Les liens desktop possèdent déjà un état `focus-visible` et exposent la page active via `aria-current="page"` avec une couleur dédiée.
+
+Le menu mobile est un menu de navigation de type divulgation (bouton qui affiche/masque une liste de liens), pas une fenêtre modale : aucun piège de focus n'est requis. La fermeture avec Échap restitue désormais le focus au bouton déclencheur. Les tests manuels sur appareils et lecteurs d'écran restent à effectuer.
+
+### Lacune de tests automatisés
+Le répertoire `src/test` contient des tests unitaires et de routage, mais aucun test ciblé du composant de navigation publique n'a été identifié lors de cette revue. La suite CI ne suffit donc pas à prouver le bon fonctionnement clavier du menu. Ajouter un test de composant pour vérifier l'ouverture, `aria-expanded`, la fermeture avec Échap et la restitution du focus est une amélioration à prévoir.
