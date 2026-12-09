@@ -195,7 +195,7 @@ export function AdminSettingsPage() {
     <Section icon={Building2} title="Identité et adresse officielle" description="Dénomination, activité et adresse complète du siège social.">
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label="Dénomination sociale" name="company_name" value={form.company_name} onChange={update} required />
-        <FormField label="Pays d’immatriculation" name="country" value={form.country} onChange={update} required />
+        <FormField label="Pays d’immatriculation" name="country" value={form.country} onChange={(name, value) => { update(name, value); if (value.trim().toLocaleLowerCase("fr-FR") === "france" && !form.country_code.trim()) update("country_code", "FR"); }} required />
         <FormField label="Code pays ISO (2 lettres)" name="country_code" value={form.country_code} onChange={(name, value) => update(name, value.toUpperCase())} placeholder="Ex. FR, CM, BE" help="Utilisé pour appliquer les contrôles d’identité propres au pays." required />
         <FormField label="Adresse officielle du siège" name="registered_address" value={form.registered_address} onChange={update} required />
         <FormField label="Code postal" name="postal_code" value={form.postal_code} onChange={update} required />
