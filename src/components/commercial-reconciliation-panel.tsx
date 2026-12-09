@@ -16,7 +16,7 @@ async function allRows<T>(factory: () => RowQuery<T>): Promise<T[]> {
   }
 }
 
-type Quote = { id: string; reference: string; client_id: string; intervention_id: string | null; source_intervention_report_id: string | null; subject: string; currency: string; issue_date: string };
+type Quote = { id: string; status: string; reference: string; client_id: string; intervention_id: string | null; source_intervention_report_id: string | null; subject: string; currency: string; issue_date: string };
 type Invoice = { id: string; source_quote_id: string; client_id: string; internal_reference: string; status: string; archived_at: string | null; issue_date: string; currency: string };
 type InvoiceItem = { invoice_id: string; line_total_ht: number | null };
 type QuoteItem = { quote_id: string; line_total_ht: number | null; quantity: number; unit_price: number; discount_percent: number };
@@ -30,7 +30,7 @@ export function CommercialReconciliationPanel() {
     queryKey: ["business", "commercial-reconciliation"],
     queryFn: async () => {
       const [quotes, invoices, items, quoteItems, interventions, reports, clients] = await Promise.all([
-        allRows<Quote>(() => supabase.from("quotes").select("id,reference,client_id,intervention_id,source_intervention_report_id,subject,currency,issue_date").is("archived_at", null).order("issue_date", { ascending: false }) as unknown as RowQuery<Quote>),
+        allRows<Quote>(() => supabase.from("quotes").select("id,status,reference,client_id,intervention_id,source_intervention_report_id,subject,currency,issue_date").is("archived_at", null).order("issue_date", { ascending: false }) as unknown as RowQuery<Quote>),
         allRows<Invoice>(() => supabase.from("invoices").select("id,source_quote_id,client_id,internal_reference,status,archived_at,issue_date,currency") as unknown as RowQuery<Invoice>),
         allRows<InvoiceItem>(() => supabase.from("invoice_items").select("invoice_id,line_total_ht") as unknown as RowQuery<InvoiceItem>),
         allRows<QuoteItem>(() => supabase.from("quote_items").select("quote_id,line_total_ht,quantity,unit_price,discount_percent") as unknown as RowQuery<QuoteItem>),
@@ -51,7 +51,6 @@ export function CommercialReconciliationPanel() {
   const interventionById = new Map(interventions.map((intervention) => [intervention.id, intervention]));
   const invoiceByQuote = new Map(invoices.map((invoice) => [invoice.source_quote_id, invoice]));
   const clientById = new Map(clients.map((client) => [client.id, client.display_name]));
-  const validatedReportIds = new Set(reports.filter((report) => report.status === "valide").map((report) => report.id));
   const validatedReportsByIntervention = new Map<string, number>();
   for (const report of reports) if (report.status === "valide") validatedReportsByIntervention.set(report.intervention_id, (validatedReportsByIntervention.get(report.intervention_id) ?? 0) + 1);
   const quotesByReport = new Set(quotes.map((quote) => quote.source_intervention_report_id).filter((id): id is string => Boolean(id)));
