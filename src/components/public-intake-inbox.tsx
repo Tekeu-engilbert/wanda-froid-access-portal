@@ -68,6 +68,20 @@ function formatDate(value: string) {
     : new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Paris" }).format(date);
 }
 
+async function fetchAllRows<T>(
+  fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
+): Promise<T[]> {
+  const rows: T[] = [];
+  const pageSize = 500;
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await fetchPage(from, from + pageSize - 1);
+    if (error) throw error;
+    const page = data ?? [];
+    rows.push(...page);
+    if (page.length < pageSize) return rows;
+  }
+}
+
 export function PublicIntakeInbox() {
   const [requests, setRequests] = useState<IntakeRequest[]>([]);
   const [clientRequests, setClientRequests] = useState<ClientServiceRequest[]>([]);
@@ -104,25 +118,24 @@ export function PublicIntakeInbox() {
     setLoading(true);
     setLoadError(false);
     try {
-      const [publicResult, clientResult, workflowResult, clientsResult, equipmentsResult, techniciansResult, draftsResult] = await Promise.all([
+      const [publicResult, clientRows, workflowRows, clientRowsData, equipmentRows, techniciansResult, draftRows] = await Promise.all([
         supabase.from("public_intake_requests").select("*").order("created_at", { ascending: false }).limit(100),
-        supabase.from("client_service_requests").select("id,requester_id,client_id,request_type,subject,message,urgency,status,created_at,updated_at").order("created_at", { ascending: false }).limit(100),
-        supabase.from("public_intake_workflows").select("request_id,qualification_status,internal_note,assigned_to,matched_client_id,matched_site_id,matched_equipment_id,created_quote_id,created_intervention_id,updated_at"),
-        supabase.from("clients").select("id,display_name,phone,email,client_type,status").eq("status", "actif").order("display_name").limit(500),
-        supabase.from("equipments").select("id,client_id,site_id,asset_code,category,designation,brand,model,status").order("designation").limit(1000),
+        fetchAllRows<ClientServiceRequest>((from, to) =>
+          supabase.from("client_service_requests").select("id,requester_id,client_id,request_type,subject,message,urgency,status,created_at,updated_at").order("created_at", { ascending: false }).range(from, to)),
+        fetchAllRows<IntakeWorkflow>((from, to) =>
+          supabase.from("public_intake_workflows").select("request_id,qualification_status,internal_note,assigned_to,matched_client_id,matched_site_id,matched_equipment_id,created_quote_id,created_intervention_id,updated_at").range(from, to)),
+        fetchAllRows<IntakeClient>((from, to) =>
+          supabase.from("clients").select("id,display_name,phone,email,client_type,status").eq("status", "actif").order("display_name").range(from, to)),
+        fetchAllRows<IntakeEquipment>((from, to) =>
+          supabase.from("equipments").select("id,client_id,site_id,asset_code,category,designation,brand,model,status").order("designation").range(from, to)),
         supabase.rpc("list_active_technicians"),
-        supabase.from("public_intake_intervention_drafts").select("id,request_id,status"),
+        fetchAllRows<{ id: string; request_id: string; status: string }>((from, to) =>
+          supabase.from("public_intake_intervention_drafts").select("id,request_id,status").range(from, to)),
       ]);
       if (publicResult.error) throw publicResult.error;
-      if (clientResult.error) throw clientResult.error;
-      if (workflowResult.error) throw workflowResult.error;
-      if (clientsResult.error) throw clientsResult.error;
-      if (equipmentsResult.error) throw equipmentsResult.error;
       if (techniciansResult.error) throw techniciansResult.error;
-      if (draftsResult.error) throw draftsResult.error;
       setRequests((publicResult.data ?? []) as IntakeRequest[]);
-      setClientRequests((clientResult.data ?? []) as ClientServiceRequest[]);
-      const workflowRows = (workflowResult.data ?? []) as IntakeWorkflow[];
+      setClientRequests(clientRows);
       setWorkflows(Object.fromEntries(workflowRows.map((item) => [item.request_id, item])));
       const interventionIds = [...new Set(workflowRows.map((item) => item.created_intervention_id).filter((id): id is string => Boolean(id)))];
       if (interventionIds.length) {
@@ -130,10 +143,10 @@ export function PublicIntakeInbox() {
         if (interventionResult.error) throw interventionResult.error;
         setCreatedInterventions(Object.fromEntries(((interventionResult.data ?? []) as CreatedIntervention[]).map((item) => [item.id, item])));
       } else setCreatedInterventions({});
-      setClients((clientsResult.data ?? []) as IntakeClient[]);
-      setEquipments((equipmentsResult.data ?? []) as IntakeEquipment[]);
+      setClients(clientRowsData);
+      setEquipments(equipmentRows);
       setTechnicians((techniciansResult.data ?? []) as ActiveTechnician[]);
-      setDraftIds(Object.fromEntries(((draftsResult.data ?? []) as { id: string; request_id: string; status: string }[]).map((draft) => [draft.request_id, draft.id])));
+      setDraftIds(Object.fromEntries(draftRows.map((draft) => [draft.request_id, draft.id])));
     } catch {
       setRequests([]);
       setClientRequests([]);
