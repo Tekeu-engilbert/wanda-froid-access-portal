@@ -124,5 +124,40 @@ create trigger company_tax_rates_metadata
 before insert or update on public.company_tax_rates
 for each row execute function private.set_company_tax_rate_metadata();
 
+create or replace function private.audit_company_tax_rate_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_row public.company_tax_rates%rowtype;
+begin
+  v_row := case when tg_op = 'DELETE' then old else new end;
+  insert into public.audit_log(actor_id, action, table_name, record_id, details)
+  values (
+    auth.uid(),
+    tg_op,
+    'company_tax_rates',
+    v_row.id::text,
+    jsonb_build_object(
+      'label', v_row.label,
+      'tax_type', v_row.tax_type,
+      'rate', v_row.rate,
+      'is_default', v_row.is_default,
+      'is_active', v_row.is_active
+    )
+  );
+  return case when tg_op = 'DELETE' then old else new end;
+end;
+$function$;
+
+revoke all on function private.audit_company_tax_rate_change() from public, anon, authenticated;
+
+drop trigger if exists company_tax_rates_audit on public.company_tax_rates;
+create trigger company_tax_rates_audit
+after insert or update or delete on public.company_tax_rates
+for each row execute function private.audit_company_tax_rate_change();
+
 comment on table public.company_tax_rates is
   'Tax rates explicitly configured and verified by the company administrator. No country rates are assumed or seeded.';
