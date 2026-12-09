@@ -8,6 +8,7 @@
 - La relation au rapport est unique : répéter l’action renvoie le devis existant au lieu d’en créer un second.
 - Le contenu descriptif reprend la référence et la date du rapport, le constat, les travaux réalisés, les préconisations et la suite à prévoir.
 - Aucun prix, quantité facturable, taux de TVA, référence de facture ou paiement n’est généré.
+- L’import des pièces utilisées dans le devis refuse désormais les pièces sans prix de vente renseigné au catalogue ; elles ne sont jamais importées silencieusement à 0 €.
 - Le devis reste à compléter et à vérifier par l’administration/le secrétariat avant tout envoi.
 - La création d’un projet de facture reste soumise au circuit existant : devis accepté, lignes présentes, et absence de projet de facture antérieur.
 
