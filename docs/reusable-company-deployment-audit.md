@@ -155,3 +155,24 @@ Une migration additive `20261209210000_company_currency_for_labor_costs.sql` ret
 - Attendre la CI sur cette série de commits.
 - Vérifier manuellement dans un environnement de test une journée de planning, une absence et une affectation sous `Africa/Douala`, puis sous `Europe/Paris` autour des changements d’heure.
 - Vérifier les autres écrans et fonctions Edge qui affichent encore des dates afin d’éliminer les derniers fuseaux codés en dur.
+
+
+## Avancement — fiscalité, identité légale et barème de taxes configurables
+
+- L’identité légale n’impose plus les identifiants français à toutes les entreprises : les contrôles SIREN/SIRET ne s’appliquent que si le code pays est FR (ou si le pays renseigné est France). Les autres pays utilisent un libellé et un numéro d’immatriculation génériques (ex. RCCM).
+- Le code pays ISO 3166-1 alpha-2 est configurable et validé. Les mentions SIREN/SIRET/NAF ne sont plus affichées comme identifiants universels sur les PDF ; les identifiants génériques sont utilisés hors France.
+- Le contrôle préalable de projet de facture ne bloque plus les devis/factures en XAF ou autre devise uniquement parce que la devise n’est pas EUR. Il vérifie les justificatifs d’identité selon le pays configuré.
+- Un barème `company_tax_rates` est ajouté : libellé, type de taxe, code, taux, activation et taux par défaut. Les taux sont saisis par l’administrateur après vérification des règles applicables ; aucun taux légal français ou camerounais n’est prérempli.
+- Les changements du barème sont protégés par RLS, réservés à l’administration pour l’écriture, accessibles en lecture aux administrateurs/secrétaires actifs, et inscrits au journal d’audit. Le choix du taux par défaut est effectué par une RPC atomique.
+- Les devis peuvent désormais appliquer un taux configuré à chaque ligne ; le taux est conservé comme instantané, les montants de taxe et TTC sont calculés par la base, et les PDF affichent les taxes indicatives quand toutes les lignes ont un taux. Une ligne sans taux reste explicitement non taxée/non classée : aucun taux n’est deviné.
+- La devise des nouveaux devis est préremplie depuis les paramètres de l’entreprise et accepte tout code ISO 4217 à trois lettres, au lieu d’une liste fermée EUR/XAF/USD.
+- Pour une nouvelle installation vierge, la devise n’est plus préremplie à EUR. L’administrateur doit la choisir. La migration ne vide que la ligne d’installation encore neutre (nom et pays vides) ; une entreprise déjà configurée, dont WANDA FROID, conserve sa devise et ses données.
+- Une ancienne valeur `vat_rate_default` n’est copiée vers le nouveau barème que si elle avait déjà été explicitement configurée. Aucun taux n’est créé à partir d’une hypothèse.
+- L’émission fiscale reste désactivée. Cette évolution prépare les devis et contrôles de projet de facture ; elle ne certifie pas la conformité réglementaire d’un pays et ne remplace pas la validation d’un expert-comptable ou conseil fiscal local.
+- Migrations préparées mais non appliquées à Supabase : `20261209230000_generic_company_tax_configuration.sql`, `20261209231000_country_aware_invoice_preflight.sql`, `20261209232000_company_tax_rate_default_rpc.sql`. Les données métier actuelles ne sont pas modifiées par nos actions dans Supabase.
+
+### Contrôles restant à effectuer
+
+- Valider le rendu d’un devis avec un taux configurable et un devis avec lignes sans taux.
+- Tester un profil France et un profil Cameroun sur une base de test isolée, sans modifier les données WANDA FROID.
+- Étendre la configuration des taux aux autres modules de documents et de rentabilité, puis vérifier les règles de taxes composées, retenues, exonérations, taxes locales et éventuelles obligations de facturation électronique selon les pays.
