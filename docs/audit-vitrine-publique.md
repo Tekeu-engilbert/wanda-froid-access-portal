@@ -487,3 +487,29 @@ Aucune suppression de table, de migration, de compte, de bucket ou de fichier n'
 
 ### Décision
 Les pages Réalisations, Conseils, À propos et Contact présentent un contenu prudent et des parcours cohérents dans le code examiné. Les principaux blocages avant ouverture restent inchangés : informations officielles et légales à compléter, validation technique/juridique du formulaire et recette réelle sur appareils. **Le site vitrine ne doit toujours pas être annoncé comme prêt pour une ouverture commerciale publique.**
+
+
+## 22. Métadonnées globales et cohérence linguistique — 9 décembre 2026
+
+### Constats
+- [x] Le document HTML racine déclare le français avec lang="fr".
+- [x] Les pages publiques examinées disposent de titres, descriptions et balises Open Graph propres à leurs routes.
+- [x] Le fichier robots.txt autorise l'exploration des pages publiques et exclut /app et /connexion.
+- [ ] Aucun sitemap.xml n'est présent dans le dépôt.
+- [ ] Aucun domaine définitif n'a été communiqué ; ne pas inventer de canonical, de sitemap avec URL absolue ni de données structurées LocalBusiness avec coordonnées non vérifiées.
+- [x] La métadonnée Open Graph globale contenait encore l'ancien slogan « Le froid maîtrisé, votre confort assuré », déjà abandonné car il pouvait être interprété comme une promesse de résultat.
+- [x] Le lien de retour de la page d'erreur racine était resté en anglais alors que l'interface est en français.
+
+### Correctifs enregistrés
+- [x] Remplacement du titre Open Graph global par « WANDA FROID | Froid, climatisation et maintenance ».
+- [x] Traduction du lien « Go home » en « Retour à l’accueil ».
+
+Fichier modifié : src/routes/__root.tsx.
+
+### À faire après confirmation du domaine
+- [ ] Définir les URL canoniques des pages publiques.
+- [ ] Générer et publier un sitemap.xml avec uniquement les routes publiques canoniques.
+- [ ] Vérifier les aperçus de partage social avec le domaine et une image Open Graph définitifs.
+- [ ] Ajouter les données structurées d'entreprise uniquement après validation de l'adresse, du téléphone, du site et de la zone réellement desservie.
+
+Ces correctifs sont des changements de métadonnées et de libellé. Ils ne remplacent pas la recette navigateur, la mesure Lighthouse ni la validation des informations officielles.
