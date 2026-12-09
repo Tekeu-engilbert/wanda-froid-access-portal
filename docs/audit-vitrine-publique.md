@@ -654,83 +654,82 @@ Le répertoire `src/test` contient des tests unitaires et de routage, mais aucun
 
 ### Verdict exécutif
 
-**La liaison technique de réception existe ; la liaison métier de bout en bout n'est pas terminée.** La vitrine n'est donc plus isolée de l'ERP, mais une demande entrante ne devient pas encore automatiquement un prospect qualifié, un client, un devis ou une intervention.
+**Le raccordement technique et une première partie du raccordement métier sont maintenant implémentés.** Les demandes publiques sont reçues dans Supabase, visibles dans l'ERP, qualifiables, rattachables à un client existant ou convertibles en nouvelle fiche client. Une demande de type « devis » peut aussi générer un devis brouillon. La conversion des sites, équipements, interventions et contrats reste à terminer.
 
 ### 31.1 Parcours public constaté
 
-1. Le visiteur arrive sur `/contact` depuis les boutons « Devis / dépannage », les pages Services, Professionnels ou Particuliers.
-2. `PublicContactPage` collecte le profil, le nom, le téléphone, l'e-mail facultatif, la ville, l'entreprise éventuelle, le type de demande, l'urgence, l'équipement et les précisions.
-3. Le navigateur appelle `supabase.functions.invoke("public-intake")`.
+1. Le visiteur arrive sur /contact depuis les boutons « Devis / dépannage », les pages Services, Professionnels ou Particuliers.
+2. PublicContactPage collecte le profil, le nom, le téléphone, l'e-mail facultatif, la ville, l'entreprise éventuelle, le type de demande, l'urgence, l'équipement et les précisions.
+3. Le navigateur appelle supabase.functions.invoke("public-intake").
 4. La fonction Edge contrôle l'origine, la méthode, la taille du corps, les champs, le consentement, le honeypot et la fréquence des demandes.
-5. La fonction utilise la clé service role côté serveur et insère la demande dans `public_intake_requests`.
+5. La fonction utilise la clé service role côté serveur et insère la demande dans public_intake_requests.
 6. L'interface n'affiche la confirmation qu'après une réponse sans erreur de la fonction.
 
 **État :** liaison formulaire → fonction Edge → table de réception présente dans le code. La configuration des secrets et l'enregistrement réel sur le domaine public restent à confirmer par un test de bout en bout.
 
 ### 31.2 Parcours interne ERP constaté
 
-- La rubrique `Demandes` est présente dans les menus Administrateur et Secrétaire.
-- La route `/app/demandes` affiche `PublicIntakeInbox`.
-- La boîte charge les demandes du site depuis `public_intake_requests` et les demandes des clients connectés depuis `client_service_requests`.
-- Les rôles autorisés à consulter et modifier le statut des demandes publiques sont l'administrateur et le secrétaire ; les règles RLS et les privilèges SQL limitent les accès.
-- Les statuts des demandes publiques sont Nouvelle, En cours, Traitée et Archivée.
+- La rubrique Demandes est présente dans les menus Administrateur et Secrétaire.
+- La route /app/demandes affiche PublicIntakeInbox.
+- La boîte charge les demandes du site depuis public_intake_requests et les demandes des clients connectés depuis client_service_requests.
+- Les demandes publiques peuvent être qualifiées avec une étape et une note interne ; les événements sont conservés dans une table d'historique distincte.
+- L'équipe peut rattacher une demande à un client actif existant ou créer une fiche client préremplie.
+- Pour une demande de type devis, un devis brouillon est créé et lié au client.
+- Les opérations sont réservées aux profils actifs Administrateur et Secrétaire via RLS, privilèges SQL et une fonction SECURITY INVOKER.
 
-**État :** réception visible et suivi de statut disponibles dans l'ERP. Le traitement opérationnel reste limité à la consultation et au changement de statut.
+**État :** réception, qualification, rattachement/création du client et création d'un devis brouillon sont disponibles dans le code. La recette complète avec un compte métier réel reste à faire.
 
-### 31.3 Ruptures de liaison métier identifiées
+### 31.3 Ruptures de liaison métier restantes
 
 | Priorité | Rupture | Conséquence |
 |---|---|---|
-| P0 | Aucune action de conversion d'une demande publique en prospect/fiche client. | L'équipe doit ressaisir les informations dans le module Clients ; risque de doublon et de perte de contexte. |
-| P0 | Aucun bouton de création d'un devis ou d'une intervention depuis la demande. | Le type « devis », « dépannage », « installation » ou « maintenance » ne déclenche pas le bon processus métier. |
-| P1 | Aucune affectation à un secrétaire, commercial ou responsable de traitement, ni note interne structurée. | Pas de responsable clairement identifié ni d'historique de qualification dans la boîte. |
-| P1 | Aucun événement de notification visible dans le composant de boîte ; actualisation manuelle. | Une nouvelle demande peut rester sans traitement si l'équipe ne consulte pas régulièrement la rubrique. |
-| P1 | Les demandes publiques et les demandes de clients connectés sont affichées dans la même boîte, mais restent dans deux tables distinctes et deux parcours de traitement. | Le secrétariat doit comprendre la provenance et traiter deux modèles de données différents. |
-| P1 | Adresse du site, marque, modèle, symptômes et délai/fréquence sont concaténés dans le texte du message avant enregistrement. | Les données sont lisibles, mais difficilement filtrables, réutilisables pour l'équipement ou transférables sans ressaisie. |
-| P1 | Pas de champs de rapprochement client, de doublon potentiel, de client créé ou de date de conversion dans `public_intake_requests`. | Impossible de suivre nativement la transformation d'une demande publique en dossier client. |
-| P2 | Aucun accusé de réception e-mail/SMS au demandeur n'est déclenché par le parcours public constaté. | Le visiteur voit une confirmation dans le navigateur, mais ne reçoit pas de référence durable de suivi par e-mail/SMS. |
+| P0 | La création/rattachement du client est disponible, mais le site n'est pas encore créé depuis la demande. | Il faut recueillir une adresse précise avant de poursuivre vers une intervention. |
+| P0 | Le devis brouillon est généré uniquement pour le motif « devis » ; il n'est pas chiffré ni envoyé. | Un membre habilité doit vérifier, compléter les lignes et valider le document. |
+| P0 | Aucun parcours de création/préparation d'intervention depuis la demande. | Le site, le matériel éventuel, le créneau et l'affectation doivent être qualifiés avant planification. |
+| P1 | La note interne et l'historique sont disponibles ; l'affectation à un responsable n'est pas encore proposée dans l'interface. | La responsabilité de traitement reste à organiser. |
+| P1 | Les nouvelles demandes ne déclenchent pas encore de notification métier dans la boîte ; actualisation manuelle. | Une demande peut rester sans traitement si l'équipe ne consulte pas régulièrement la rubrique. |
+| P1 | Les demandes publiques et les demandes de clients connectés restent deux flux distincts. | La provenance doit rester visible pour éviter de confondre les deux parcours. |
+| P1 | Adresse, marque, modèle et symptômes ne sont pas des colonnes structurées dans la demande publique. | Les données doivent être confirmées et saisies dans les fiches Site/Équipement avant leur réutilisation. |
+| P2 | Aucun e-mail/SMS de suivi n'est déclenché par la conversion. | Le visiteur ne reçoit pas encore de référence durable de suivi. |
 
-### 31.4 Liaison déjà disponible avec les modules métier
+### 31.4 Liaison avec les modules métier
 
-- **Clients :** le référentiel clients permet de créer des fiches professionnelles ou particulières, mais aucune action ne préremplit cette fiche depuis une demande publique.
-- **Devis :** la table des devis exige un `client_id` existant et peut être liée à une intervention ; une demande publique ne fournit pas encore ce rattachement.
-- **Interventions :** la création exige un client et un site valides, et peut rattacher un équipement et un technicien actif ; la demande publique n'est pas convertie en intervention.
-- **Équipements / sites :** les données de marque, modèle et adresse du formulaire ne créent pas de site ni d'équipement dans le référentiel.
-- **Espace client :** un compte connecté doit avoir un profil actif lié à une fiche client. Il peut envoyer une demande dans `client_service_requests`, qui apparaît également dans la boîte ERP. Les pages client disposent de suivis réels pour appareils, interventions, devis et contrats via les requêtes/RPC du portail.
-- **Notifications :** la base du système possède des notifications pour d'autres événements métier, mais le parcours public ne montre pas de déclenchement de notification à la création d'une demande publique.
+- **Clients :** la fonction SQL peut rattacher une demande à un client actif ou créer une fiche professionnelle/particulière préremplie. Elle vérifie les doublons par téléphone normalisé et e-mail, verrouille la demande pendant l'opération et évite une conversion répétée.
+- **Devis :** pour le motif devis, un devis au statut brouillon est créé avec le client lié et le texte de demande en description. Il n'est jamais envoyé automatiquement et doit être chiffré/complété.
+- **Interventions :** la création exige un client, un site valide et un créneau début/fin ; les demandes publiques ne fournissent pas encore ces éléments de manière structurée. Aucune intervention n'est donc créée automatiquement.
+- **Équipements / sites :** les informations reçues en texte libre ne créent pas de site ni d'équipement. Une validation humaine est nécessaire.
+- **Espace client :** les demandes issues du portail restent dans client_service_requests et ne sont pas mélangées au flux public au niveau des tables.
+- **Notifications :** la base possède des notifications pour d'autres événements métier, mais la réception publique et sa conversion ne déclenchent pas encore de notification au client ou au personnel.
 
 ### 31.5 Sécurité et qualité des données
 
 Points positifs constatés :
 - Aucun accès SQL direct anonyme à la table de demandes publiques ; insertion réservée à la fonction serveur.
-- Accès de lecture réservé aux profils internes habilités, avec RLS.
-- Clé service role utilisée côté fonction Edge, jamais dans le composant navigateur.
-- Validation des types de demande, niveaux d'urgence, téléphone, e-mail, consentement et longueur du corps.
-- Honeypot et limitation de fréquence avec empreinte IP salée.
+- Accès de lecture des demandes et du workflow réservé aux profils internes habilités, avec RLS.
+- La fonction de conversion est SECURITY INVOKER, possède un search_path fixé et son exécution est réservée au rôle authenticated.
+- Les écritures client, devis, workflow et événement sont réalisées dans une seule transaction SQL ; une erreur annule l'ensemble.
+- Le contrôle de rôle est effectué côté base, indépendamment du sélecteur de rôle de l'interface.
+- Les doublons téléphone/e-mail sont recherchés avant la création d'une fiche client.
 
 Points à surveiller :
-- La fonction dépend de `PUBLIC_SITE_ORIGINS`, `PUBLIC_INTAKE_RATE_LIMIT_SALT`, `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY`. Leur disponibilité doit être vérifiée dans l'environnement réellement utilisé.
-- Le honeypot est la seule protection anti-robot explicitement visible dans le formulaire ; aucune vérification CAPTCHA n'a été constatée.
-- Les données de limitation de fréquence et les demandes ont besoin de durées de conservation et de procédures de purge documentées.
-- La page Confidentialité contient encore des mentions « à valider avant activation » alors que le formulaire est désormais actif côté interface : le texte public doit être rendu cohérent et les informations juridiques manquantes doivent être complétées.
-- Les champs structurés de la demande doivent être séparés du texte libre pour éviter la perte de capacité de recherche et de conversion.
+- La fonction Edge dépend de PUBLIC_SITE_ORIGINS, PUBLIC_INTAKE_RATE_LIMIT_SALT, SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY. Leur disponibilité doit être vérifiée dans l'environnement réellement utilisé.
+- Les durées de conservation et procédures de purge des demandes et limitations de fréquence doivent être documentées.
+- Les champs de site/équipement doivent être structurés dans un parcours de qualification complémentaire.
+- Le déploiement public, l'envoi réel et la réception ERP doivent être testés sur le domaine de production.
 
-### 31.6 Parcours cible recommandé dans le logiciel métier
+### 31.6 Prochain parcours à construire
 
-1. **Nouvelle demande** : enregistrer la demande publique avec son identifiant, sa source, sa date, son consentement et toutes ses données structurées.
-2. **Qualification** : le secrétariat vérifie les coordonnées, le besoin, l'urgence, le secteur et les doublons ; il ajoute une note interne et s'attribue la demande.
-3. **Rapprochement client** : proposer les fiches existantes correspondantes (téléphone/e-mail/nom) ; permettre de rattacher un client ou de créer une nouvelle fiche sans doublon.
-4. **Conversion métier selon le motif :**
-   - Devis / installation : créer ou rattacher le client et le site, puis ouvrir un brouillon de devis prérempli.
-   - Dépannage : créer ou rattacher le client, le site et l'équipement si connu, puis préparer une intervention à planifier.
-   - Maintenance : proposer un devis de contrat ou une étude de contrat, sans créer automatiquement un contrat actif.
-   - Autre : conserver la demande et créer une tâche de rappel.
-5. **Suivi** : conserver le lien entre la demande initiale et le client, le devis, l'intervention ou le contrat créés ; journaliser l'auteur, la date et les changements.
-6. **Retour visiteur/client** : envoyer un accusé de réception fiable puis, après qualification, donner accès au suivi dans l'espace client si un compte actif est créé et rattaché.
+1. Recueillir l'adresse exacte du site, le nom du site, la ville et le contact sur place.
+2. Permettre de créer ou rattacher un site appartenant au client sélectionné.
+3. Recueillir les informations techniques structurées (catégorie, marque, modèle, numéro de série si connu) avant de créer ou rattacher un équipement.
+4. Pour dépannage/installation/maintenance, ouvrir une intervention préremplie non planifiée ou le formulaire de planification, sans confirmer de créneau avant validation de la disponibilité technicien.
+5. Pour maintenance, proposer une étude ou un devis de contrat, sans créer automatiquement un contrat actif.
+6. Ajouter l'affectation du responsable, les notifications internes et le suivi client après validation des canaux d'envoi.
+7. Afficher dans le détail de la demande les liens client/site/équipement/devis/intervention et l'historique complet.
 
 ### 31.7 Conclusion de l'audit
 
-La vitrine et l'ERP partagent bien une infrastructure de réception Supabase et une boîte interne protégée. **Le raccordement technique est partiel et le raccordement métier reste à développer.** Le prochain chantier prioritaire n'est donc pas de refaire le formulaire : c'est de construire le workflow de qualification et de conversion depuis `Demandes`, sans création automatique de client ou d'intervention à la simple soumission publique.
+La vitrine et l'ERP partagent une infrastructure de réception Supabase et une boîte interne protégée. **La préqualification, le rattachement/création contrôlée du client et la création d'un devis brouillon sont maintenant implémentés dans le code et le schéma Supabase.** Le raccordement métier reste incomplet pour les sites, équipements, interventions, contrats, affectations et notifications. La validation de bout en bout avec un compte Administrateur/Secrétaire et une demande réelle reste nécessaire avant de déclarer le parcours opérationnel en production.
 
 ### 31.8 Limites de vérification
 
