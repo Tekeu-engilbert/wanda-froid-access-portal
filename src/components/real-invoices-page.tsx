@@ -82,7 +82,10 @@ export function RealInvoicesPage() {
   const clientMap = useMemo(() => new Map((clients.data ?? []).map((c: any) => [c.id, c])), [clients.data]);
   const selected = (invoices.data ?? []).find((invoice: any) => invoice.id === selectedId);
   const selectedClient = selected ? clientMap.get(selected.client_id) : null;
-  const total = (items.data ?? []).reduce((sum: any, item: any) => sum + Number(item.line_total_ht ?? 0), 0);\n  const invoiceTaxComplete = (items.data ?? []).length > 0 && (items.data ?? []).every((item: any) => item.tax_rate != null && item.line_tax_amount != null && item.line_total_ttc != null);\n  const totalVat = invoiceTaxComplete ? (items.data ?? []).reduce((sum: number, item: any) => sum + Number(item.line_tax_amount), 0) : null;\n  const totalTtc = invoiceTaxComplete ? total + Number(totalVat) : null;
+  const total = (items.data ?? []).reduce((sum: any, item: any) => sum + Number(item.line_total_ht ?? 0), 0);
+  const invoiceTaxComplete = (items.data ?? []).length > 0 && (items.data ?? []).every((item: any) => item.tax_rate != null && item.line_tax_amount != null && item.line_total_ttc != null);
+  const totalVat = invoiceTaxComplete ? (items.data ?? []).reduce((sum: number, item: any) => sum + Number(item.line_tax_amount), 0) : null;
+  const totalTtc = invoiceTaxComplete ? total + Number(totalVat) : null;
   const partsMargin = (items.data ?? []).reduce((sum: any, item: any) => item.unit_cost_ht_snapshot == null ? sum : sum + (Number(item.unit_price)-Number(item.unit_cost_ht_snapshot))*Number(item.quantity)*(1-Number(item.discount_percent)/100), 0);
   const parisToday = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const horizon = new Date(parisToday + "T12:00:00");
