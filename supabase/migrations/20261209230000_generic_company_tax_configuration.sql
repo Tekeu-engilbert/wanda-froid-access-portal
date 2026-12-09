@@ -45,7 +45,7 @@ grant select on public.company_document_profile to authenticated;
 create table if not exists public.company_tax_rates (
   id uuid primary key default gen_random_uuid(),
   label text not null check (length(btrim(label)) between 1 and 100),
-  tax_type text not null default 'TVA' check (length(btrim(tax_type)) between 1 and 40),
+  tax_type text not null default 'Taxe sur vente' check (length(btrim(tax_type)) between 1 and 40),
   tax_code text,
   rate numeric(5,2) not null check (rate >= 0 and rate <= 100),
   is_default boolean not null default false,
