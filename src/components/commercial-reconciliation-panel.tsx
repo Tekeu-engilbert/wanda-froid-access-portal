@@ -29,7 +29,7 @@ export function CommercialReconciliationPanel() {
     queryKey: ["business", "commercial-reconciliation"],
     queryFn: async () => {
       const [quotes, invoices, items, quoteItems, interventions, clients] = await Promise.all([
-        allRows<Quote>(() => (supabase as any).from("quotes").select("id,reference,client_id,intervention_id,subject,currency,issue_date").eq("status", "accepte").is("archived_at", null).order("issue_date", { ascending: false })),
+        allRows<Quote>(() => supabase.from("quotes").select("id,reference,client_id,intervention_id,subject,currency,issue_date").eq("status", "accepte").is("archived_at", null).order("issue_date", { ascending: false }) as unknown as RowQuery<Quote>),
         allRows<Invoice>(() => (supabase as any).from("invoices").select("id,source_quote_id,internal_reference,status,archived_at,issue_date,currency")),
         allRows<InvoiceItem>(() => (supabase as any).from("invoice_items").select("invoice_id,line_total_ht")),
         allRows<QuoteItem>(() => (supabase as any).from("quote_items").select("quote_id,line_total_ht,quantity,unit_price,discount_percent")),
