@@ -15,6 +15,9 @@ type IntakeWorkflow = { request_id: string; qualification_status: string; intern
 type IntakeClient = { id: string; display_name: string; phone: string; email: string | null; client_type: string; status: string };
 type IntakeEquipment = { id: string; client_id: string; site_id: string | null; asset_code: string; category: string; designation: string; brand: string | null; model: string | null; status: string };
 type SiteDraft = { name: string; address: string; city: string };
+type ActiveTechnician = { id: string; nom: string; prenom: string };
+type DraftSchedule = { date: string; start: string; end: string; technicianId: string };
+type DraftPreview = { available?: boolean; state?: string; reason?: string; is_preview_only?: boolean };
 type IntakeRequest = {
   id: string;
   client_type: string;
@@ -70,6 +73,11 @@ export function PublicIntakeInbox() {
   const [workflows, setWorkflows] = useState<Record<string, IntakeWorkflow>>({});
   const [clients, setClients] = useState<IntakeClient[]>([]);
   const [equipments, setEquipments] = useState<IntakeEquipment[]>([]);
+  const [technicians, setTechnicians] = useState<ActiveTechnician[]>([]);
+  const [draftIds, setDraftIds] = useState<Record<string, string>>({});
+  const [draftSchedules, setDraftSchedules] = useState<Record<string, DraftSchedule>>({});
+  const [draftPreviews, setDraftPreviews] = useState<Record<string, DraftPreview>>({});
+  const [previewingDraftId, setPreviewingDraftId] = useState<string | null>(null);
   const [selectedEquipmentIds, setSelectedEquipmentIds] = useState<Record<string, string>>({});
   const [linkingEquipmentId, setLinkingEquipmentId] = useState<string | null>(null);
   const [selectedClientIds, setSelectedClientIds] = useState<Record<string, string>>({});
@@ -93,29 +101,37 @@ export function PublicIntakeInbox() {
     setLoading(true);
     setLoadError(false);
     try {
-      const [publicResult, clientResult, workflowResult, clientsResult, equipmentsResult] = await Promise.all([
+      const [publicResult, clientResult, workflowResult, clientsResult, equipmentsResult, techniciansResult, draftsResult] = await Promise.all([
         supabase.from("public_intake_requests").select("*").order("created_at", { ascending: false }).limit(100),
         supabase.from("client_service_requests").select("id,requester_id,client_id,request_type,subject,message,urgency,status,created_at,updated_at").order("created_at", { ascending: false }).limit(100),
         supabase.from("public_intake_workflows").select("request_id,qualification_status,internal_note,assigned_to,matched_client_id,matched_site_id,matched_equipment_id,created_quote_id,created_intervention_id,updated_at"),
         supabase.from("clients").select("id,display_name,phone,email,client_type,status").eq("status", "actif").order("display_name").limit(500),
         supabase.from("equipments").select("id,client_id,site_id,asset_code,category,designation,brand,model,status").order("designation").limit(1000),
+        supabase.rpc("list_active_technicians"),
+        supabase.from("public_intake_intervention_drafts").select("id,request_id,status"),
       ]);
       if (publicResult.error) throw publicResult.error;
       if (clientResult.error) throw clientResult.error;
       if (workflowResult.error) throw workflowResult.error;
       if (clientsResult.error) throw clientsResult.error;
       if (equipmentsResult.error) throw equipmentsResult.error;
+      if (techniciansResult.error) throw techniciansResult.error;
+      if (draftsResult.error) throw draftsResult.error;
       setRequests((publicResult.data ?? []) as IntakeRequest[]);
       setClientRequests((clientResult.data ?? []) as ClientServiceRequest[]);
       setWorkflows(Object.fromEntries(((workflowResult.data ?? []) as IntakeWorkflow[]).map((item) => [item.request_id, item])));
       setClients((clientsResult.data ?? []) as IntakeClient[]);
       setEquipments((equipmentsResult.data ?? []) as IntakeEquipment[]);
+      setTechnicians((techniciansResult.data ?? []) as ActiveTechnician[]);
+      setDraftIds(Object.fromEntries(((draftsResult.data ?? []) as { id: string; request_id: string; status: string }[]).map((draft) => [draft.request_id, draft.id])));
     } catch {
       setRequests([]);
       setClientRequests([]);
       setWorkflows({});
       setClients([]);
       setEquipments([]);
+      setTechnicians([]);
+      setDraftIds({});
       setLoadError(true);
     } finally {
       setLoading(false);
@@ -341,11 +357,45 @@ export function PublicIntakeInbox() {
       const result = data as { draft_id?: string; already_created?: boolean; status?: string } | null;
       if (!result?.draft_id) throw new Error("Réponse de préparation incomplète.");
       setInterventionDrafts((current) => ({ ...current, [request.id]: result.draft_id! }));
+      setDraftIds((current) => ({ ...current, [request.id]: result.draft_id! }));
       toast.success(result.already_created ? "Le brouillon d’intervention existe déjà ; aucun doublon créé." : "Brouillon d’intervention préparé. Il reste à contrôler et planifier.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Impossible de préparer le brouillon d’intervention.");
     } finally {
       setCreatingInterventionDraftId(null);
+    }
+  }
+
+  async function previewDraftAssignment(requestId: string) {
+    const draftId = draftIds[requestId] ?? interventionDrafts[requestId];
+    const schedule = draftSchedules[requestId];
+    if (!draftId || !schedule?.date || !schedule.start || !schedule.end || !schedule.technicianId) {
+      toast.error("Choisissez un technicien, une date et une heure de début et de fin.");
+      return;
+    }
+    if (schedule.end <= schedule.start) {
+      toast.error("L’heure de fin doit être postérieure à l’heure de début.");
+      return;
+    }
+    setPreviewingDraftId(requestId);
+    try {
+      const { data, error } = await supabase.rpc("preview_public_intake_draft_assignment", {
+        p_draft_id: draftId,
+        p_technician_id: schedule.technicianId,
+        p_local_date: schedule.date,
+        p_start_time: schedule.start,
+        p_end_time: schedule.end,
+      });
+      if (error) throw error;
+      const result = data as { availability?: DraftPreview; available?: boolean; reason?: string; is_preview_only?: boolean } | null;
+      const availability = result?.availability ?? result;
+      if (!availability) throw new Error("Réponse de disponibilité incomplète.");
+      setDraftPreviews((current) => ({ ...current, [requestId]: { ...availability, is_preview_only: result?.is_preview_only } }));
+      toast.success(availability.available ? "Technicien disponible sur ce créneau. Aucun rendez-vous n’est encore réservé." : "Créneau indisponible : consultez le motif.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Impossible de vérifier ce créneau.");
+    } finally {
+      setPreviewingDraftId(null);
     }
   }
 
@@ -598,6 +648,29 @@ export function PublicIntakeInbox() {
                         <Button size="sm" variant="outline" onClick={() => void createInterventionDraft(request)} disabled={creatingInterventionDraftId === request.id}>
                           {creatingInterventionDraftId === request.id ? "Préparation…" : "Préparer / vérifier le brouillon"}
                         </Button>
+                        <div className="grid gap-2 rounded-lg border bg-muted/20 p-3 sm:grid-cols-2">
+                          <p className="text-xs font-semibold text-navy sm:col-span-2">Prévisualiser un créneau et un technicien</p>
+                          <Input type="date" value={draftSchedules[request.id]?.date ?? ""} onChange={(event) => setDraftSchedules((current) => ({ ...current, [request.id]: { date: event.target.value, start: current[request.id]?.start ?? "09:00", end: current[request.id]?.end ?? "10:00", technicianId: current[request.id]?.technicianId ?? "" } }))} aria-label="Date proposée" />
+                          <Select value={draftSchedules[request.id]?.technicianId ?? ""} onValueChange={(value) => setDraftSchedules((current) => ({ ...current, [request.id]: { date: current[request.id]?.date ?? "", start: current[request.id]?.start ?? "09:00", end: current[request.id]?.end ?? "10:00", technicianId: value } }))}>
+                            <SelectTrigger aria-label="Technicien proposé"><SelectValue placeholder="Choisir un technicien…" /></SelectTrigger>
+                            <SelectContent>{technicians.map((technician) => <SelectItem key={technician.id} value={technician.id}>{technician.prenom} {technician.nom}</SelectItem>)}</SelectContent>
+                          </Select>
+                          <div className="grid grid-cols-2 gap-2">
+                            <Input type="time" value={draftSchedules[request.id]?.start ?? "09:00"} onChange={(event) => setDraftSchedules((current) => ({ ...current, [request.id]: { date: current[request.id]?.date ?? "", start: event.target.value, end: current[request.id]?.end ?? "10:00", technicianId: current[request.id]?.technicianId ?? "" } }))} aria-label="Heure de début" />
+                            <Input type="time" value={draftSchedules[request.id]?.end ?? "10:00"} onChange={(event) => setDraftSchedules((current) => ({ ...current, [request.id]: { date: current[request.id]?.date ?? "", start: current[request.id]?.start ?? "09:00", end: event.target.value, technicianId: current[request.id]?.technicianId ?? "" } }))} aria-label="Heure de fin" />
+                          </div>
+                          <Button size="sm" variant="outline" onClick={() => void previewDraftAssignment(request.id)} disabled={previewingDraftId === request.id || !technicians.length}>
+                            {previewingDraftId === request.id ? "Vérification…" : "Vérifier la disponibilité"}
+                          </Button>
+                          {draftPreviews[request.id] && (
+                            <div role="status" className="text-xs sm:col-span-2">
+                              <Badge variant={draftPreviews[request.id].available ? "default" : "destructive"}>{draftPreviews[request.id].available ? "Disponible" : "Indisponible"}</Badge>
+                              <p className="mt-1 text-muted-foreground">{draftPreviews[request.id].reason ?? "Aucun motif retourné."}</p>
+                              <p className="mt-1 font-medium text-amber-700">Prévisualisation uniquement : aucun créneau n’est réservé et aucune notification n’est envoyée.</p>
+                            </div>
+                          )}
+                          {!technicians.length && <p className="text-xs text-muted-foreground sm:col-span-2">Aucun technicien actif n’est actuellement proposé.</p>}
+                        </div>
                       </div>
                     )}
                     {workflows[request.id]?.matched_site_id && (
