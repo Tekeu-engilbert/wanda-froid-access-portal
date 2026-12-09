@@ -33,3 +33,19 @@ Tant que le cycle de facturation client n'est pas légalement et techniquement a
 5. Rapprocher les factures émises et les coûts d'intervention pour afficher une marge facturée uniquement lorsque les données de coût sont complètes.
 
 Aucune donnée financière existante n'a été modifiée par cette amélioration et aucun paiement fictif n'a été créé.
+
+## Contrôle de préparation du dossier entreprise — 9 décembre 2026
+
+La page Factures affiche désormais un contrôle détaillé du profil documentaire sécurisé :
+- les champs requis pour la confirmation fiscale sont contrôlés individuellement ;
+- les éléments complémentaires à vérifier avant une future émission sont séparés des champs bloquants ;
+- une erreur de lecture ou l'absence de profil est explicitement signalée ;
+- le message rappelle que même un profil complet ne déclenche pas l'émission : le cycle fiscal n'est pas encore implémenté.
+
+Les règles de préparation sont centralisées dans `src/lib/company-fiscal-readiness.ts` et couvertes par des tests unitaires : profil complet, statut TVA à confirmer, confirmation explicite manquante, adresse incomplète, éléments complémentaires manquants et profil absent.
+
+### État constaté dans `company_settings`
+
+Le profil actif contient la dénomination WANDA FROID, le pays France, le code NAF 43.22B, le SIREN 130953920, le SIRET 13095392000019, le numéro de TVA FR35130953920, la devise EUR et le fuseau Europe/Paris. L'adresse du siège, le code postal, la ville, la forme juridique et le régime fiscal ne sont pas renseignés. La situation TVA reste `a_confirmer` et `fiscal_information_confirmed` est à `false`.
+
+Aucune de ces informations manquantes n'a été inventée ou modifiée. L'émission fiscale demeure désactivée.
