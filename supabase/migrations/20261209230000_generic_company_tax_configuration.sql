@@ -55,6 +55,15 @@ create unique index if not exists company_tax_rates_single_default
 create index if not exists company_tax_rates_active_order
   on public.company_tax_rates (is_active, rate, label);
 
+-- Preserve a rate only when an administrator had already configured the legacy default.
+insert into public.company_tax_rates (label, tax_type, rate, is_default, is_active)
+select 'Taux par défaut précédemment configuré', 'TVA', settings.vat_rate_default, true, true
+from public.company_settings as settings
+where settings.id = 1
+  and settings.vat_rate_default is not null
+  and not exists (select 1 from public.company_tax_rates where is_default and is_active)
+on conflict do nothing;
+
 alter table public.company_tax_rates enable row level security;
 revoke all on public.company_tax_rates from anon, public;
 grant select, insert, update, delete on public.company_tax_rates to authenticated;
