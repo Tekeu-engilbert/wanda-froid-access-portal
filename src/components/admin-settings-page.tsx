@@ -24,7 +24,7 @@ const emptySettings: Settings = {
   siret: "", registration_number_label: "", registration_number: "", vat_number: "", registered_address: "", postal_code: "", city: "",
   legal_form: "", share_capital: "", registration_details: "", tax_regime: "", vat_status: "a_confirmer",
   vat_rate_default: "", contact_phone: "", contact_email: "", website: "", public_tagline: "", public_description: "", public_logo_url: "", brand_primary: "#0B2545", brand_accent: "#38C6E8", brand_background: "#EAF4FB", bank_name: "", iban: "", bic: "",
-  payment_terms: "", legal_mentions: "", timezone: "UTC", currency: "EUR",
+  payment_terms: "", legal_mentions: "", timezone: "UTC", currency: "",
   fiscal_information_confirmed: false,
 };
 
@@ -126,6 +126,11 @@ export function AdminSettingsPage() {
       setSaving(false);
       return;
     }
+    if (!/^[A-Z]{3}$/.test(form.currency.trim().toUpperCase())) {
+      setError("La devise doit être un code ISO 4217 à trois lettres (ex. EUR, XAF, USD).");
+      setSaving(false);
+      return;
+    }
     if (form.vat_rate_default && (!Number.isFinite(Number(form.vat_rate_default)) || Number(form.vat_rate_default) < 0 || Number(form.vat_rate_default) > 100)) {
       setError("Le taux de TVA doit être compris entre 0 et 100.");
       setSaving(false);
@@ -213,16 +218,16 @@ export function AdminSettingsPage() {
       <div className="mt-4 space-y-1.5"><Label htmlFor="legal_mentions">Mentions légales complémentaires</Label><Textarea id="legal_mentions" rows={4} value={form.legal_mentions} onChange={(e) => update("legal_mentions", e.target.value)} placeholder="Mentions obligatoires applicables, autorisations, assurances, médiation…" /></div>
     </Section>
 
-    <Section icon={FileText} title="Fiscalité et TVA" description="Ne confirmez cette section qu’après vérification du régime applicable à votre entreprise.">
+    <Section icon={FileText} title="Fiscalité et taxes" description="Ne confirmez cette section qu’après vérification du régime applicable à votre entreprise.">
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label="Identifiant TVA / fiscal (si applicable)" name="vat_number" value={form.vat_number} onChange={update} />
         <FormField label="Régime fiscal / régime de TVA" name="tax_regime" value={form.tax_regime} onChange={update} placeholder="À confirmer selon justificatif" />
-        <div className="space-y-1.5"><Label htmlFor="vat_status">Situation au regard de la TVA</Label>
+        <div className="space-y-1.5"><Label htmlFor="vat_status">Situation au regard de la TVA / taxe</Label>
           <select id="vat_status" value={form.vat_status} onChange={(e) => update("vat_status", e.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
-            <option value="a_confirmer">À confirmer</option><option value="assujetti">Assujetti à la TVA</option><option value="franchise">Franchise en base</option><option value="exonere">Exonéré</option><option value="autre">Autre régime</option>
+            <option value="a_confirmer">À confirmer</option><option value="assujetti">Assujetti à la TVA / taxe</option><option value="franchise">Non redevable / franchise (selon le pays)</option><option value="exonere">Exonéré</option><option value="autre">Autre régime</option>
           </select>
         </div>
-        <FormField label="Taux de TVA par défaut (%)" name="vat_rate_default" value={form.vat_rate_default} onChange={update} type="number" placeholder="À définir" help="Les taux spécifiques par ligne de document restent gérés séparément." />
+        <FormField label="Ancien taux de référence (%)" name="vat_rate_default" value={form.vat_rate_default} onChange={update} type="number" placeholder="À définir" help="Compatibilité historique. Utilisez le barème de taxes ci-dessous pour les nouveaux devis." />
       </div>
       <label className="mt-4 flex items-start gap-3 rounded-lg border p-3 text-sm">
         <input type="checkbox" className="mt-1 h-4 w-4" checked={form.fiscal_information_confirmed} onChange={(e) => update("fiscal_information_confirmed", e.target.checked)} disabled={!profileComplete || !form.tax_regime.trim() || form.vat_status === "a_confirmer"} />
@@ -264,7 +269,7 @@ export function AdminSettingsPage() {
     <Section icon={Clock3} title="Paramètres régionaux" description="Valeurs utilisées pour l’affichage et les dates métier.">
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label="Fuseau horaire" name="timezone" value={form.timezone} onChange={update} help="Choisissez le fuseau horaire utilisé par votre entreprise (ex. Europe/Paris, Africa/Douala)." />
-        <FormField label="Devise" name="currency" value={form.currency} onChange={update} />
+        <FormField label="Devise (code ISO 4217)" name="currency" value={form.currency} onChange={update} />
       </div>
     </Section>
 
