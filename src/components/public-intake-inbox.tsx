@@ -220,7 +220,7 @@ export function PublicIntakeInbox() {
       </div>
 
       <div role="note" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
-        <strong>Réception et qualification uniquement.</strong> Cette boîte permet de consulter les demandes et de mettre à jour leur statut. La conversion en fiche client, devis ou intervention n’est pas encore disponible : vérifiez les coordonnées et les éventuels doublons avant toute reprise manuelle dans les modules concernés.
+        <strong>Réception et préqualification.</strong> Les demandes du site sont conservées séparément des dossiers ERP. Vous pouvez enregistrer une étape de qualification et une note interne. Le rattachement à un client, la création du devis ou de l’intervention restent des opérations distinctes qui nécessitent une validation dédiée.
       </div>
 
       <Card>
@@ -271,7 +271,7 @@ export function PublicIntakeInbox() {
           <CardContent className="p-10 text-center">
             <Inbox className="mx-auto h-9 w-9 text-muted-foreground" />
             <p className="mt-3 font-semibold text-navy">Aucune demande à afficher</p>
-            <p className="mt-1 text-sm text-muted-foreground">{requests.length === 0 ? "Les demandes reçues apparaîtront ici après activation du formulaire public." : "Aucune demande ne correspond à votre recherche."}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{requests.length === 0 ? "Les demandes reçues depuis le formulaire public apparaîtront ici." : "Aucune demande ne correspond à votre recherche."}</p>
           </CardContent>
         </Card>
       ) : (
