@@ -9,13 +9,13 @@ import { CommercialReconciliationPanel } from "@/components/commercial-reconcili
 
 type QuoteRow = { id: string; reference: string; client_id: string; intervention_id: string | null; subject: string; issue_date: string; currency: string };
 type InterventionRow = { id: string; reference: string; client_id: string; assigned_technician_id: string | null; status: string };
-type UsageRow = { intervention_id: string; total_cost_ht: number | null; status: string };
+type UsageRow = { intervention_id: string; total_cost_ht: number | null; currency: string; status: string };
 type ClientRow = { id: string; display_name: string };
 type ProfileRow = { id: string; prenom: string | null; nom: string | null };
 type ReportRow = { intervention_id: string; visit_date: string; arrival_time: string | null; departure_time: string | null; break_minutes: number; overtime_minutes: number; billable_minutes: number | null; status: string };
-type RateRow = { technician_id: string; hourly_cost_ht: number; effective_from: string; effective_to: string | null };
+type RateRow = { technician_id: string; hourly_cost_ht: number; currency: string; effective_from: string; effective_to: string | null };
 type OvertimePremiumRow = { technician_id: string; premium_percent: number; effective_from: string; effective_to: string | null };
-type OperationalCostRow = { intervention_id: string; travel_minutes: number; travel_cost_ht: number; other_cost_ht: number };
+type OperationalCostRow = { intervention_id: string; travel_minutes: number; travel_cost_ht: number; other_cost_ht: number; currency: string };
 type WeeklyInterventionDetail = { interventionId: string; reference: string; visitDate: string; arrivalTime: string; departureTime: string; grossMinutes: number; breakMinutes: number; netMinutes: number; overtimeMinutes: number; billableMinutes: number; laborCost: number | null; overtimePremiumCost: number | null };
 type WeeklyTechnicianSummary = { key: string; technicianId: string; technician: string; weekStart: string; grossMinutes: number; breakMinutes: number; netMinutes: number; overtimeMinutes: number; billableMinutes: number; laborCost: number; overtimePremiumCost: number; unconfiguredOvertimePremiumReports: number; details: WeeklyInterventionDetail[] };
 type QuoteItemRow = { quote_id: string; line_total_ht: number | null; quantity: number; unit_price: number; discount_percent: number; unit_cost_ht_snapshot: number | null };
@@ -54,13 +54,13 @@ export function RealProfitabilityPage() {
       fetchAllRows<QuoteRow>(() => supabase.from("quotes").select("id,reference,client_id,intervention_id,subject,issue_date,currency").eq("status", "accepte").is("archived_at", null).order("issue_date", { ascending: false })),
       fetchAllRows<QuoteItemRow>(() => supabase.from("quote_items").select("quote_id,line_total_ht,quantity,unit_price,discount_percent,unit_cost_ht_snapshot")),
       fetchAllRows<InterventionRow>(() => supabase.from("interventions").select("id,reference,client_id,assigned_technician_id,status")),
-      fetchAllRows<UsageRow>(() => supabase.from("intervention_part_usages").select("intervention_id,total_cost_ht,status").eq("status", "active")),
+      fetchAllRows<UsageRow>(() => supabase.from("intervention_part_usages").select("intervention_id,total_cost_ht,currency,status").eq("status", "active")),
       fetchAllRows<ClientRow>(() => supabase.from("clients").select("id,display_name")),
       fetchAllRows<ProfileRow>(() => supabase.from("profiles").select("id,prenom,nom")),
       fetchAllRows<ReportRow>(() => supabase.from("intervention_reports").select("intervention_id,visit_date,arrival_time,departure_time,break_minutes,overtime_minutes,billable_minutes,status").eq("status","valide")),
-      fetchAllRows<RateRow>(() => supabase.from("technician_cost_rate_history").select("technician_id,hourly_cost_ht,effective_from,effective_to")),
+      fetchAllRows<RateRow>(() => supabase.from("technician_cost_rate_history").select("technician_id,hourly_cost_ht,currency,effective_from,effective_to")),
       fetchAllRows<OvertimePremiumRow>(() => supabase.from("technician_overtime_premium_history").select("technician_id,premium_percent,effective_from,effective_to")),
-      fetchAllRows<OperationalCostRow>(() => supabase.from("intervention_operational_costs").select("intervention_id,travel_minutes,travel_cost_ht,other_cost_ht")),
+      fetchAllRows<OperationalCostRow>(() => supabase.from("intervention_operational_costs").select("intervention_id,travel_minutes,travel_cost_ht,other_cost_ht,currency")),
     ]);
     const failed = [quotes, items, interventions, usages, clients, profiles, reports, rates, overtimePremiums, operationalCosts].find((r) => r.error);
     if (failed?.error) { setData(null); setError("Impossible de charger les indicateurs. Vérifiez que votre compte administrateur est actif, puis réessayez."); }
@@ -125,6 +125,7 @@ export function RealProfitabilityPage() {
       quoteForecastCosts.set(item.quote_id, forecast);
     }
     const costsByIntervention = new Map<string, number>();
+    const incompatibleCostsByIntervention = new Set<string>();
     const laborByIntervention = new Map<string, number>();
     const overtimePremiumByIntervention = new Map<string, number>();
     const weeklySummary = new Map<string, WeeklyTechnicianSummary>();
@@ -134,8 +135,9 @@ export function RealProfitabilityPage() {
     const overtimeHistoryByTechnician = new Map<string, OvertimePremiumRow[]>();
     for (const rate of data.rates) rateHistoryByTechnician.set(rate.technician_id, [...(rateHistoryByTechnician.get(rate.technician_id) ?? []), rate]);
     for (const rate of data.overtimePremiums) overtimeHistoryByTechnician.set(rate.technician_id, [...(overtimeHistoryByTechnician.get(rate.technician_id) ?? []), rate]);
-    const travelByIntervention = new Map(data.operationalCosts.map((r) => [r.intervention_id, number(r.travel_cost_ht)]));
-    const otherByIntervention = new Map(data.operationalCosts.map((r) => [r.intervention_id, number(r.other_cost_ht)]));
+    const travelByIntervention = new Map(data.operationalCosts.filter((r) => r.currency === "EUR").map((r) => [r.intervention_id, number(r.travel_cost_ht)]));
+    const otherByIntervention = new Map(data.operationalCosts.filter((r) => r.currency === "EUR").map((r) => [r.intervention_id, number(r.other_cost_ht)]));
+    for (const cost of data.operationalCosts) if (cost.currency !== "EUR") incompatibleCostsByIntervention.add(cost.intervention_id);
     let totalLaborCost = 0;
     let totalOvertimePremiumCost = 0;
     let totalOvertimeMinutes = 0;
@@ -146,6 +148,7 @@ export function RealProfitabilityPage() {
     let totalPartsCost = 0;
     for (const usage of data.usages) {
       const cost = number(usage.total_cost_ht);
+      if (usage.currency !== "EUR") { incompatibleCostsByIntervention.add(usage.intervention_id); continue; }
       totalPartsCost += cost;
       costsByIntervention.set(usage.intervention_id, (costsByIntervention.get(usage.intervention_id) ?? 0) + cost);
       const intervention = interventions.get(usage.intervention_id);
@@ -194,7 +197,7 @@ export function RealProfitabilityPage() {
       weekly.details.push(detail);
       weeklySummary.set(weeklyKey, weekly);
       const applicableRate = (rateHistoryByTechnician.get(technicianId) ?? []).filter((rate) => rate.effective_from <= report.visit_date && (!rate.effective_to || rate.effective_to >= report.visit_date)).sort((a,b) => b.effective_from.localeCompare(a.effective_from))[0];
-      if (!applicableRate) { coverage.unpriced += 1; continue; }
+      if (!applicableRate || applicableRate.currency !== "EUR") { coverage.unpriced += 1; continue; }
       const labor = Math.round(duration / 60 * number(applicableRate.hourly_cost_ht) * 100) / 100;
       weekly.laborCost += labor;
       detail.laborCost = labor;
@@ -248,7 +251,7 @@ export function RealProfitabilityPage() {
       const cost = partsCost + laborCost + overtimePremiumCost + travelCost + otherCost;
       const laborCoverage = laborCoverageByIntervention.get(id);
       const unconfiguredOvertimePremiumReports = unconfiguredOvertimePremiumByIntervention.get(id) ?? 0;
-      const laborCostComplete = Boolean(laborCoverage && laborCoverage.reports > 0 && laborCoverage.unpriced === 0 && unconfiguredOvertimePremiumReports === 0);
+      const laborCostComplete = Boolean(laborCoverage && laborCoverage.reports > 0 && laborCoverage.unpriced === 0 && unconfiguredOvertimePremiumReports === 0 && !incompatibleCostsByIntervention.has(id));
       const forecast = forecastByIntervention.get(id) ?? { cost: 0, missingSnapshots: 0, itemCount: 0, quoteCount: 0, quotesWithoutItems: 0 };
       const forecastComplete = forecast.quoteCount > 0 && forecast.itemCount > 0 && forecast.missingSnapshots === 0 && forecast.quotesWithoutItems === 0;
       return { id, reference: intervention?.reference ?? "Intervention", client: intervention ? clientNames.get(intervention.client_id) ?? "Client" : "Client", revenue, cost, partsCost, laborCost, overtimePremiumCost, travelCost, otherCost, contribution: revenue - cost, laborCostComplete, forecastCost: forecast.cost, forecastContribution: revenue - forecast.cost, forecastComplete, missingForecastSnapshots: forecast.missingSnapshots, quotesWithoutItems: forecast.quotesWithoutItems, unconfiguredOvertimePremiumReports, technicianId: intervention?.assigned_technician_id ?? null, technician: intervention?.assigned_technician_id ? profileNames.get(intervention.assigned_technician_id) ?? "Technicien" : "Non affecté" };
@@ -429,6 +432,6 @@ export function RealProfitabilityPage() {
     </div>
     <CommercialReconciliationPanel />
     <div className="space-y-3"><h2 className="text-lg font-semibold">Paramétrage des coûts opérationnels</h2><OperationalCostSettings /></div>
-    <div className="rounded-lg border bg-muted/30 p-4 text-xs text-muted-foreground flex gap-2"><AlertCircle className="h-4 w-4 shrink-0"/>Les montants acceptés sont calculés à partir des devis acceptés, pas des factures émises ni des paiements encaissés. Les factures actuelles restent des projets internes. Les coûts de pièces sont enregistrés en EUR ; les comparaisons de contribution ne sont donc faites que pour les devis en EUR. La main-d’œuvre est calculée à partir de la durée réelle moins les pauses, avec le tarif applicable à la date de visite. Les heures supplémentaires sont incluses dans les heures travaillées. Une majoration interne est ajoutée uniquement si un taux daté a été configuré pour le technicien. Ce paramétrage ne constitue pas un calcul de paie légal. Le temps facturable est suivi séparément. Les périodes tarifaires sont historisées. Les déplacements et frais directs sont saisis manuellement. Les charges fixes restent exclues.</div>
+    <div className="rounded-lg border bg-muted/30 p-4 text-xs text-muted-foreground flex gap-2"><AlertCircle className="h-4 w-4 shrink-0"/>Les montants acceptés sont calculés à partir des devis acceptés, pas des factures émises ni des paiements encaissés. Les factures actuelles restent des projets internes. Les contributions affichées ici sont limitées aux EUR : tout coût de pièce, taux horaire ou frais directs dans une autre devise rend la contribution de l’intervention incomplète. Aucun montant de devise différente n’est additionné ou converti. La main-d’œuvre est calculée à partir de la durée réelle moins les pauses, avec le tarif applicable à la date de visite. Les heures supplémentaires sont incluses dans les heures travaillées. Une majoration interne est ajoutée uniquement si un taux daté a été configuré pour le technicien. Ce paramétrage ne constitue pas un calcul de paie légal. Le temps facturable est suivi séparément. Les périodes tarifaires sont historisées. Les déplacements et frais directs sont saisis manuellement. Les charges fixes restent exclues.</div>
   </div>;
 }
