@@ -202,3 +202,18 @@ Une migration additive `20261209234000_spare_part_cost_currency.sql` est mainten
 **Non appliquée :** cette migration n’a pas été exécutée sur Supabase. L’écran de gestion des pièces a été adapté pour saisir la devise ISO 4217 de chaque référence et afficher coût, prix de vente et marge dans cette devise. Les écrans de consommation et d’historique lisent désormais l’instantané de devise et affichent les totaux séparément par devise. Le module global de rentabilité doit encore être adapté pour regrouper toutes les familles de coûts par devise avant d’utiliser ces données pour des contributions multi-devises.
 
 Le calcul de contribution reste actuellement limité à EUR et certains agrégats de coûts sont encore affichés avec cette hypothèse. Il ne faut donc pas interpréter les contributions comme des marges multi-devises. La prochaine étape est de propager la devise des pièces, des taux horaires et des frais opérationnels jusque dans les rapports et exports, puis de n’agréger que des montants de même devise.
+
+## 12. Sécurisation intermédiaire du calcul de rentabilité multi-devises
+
+L’écran de rentabilité charge désormais explicitement les devises des consommations de pièces, des taux horaires historiques et des frais opérationnels.
+
+Mesures de protection ajoutées :
+- les agrégats et contributions opérationnels actuels sont limités à EUR ;
+- les coûts de pièces dans une autre devise sont exclus des sommes EUR et marquent l’intervention comme incomplète ;
+- les frais de déplacement/autres frais dans une autre devise sont exclus des sommes EUR et marquent l’intervention comme incomplète ;
+- un taux horaire historique non EUR ne produit pas de coût de main-d’œuvre EUR et rend la couverture incomplète ;
+- aucune conversion implicite EUR/XAF n’est effectuée.
+
+**Limite fonctionnelle restante :** le module ne calcule pas encore les contributions en XAF ou dans d’autres devises. Il les signale comme non comparables plutôt que de produire une marge erronée. La prochaine évolution doit regrouper les revenus et chaque catégorie de coût par devise, y compris les exports hebdomadaires, mensuels et annuels. Les coûts prévisionnels des lignes de devis restent exprimés dans la devise du devis.
+
+**Prérequis technique :** les migrations de devise des taux horaires, des frais opérationnels et des pièces détachées doivent être appliquées avant que les requêtes de cet écran puissent lire toutes les colonnes de devise ajoutées. Aucune de ces migrations n’a été appliquée à la base Supabase actuelle.
