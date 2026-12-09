@@ -2892,7 +2892,7 @@ export type Database = {
     Functions: {
       get_company_timezone: {
         Args: Record<PropertyKey, never>
-        Returns: string
+        Returns: string | null
       }
       get_public_company_profile: {
         Args: Record<PropertyKey, never>
