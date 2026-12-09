@@ -252,6 +252,9 @@ export type Database = {
           contact_email: string | null
           contact_phone: string | null
           country: string
+          country_code: string | null
+          registration_number_label: string
+          registration_number: string
           created_at: string
           currency: string
           fiscal_information_confirmed: boolean
@@ -286,6 +289,9 @@ export type Database = {
           contact_email?: string | null
           contact_phone?: string | null
           country?: string
+          country_code?: string | null
+          registration_number_label?: string
+          registration_number?: string
           created_at?: string
           currency?: string
           fiscal_information_confirmed?: boolean
@@ -342,6 +348,51 @@ export type Database = {
           vat_rate_default?: number | null
           vat_status?: string
           website?: string | null
+        }
+        Relationships: []
+      }
+      company_tax_rates: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          is_active: boolean
+          is_default: boolean
+          label: string
+          rate: number
+          tax_code: string | null
+          tax_type: string
+          updated_at: string
+          valid_from: string | null
+          valid_until: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          label: string
+          rate: number
+          tax_code?: string | null
+          tax_type?: string
+          updated_at?: string
+          valid_from?: string | null
+          valid_until?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          label?: string
+          rate?: number
+          tax_code?: string | null
+          tax_type?: string
+          updated_at?: string
+          valid_from?: string | null
+          valid_until?: string | null
         }
         Relationships: []
       }
@@ -2820,6 +2871,9 @@ export type Database = {
           contact_email: string | null
           contact_phone: string | null
           country: string | null
+          country_code: string | null
+          registration_number_label: string | null
+          registration_number: string | null
           currency: string | null
           fiscal_information_confirmed: boolean | null
           legal_form: string | null
@@ -2845,6 +2899,9 @@ export type Database = {
           contact_email?: string | null
           contact_phone?: string | null
           country?: string | null
+          country_code?: string | null
+          registration_number_label?: string | null
+          registration_number?: string | null
           currency?: string | null
           fiscal_information_confirmed?: boolean | null
           legal_form?: string | null
@@ -2890,6 +2947,7 @@ export type Database = {
       }
     }
     Functions: {
+      set_company_tax_rate_default: { Args: { p_tax_rate_id: string }; Returns: undefined }
       get_company_timezone: {
         Args: Record<PropertyKey, never>
         Returns: string | null
