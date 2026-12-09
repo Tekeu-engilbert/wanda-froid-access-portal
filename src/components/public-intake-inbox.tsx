@@ -11,7 +11,8 @@ import { Inbox, RefreshCw } from "lucide-react";
 type IntakeStatus = "nouvelle" | "en_cours" | "traitee" | "archivee";
 type ClientRequestStatus = "nouvelle" | "en_cours" | "en_attente" | "traitee" | "archivee";
 type ClientServiceRequest = { id: string; requester_id: string; client_id: string; request_type: string; subject: string; message: string; urgency: string; status: ClientRequestStatus; created_at: string; updated_at: string };
-type IntakeWorkflow = { request_id: string; qualification_status: string; internal_note: string | null; assigned_to: string | null; matched_client_id: string | null; matched_site_id: string | null; created_quote_id: string | null; created_intervention_id: string | null; updated_at: string };\ntype IntakeRequest = {
+type IntakeWorkflow = { request_id: string; qualification_status: string; internal_note: string | null; assigned_to: string | null; matched_client_id: string | null; matched_site_id: string | null; created_quote_id: string | null; created_intervention_id: string | null; updated_at: string };
+type IntakeRequest = {
   id: string;
   client_type: string;
   contact_name: string;
@@ -34,7 +35,7 @@ const statusLabels: Record<IntakeStatus, string> = {
   archivee: "Archivée",
 };
 
-const qualificationLabels: Record<string, string> = { a_qualifier: "À qualifier", qualifiee: "Qualifiée", en_attente_client: "En attente du client", convertie: "Convertie", sans_suite: "Sans suite" };\n\nconst requestTypeLabels: Record<string, string> = {
+const requestTypeLabels: Record<string, string> = {
   devis: "Demande de devis",
   depannage: "Dépannage",
   installation: "Installation",
@@ -57,7 +58,9 @@ function formatDate(value: string) {
 
 export function PublicIntakeInbox() {
   const [requests, setRequests] = useState<IntakeRequest[]>([]);
-  const [clientRequests, setClientRequests] = useState<ClientServiceRequest[]>([]);\n  const [workflows, setWorkflows] = useState<Record<string, IntakeWorkflow>>({});\n  const [savingWorkflowId, setSavingWorkflowId] = useState<string | null>(null);
+  const [clientRequests, setClientRequests] = useState<ClientServiceRequest[]>([]);
+  const [workflows, setWorkflows] = useState<Record<string, IntakeWorkflow>>({});
+  const [savingWorkflowId, setSavingWorkflowId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -70,15 +73,19 @@ export function PublicIntakeInbox() {
     try {
       const [publicResult, clientResult, workflowResult] = await Promise.all([
         supabase.from("public_intake_requests").select("*").order("created_at", { ascending: false }).limit(100),
-        supabase.from("client_service_requests").select("id,requester_id,client_id,request_type,subject,message,urgency,status,created_at,updated_at").order("created_at", { ascending: false }).limit(100),\n        supabase.from("public_intake_workflows").select("request_id,qualification_status,internal_note,assigned_to,matched_client_id,matched_site_id,created_quote_id,created_intervention_id,updated_at"),
+        supabase.from("client_service_requests").select("id,requester_id,client_id,request_type,subject,message,urgency,status,created_at,updated_at").order("created_at", { ascending: false }).limit(100),
+        supabase.from("public_intake_workflows").select("request_id,qualification_status,internal_note,assigned_to,matched_client_id,matched_site_id,created_quote_id,created_intervention_id,updated_at"),
       ]);
       if (publicResult.error) throw publicResult.error;
-      if (clientResult.error) throw clientResult.error;\n      if (workflowResult.error) throw workflowResult.error;
+      if (clientResult.error) throw clientResult.error;
+      if (workflowResult.error) throw workflowResult.error;
       setRequests((publicResult.data ?? []) as IntakeRequest[]);
-      setClientRequests((clientResult.data ?? []) as ClientServiceRequest[]);\n      setWorkflows(Object.fromEntries(((workflowResult.data ?? []) as IntakeWorkflow[]).map((item) => [item.request_id, item])));
+      setClientRequests((clientResult.data ?? []) as ClientServiceRequest[]);
+      setWorkflows(Object.fromEntries(((workflowResult.data ?? []) as IntakeWorkflow[]).map((item) => [item.request_id, item])));
     } catch {
       setRequests([]);
-      setClientRequests([]);\n      setWorkflows({});
+      setClientRequests([]);
+      setWorkflows({});
       setLoadError(true);
     } finally {
       setLoading(false);
@@ -323,7 +330,6 @@ export function PublicIntakeInbox() {
                             <SelectItem value="a_qualifier">À qualifier</SelectItem>
                             <SelectItem value="qualifiee">Qualifiée</SelectItem>
                             <SelectItem value="en_attente_client">En attente du client</SelectItem>
-                            <SelectItem value="convertie">Convertie</SelectItem>
                             <SelectItem value="sans_suite">Sans suite</SelectItem>
                           </SelectContent>
                         </Select>
