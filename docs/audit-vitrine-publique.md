@@ -513,3 +513,35 @@ Fichier modifié : src/routes/__root.tsx.
 - [ ] Ajouter les données structurées d'entreprise uniquement après validation de l'adresse, du téléphone, du site et de la zone réellement desservie.
 
 Ces correctifs sont des changements de métadonnées et de libellé. Ils ne remplacent pas la recette navigateur, la mesure Lighthouse ni la validation des informations officielles.
+
+
+## 23. Contrôle SEO technique et indexation des espaces — 9 décembre 2026
+
+### Pages publiques et liens internes
+- [x] Les routes publiques principales examinées existent : Accueil, Services, Professionnels, Particuliers, Réalisations, Conseils, À propos, Contact, Mentions légales et Confidentialité.
+- [x] Les liens internes repérés dans le composant de vitrine pointent vers ces routes publiques ou vers la connexion ; aucun lien interne manifestement orphelin n'a été relevé dans cette inspection statique.
+- [x] Les pages publiques ont des titres et descriptions dédiés ; les descriptions distinguent les contenus et publics visés.
+- [ ] Vérifier tous les liens depuis un navigateur déployé, y compris les liens du pied de page, les ancres, les retours arrière et les erreurs réseau. L'inspection du code ne prouve pas la disponibilité HTTP de chaque route.
+
+### Espaces privés et indexation
+- [x] La route /app déclare une directive robots noindex.
+- [x] La route /connexion déclare une directive robots noindex.
+- [x] Les routes /mot-de-passe-oublie et /reinitialiser-mot-de-passe déclarent également noindex.
+- [x] Le fichier robots.txt interdit l'exploration de /app et /connexion.
+- [x] L'accès aux pages de gestion reste protégé par authentification, vérification du profil actif et contrôle des rôles ; robots.txt et noindex ne sont pas des mécanismes de sécurité et ne remplacent pas ces contrôles.
+- [ ] Vérifier les balises robots rendues dans le HTML final après déploiement et s'assurer qu'aucune page privée n'est exposée dans un sitemap.
+
+### Domaine, sitemap et partage
+- [x] Aucun sitemap.xml n'est actuellement présent dans le dépôt.
+- [ ] Ne pas créer un sitemap avec une URL de domaine supposée : le domaine final n'est pas confirmé.
+- [ ] Après confirmation du domaine, créer un sitemap contenant uniquement les URL publiques canoniques, puis vérifier qu'il ne référence aucune route privée.
+- [ ] Ajouter une image Open Graph dédiée et vérifier le rendu sur les plateformes de partage lorsque le domaine et l'image finale seront disponibles.
+- [ ] Vérifier les URL canoniques, les redirections HTTP/HTTPS et les réponses 404 sur l'hébergement final.
+
+### Correctif enregistré
+- [x] La couleur de thème du navigateur a été alignée sur la palette de marque communiquée : #0B2545 au lieu de #0B1F36.
+
+Fichier modifié : src/routes/__root.tsx.
+
+### Limites de cette passe
+Cette vérification repose sur les routes, métadonnées et liens présents dans le dépôt. Elle ne constitue pas un crawl HTTP du site déployé, un test Search Console, une mesure Lighthouse ou une vérification des aperçus sociaux. Le domaine final restant à confirmer, les canonical, sitemap et données structurées d'entreprise sont volontairement différés.
