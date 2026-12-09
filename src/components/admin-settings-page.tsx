@@ -142,8 +142,10 @@ export function AdminSettingsPage() {
       return;
     }
 
+    const countryCode = form.country_code.trim().toUpperCase() || (form.country.trim().toLocaleLowerCase("fr-FR") === "france" ? "FR" : "");
     const payload = {
       ...form,
+      country_code: countryCode,
       currency: form.currency.trim().toUpperCase(),
       vat_rate_default: form.vat_rate_default.trim() ? Number(form.vat_rate_default) : null,
       profile_completed: profileComplete,
