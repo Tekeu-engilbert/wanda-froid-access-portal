@@ -64,3 +64,12 @@ La migration `20261209195000_invoice_vat_snapshots.sql` corrige cette perte :
 La page Factures affiche désormais le taux et les montants de TVA/TTC uniquement quand toutes les lignes disposent d'un taux. Sinon, elle indique clairement que le TTC n'est pas calculable. L'export PDF des projets suit la même règle.
 
 Cela ne permet toujours pas l'émission fiscale : le statut des factures reste limité à `brouillon`, le profil d'entreprise n'est pas confirmé et le workflow de facture émise n'est pas activé. Aucun encaissement ni chiffre d'affaires facturé n'est créé par cette amélioration.
+
+
+## Prévisualisation serveur avant émission — contrôle en lecture seule
+
+Le RPC `preview_customer_invoice_issue(uuid)` est réservé aux profils actifs admin/secrétariat et utilise `SECURITY INVOKER`. Il contrôle côté serveur le brouillon, l'absence d'archivage, le devis accepté, le client actif et son adresse de facturation, les lignes, les taux de TVA, la devise EUR et les champs requis du profil entreprise sécurisé.
+
+Il renvoie séparément les blocages de préparation propres au document, les avertissements complémentaires et les blocages structurels qui empêchent encore toute émission dans cette version.
+
+La page Factures permet de lancer cette vérification sur le projet sélectionné. Elle n'attribue aucun numéro fiscal, ne change aucun statut, ne fige pas le document et ne crée aucun paiement. Même si les contrôles de préparation passent, `issuance_enabled` reste explicitement à `false` tant que le workflow officiel n'est pas livré.
