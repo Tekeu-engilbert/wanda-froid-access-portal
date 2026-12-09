@@ -13,6 +13,7 @@ type ClientRequestStatus = "nouvelle" | "en_cours" | "en_attente" | "traitee" | 
 type ClientServiceRequest = { id: string; requester_id: string; client_id: string; request_type: string; subject: string; message: string; urgency: string; status: ClientRequestStatus; created_at: string; updated_at: string };
 type IntakeWorkflow = { request_id: string; qualification_status: string; internal_note: string | null; assigned_to: string | null; matched_client_id: string | null; matched_site_id: string | null; created_quote_id: string | null; created_intervention_id: string | null; updated_at: string };
 type IntakeClient = { id: string; display_name: string; phone: string; email: string | null; client_type: string; status: string };
+type SiteDraft = { name: string; address: string; city: string };
 type IntakeRequest = {
   id: string;
   client_type: string;
@@ -64,6 +65,8 @@ export function PublicIntakeInbox() {
   const [clients, setClients] = useState<IntakeClient[]>([]);
   const [selectedClientIds, setSelectedClientIds] = useState<Record<string, string>>({});
   const [convertingId, setConvertingId] = useState<string | null>(null);
+  const [siteDrafts, setSiteDrafts] = useState<Record<string, SiteDraft>>({});
+  const [creatingSiteId, setCreatingSiteId] = useState<string | null>(null);
   const [savingWorkflowId, setSavingWorkflowId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -217,6 +220,44 @@ export function PublicIntakeInbox() {
       }
     } finally {
       setConvertingId(null);
+    }
+  }
+
+  function updateSiteDraft(requestId: string, patch: Partial<SiteDraft>, request: IntakeRequest) {
+    setSiteDrafts((current) => ({
+      ...current,
+      [requestId]: {
+        name: current[requestId]?.name ?? `${request.company || request.contact_name} — Site principal`,
+        address: current[requestId]?.address ?? "",
+        city: current[requestId]?.city ?? request.city ?? "",
+        ...patch,
+      },
+    }));
+  }
+
+  async function createSite(request: IntakeRequest) {
+    const draft = siteDrafts[request.id] ?? {
+      name: `${request.company || request.contact_name} — Site principal`,
+      address: "",
+      city: request.city ?? "",
+    };
+    setCreatingSiteId(request.id);
+    try {
+      const { data, error } = await supabase.rpc("create_site_from_public_intake_request", {
+        p_request_id: request.id,
+        p_site_name: draft.name,
+        p_address: draft.address,
+        p_city: draft.city,
+      });
+      if (error) throw error;
+      const result = data as { site_id?: string; already_created?: boolean } | null;
+      if (!result?.site_id) throw new Error("Réponse de création du site incomplète.");
+      toast.success(result.already_created ? "Un site était déjà rattaché à cette demande." : "Site créé et rattaché au client ERP.");
+      await loadRequests();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Impossible de créer le site. Vérifiez les informations saisies.");
+    } finally {
+      setCreatingSiteId(null);
     }
   }
 
@@ -402,6 +443,47 @@ export function PublicIntakeInbox() {
                       )}
                       <p className="text-xs text-muted-foreground">Pour les demandes de devis, un devis brouillon sera créé. Une intervention nécessite d'abord un site avec adresse et un créneau confirmé ; elle ne sera pas planifiée automatiquement.</p>
                     </div>
+                    {workflows[request.id]?.matched_client_id && (
+                      <div className="space-y-2 border-t pt-3">
+                        <p className="text-xs font-semibold text-navy">Site d'intervention</p>
+                        {workflows[request.id]?.matched_site_id ? (
+                          <p className="text-sm text-muted-foreground">Un site ERP est déjà rattaché à cette demande.</p>
+                        ) : (
+                          <>
+                            <Input
+                              value={siteDrafts[request.id]?.name ?? `${request.company || request.contact_name} — Site principal`}
+                              onChange={(event) => updateSiteDraft(request.id, { name: event.target.value }, request)}
+                              placeholder="Nom du site"
+                              aria-label="Nom du site"
+                              maxLength={160}
+                            />
+                            <Input
+                              value={siteDrafts[request.id]?.address ?? ""}
+                              onChange={(event) => updateSiteDraft(request.id, { address: event.target.value }, request)}
+                              placeholder="Adresse précise du site"
+                              aria-label="Adresse précise du site"
+                              maxLength={300}
+                            />
+                            <Input
+                              value={siteDrafts[request.id]?.city ?? request.city ?? ""}
+                              onChange={(event) => updateSiteDraft(request.id, { city: event.target.value }, request)}
+                              placeholder="Ville du site"
+                              aria-label="Ville du site"
+                              maxLength={120}
+                            />
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => void createSite(request)}
+                              disabled={creatingSiteId === request.id || !siteDrafts[request.id]?.address?.trim() || !siteDrafts[request.id]?.city?.trim()}
+                            >
+                              {creatingSiteId === request.id ? "Création du site…" : "Créer et rattacher le site"}
+                            </Button>
+                          </>
+                        )}
+                        <p className="text-xs text-muted-foreground">L'adresse doit être vérifiée avec le demandeur. La création du site ne planifie pas encore une intervention.</p>
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>
