@@ -89,7 +89,8 @@ function allowedTransitions(current: Intervention, roles: string[], userId?: str
   return [];
 }
 
-export function RealInterventionDetail({ id }: { id: string }) {\n  useCompanyTimezone();
+export function RealInterventionDetail({ id }: { id: string }) {
+  useCompanyTimezone();
   const { roles } = useRole();
   const canEdit = canManageBusinessRecords(roles) && (roles.includes("admin") || roles.includes("secretaire"));
   const [editing, setEditing] = useState(false);
