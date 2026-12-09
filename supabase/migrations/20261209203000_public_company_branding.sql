@@ -27,6 +27,14 @@ alter table public.company_settings
 create or replace function public.get_public_company_profile()
 returns table (
   company_name text,
+  country text,
+  activity_code text,
+  siren text,
+  siret text,
+  vat_number text,
+  legal_form text,
+  registration_details text,
+  legal_mentions text,
   contact_phone text,
   contact_email text,
   website text,
@@ -47,6 +55,14 @@ set search_path = ''
 as $function$
   select
     coalesce(cs.company_name, ''),
+    coalesce(cs.country, ''),
+    coalesce(cs.activity_code, ''),
+    coalesce(cs.siren, ''),
+    coalesce(cs.siret, ''),
+    coalesce(cs.vat_number, ''),
+    coalesce(cs.legal_form, ''),
+    coalesce(cs.registration_details, ''),
+    coalesce(cs.legal_mentions, ''),
     coalesce(cs.contact_phone, ''),
     coalesce(cs.contact_email, ''),
     coalesce(cs.website, ''),
