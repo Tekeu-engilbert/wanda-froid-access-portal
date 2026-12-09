@@ -19,11 +19,11 @@ type Settings = {
 };
 
 const emptySettings: Settings = {
-  company_name: "WANDA FROID", country: "France", activity_code: "43.22B", siren: "130953920",
-  siret: "13095392000019", vat_number: "FR35130953920", registered_address: "", postal_code: "", city: "",
+  company_name: "", country: "", activity_code: "", siren: "",
+  siret: "", vat_number: "", registered_address: "", postal_code: "", city: "",
   legal_form: "", share_capital: "", registration_details: "", tax_regime: "", vat_status: "a_confirmer",
   vat_rate_default: "", contact_phone: "", contact_email: "", website: "", bank_name: "", iban: "", bic: "",
-  payment_terms: "", legal_mentions: "", timezone: "Europe/Paris", currency: "EUR",
+  payment_terms: "", legal_mentions: "", timezone: "UTC", currency: "EUR",
   fiscal_information_confirmed: false,
 };
 
@@ -217,7 +217,7 @@ export function AdminSettingsPage() {
 
     <Section icon={Clock3} title="Paramètres régionaux" description="Valeurs utilisées pour l’affichage et les dates métier.">
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField label="Fuseau horaire" name="timezone" value={form.timezone} onChange={update} help="Configuration actuelle : France métropolitaine." />
+        <FormField label="Fuseau horaire" name="timezone" value={form.timezone} onChange={update} help="Choisissez le fuseau horaire utilisé par votre entreprise (ex. Europe/Paris, Africa/Douala)." />
         <FormField label="Devise" name="currency" value={form.currency} onChange={update} />
       </div>
     </Section>
