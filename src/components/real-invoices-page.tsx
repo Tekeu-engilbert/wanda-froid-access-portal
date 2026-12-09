@@ -12,6 +12,8 @@ import { CompanyHeader } from "@/components/documents/doc-shell";
 import { downloadCommercialPdf } from "@/lib/commercial-pdf";
 import { CommercialDocumentHistory } from "@/components/commercial-document-history";
 import { getCompanyFiscalReadiness } from "@/lib/company-fiscal-readiness";
+import { getBusinessTimeZone } from "@/lib/business-time";
+import { useCompanyTimezone } from "@/lib/use-company-timezone";
 
 const db = supabase as any;
 type InvoiceRow = { id:string; internal_reference:string; source_quote_id:string; client_id:string; subject:string; description:string|null; issue_date:string; due_date:string|null; currency:string; status:string; archived_at:string|null; archived_by:string|null; created_at:string };
@@ -23,6 +25,7 @@ const money = (value: number, currency: string) => new Intl.NumberFormat("fr-FR"
 const dateLabel = (value: string) => new Date(value + "T00:00:00").toLocaleDateString("fr-FR");
 
 export function RealInvoicesPage() {
+  useCompanyTimezone();
   const { roles } = useRole();
   const allowed = roles.includes("admin") || roles.includes("secretaire");
   const qc = useQueryClient();
@@ -105,13 +108,13 @@ export function RealInvoicesPage() {
     return groups;
   }, {})).sort((a, b) => a.rate - b.rate) as Array<{ rate: number; base: number; vat: number }>) : [];
   const partsMargin = (items.data ?? []).reduce((sum: any, item: any) => item.unit_cost_ht_snapshot == null ? sum : sum + (Number(item.unit_price)-Number(item.unit_cost_ht_snapshot))*Number(item.quantity)*(1-Number(item.discount_percent)/100), 0);
-  const parisToday = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-  const horizon = new Date(parisToday + "T12:00:00");
+  const businessToday = new Intl.DateTimeFormat("sv-SE", { timeZone: getBusinessTimeZone(), year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const horizon = new Date(businessToday + "T12:00:00");
   horizon.setDate(horizon.getDate() + 7);
   const horizonDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(horizon);
   const activeDrafts = (invoices.data ?? []).filter((invoice: any) => !invoice.archived_at && invoice.status === "brouillon");
-  const draftDueOverdue = activeDrafts.filter((invoice: any) => !!invoice.due_date && invoice.due_date < parisToday);
-  const draftDueSoon = activeDrafts.filter((invoice: any) => !!invoice.due_date && invoice.due_date >= parisToday && invoice.due_date <= horizonDate);
+  const draftDueOverdue = activeDrafts.filter((invoice: any) => !!invoice.due_date && invoice.due_date < businessToday);
+  const draftDueSoon = activeDrafts.filter((invoice: any) => !!invoice.due_date && invoice.due_date >= businessToday && invoice.due_date <= horizonDate);
   const draftNoDueDate = activeDrafts.filter((invoice: any) => !invoice.due_date);
 
   return <div className="space-y-5">
