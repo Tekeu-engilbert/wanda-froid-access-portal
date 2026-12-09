@@ -72,7 +72,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
             href="/"
             className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
-            Go home
+            Retour à l’accueil
           </a>
         </div>
       </div>
@@ -92,7 +92,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:locale", content: "fr_FR" },
       { property: "og:site_name", content: "WANDA FROID" },
       { name: "author", content: "WANDA FROID" },
-      { property: "og:title", content: "WANDA FROID | Le froid maîtrisé, votre confort assuré" },
+      { property: "og:title", content: "WANDA FROID | Froid, climatisation et maintenance" },
       { property: "og:description", content: "Froid commercial, chambres froides et climatisation : informations et demandes de prestations pour professionnels et particuliers." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
