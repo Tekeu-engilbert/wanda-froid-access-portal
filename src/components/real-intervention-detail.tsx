@@ -437,7 +437,7 @@ export function RealInterventionDetail({ id }: { id: string }) {
       {canEdit && !editing && <div className="flex justify-end print:hidden"><Button variant="outline" onClick={beginEdit}>Modifier l'intervention</Button></div>}
       {editing && <form className="grid gap-3 rounded-lg border p-4 sm:grid-cols-2 print:hidden" onSubmit={(event) => { event.preventDefault(); saveDetails.mutate(); }}>
         <h3 className="font-semibold sm:col-span-2">Modifier les informations et le créneau</h3>
-        <p className="text-xs text-muted-foreground sm:col-span-2">Les horaires sont saisis en heure de France métropolitaine (Europe/Paris).</p>
+        <p className="text-xs text-muted-foreground sm:col-span-2">Les horaires sont saisis dans le fuseau de l’entreprise ({getBusinessTimeZone()}).</p>
         <label className="space-y-1 text-sm sm:col-span-2"><span className="font-medium">Objet *</span><input required maxLength={180} className="w-full rounded-md border bg-background px-3 py-2" value={editForm.title} onChange={(e) => setEditForm((v) => ({ ...v, title: e.target.value }))} /></label>
         <label className="space-y-1 text-sm"><span className="font-medium">Urgence</span><select className="w-full rounded-md border bg-background px-3 py-2" value={editForm.urgency} onChange={(e) => setEditForm((v) => ({ ...v, urgency: e.target.value }))}><option value="normale">Normale</option><option value="urgente">Urgente</option><option value="critique">Critique</option></select></label>
         <label className="space-y-1 text-sm"><span className="font-medium">Date prévue</span><input type="date" required className="w-full rounded-md border bg-background px-3 py-2" value={editForm.plannedDate} onChange={(e) => setEditForm((v) => ({ ...v, plannedDate: e.target.value }))} /></label>
@@ -473,11 +473,11 @@ export function RealInterventionDetail({ id }: { id: string }) {
               <span className={technician.availability.state === "available" ? "text-emerald-700" : "text-amber-800"}>{technician.availability.reason}</span>
             </li>)}
           </ul>}
-          <p className="mt-1 text-[11px] text-muted-foreground">Prévisualisation indicative en heure de France (Europe/Paris). La base vérifie à nouveau l'affectation lors de l'enregistrement.</p>
+          <p className="mt-1 text-[11px] text-muted-foreground">Prévisualisation indicative dans le fuseau de l’entreprise ({getBusinessTimeZone()}). La base vérifie à nouveau l'affectation lors de l'enregistrement.</p>
         </div>}</div>
         <div><p className="text-xs text-muted-foreground">Créneau prévu</p><p className="font-medium">{new Date(intervention.planned_start).toLocaleString("fr-FR", { timeZone: getBusinessTimeZone() })} – {new Date(intervention.planned_end).toLocaleTimeString("fr-FR", { timeZone: getBusinessTimeZone(), hour: "2-digit", minute: "2-digit" })}</p></div>
       </div>
-      {assignedHoursWarning && <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{assignedHoursWarning} Fuseau horaire utilisé : Europe/Paris.</p>}
+      {assignedHoursWarning && <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{assignedHoursWarning} Fuseau horaire utilisé : {getBusinessTimeZone()}.</p>}
       {intervention.internal_notes && <div className="rounded-md bg-muted/60 p-3"><p className="text-xs font-semibold text-muted-foreground">Notes internes</p><p className="whitespace-pre-wrap text-sm">{intervention.internal_notes}</p></div>}
       {actions.length > 0 && <div className="space-y-2 border-t pt-4 print:hidden"><h3 className="font-semibold">Actions disponibles</h3><div className="flex flex-wrap gap-2">{actions.map((status) => <Button key={status} variant={status === "annulee" ? "destructive" : status === "terminee" ? "default" : "outline"} disabled={updateStatus.isPending} onClick={() => { if (status === "annulee" && !window.confirm("Confirmer l'annulation de cette intervention ?")) return; updateStatus.mutate(status); }}>{status === "annulee" ? "Annuler l'intervention" : status === "terminee" ? "Marquer terminée" : statusLabels[status]}</Button>)}</div></div>}
     </CardContent></Card>
