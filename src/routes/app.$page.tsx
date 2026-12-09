@@ -12,6 +12,7 @@ import { ServiceCatalogAdminPage } from "@/components/service-catalog-admin";
 import { AdminSettingsPage } from "@/components/admin-settings-page";
 import { OutgoingCommunicationsPage } from "@/components/outgoing-communications-page";
 import { TechnicianProfilePage } from "@/components/technician-profile-page";
+import { PublicSitePagesAdmin } from "@/components/public-site-pages-admin";
 
 export const Route = createFileRoute("/app/$page")({
   loader: ({ params }) => {
@@ -49,6 +50,7 @@ function PageView() {
   if (page === "catalogue-prestations" && (role === "admin" || role === "secretaire")) return <ServiceCatalogAdminPage />;
   if (page === "rentabilite" && role === "admin") return <RealProfitabilityPage />;
   if (page === "parametres" && role === "admin") return <AdminSettingsPage />;
+  if (page === "site-vitrine" && role === "admin") return <PublicSitePagesAdmin />;
   if (page === "envois" && role === "secretaire") return <OutgoingCommunicationsPage />;
   if (page === "mon-profil" && role === "technicien") return <TechnicianProfilePage />;
   if (clientPages.includes(page)) return <div className="rounded-xl border bg-card p-8 text-center"><h1 className="text-xl font-bold text-navy">Espace réservé aux clients</h1><p className="mt-2 text-muted-foreground">Cette rubrique est réservée aux comptes clients associés à un dossier client actif.</p></div>;
