@@ -131,7 +131,7 @@ export type TechnicianFreeSlotResult = {
   slots: Array<{ startsAt: string; endsAt: string }>;
 };
 
-/** Calculates free working intervals for one technician on one Paris-local date. */
+/** Calculates free working intervals for one technician on one company-local date. */
 export function calculateTechnicianFreeSlots(input: {
   technicianId: string;
   date: string;
