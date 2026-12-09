@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { useRole } from "@/lib/role-context";
+import { getBusinessTimeZone } from "@/lib/business-time";
+import { useCompanyTimezone } from "@/lib/use-company-timezone";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -19,6 +21,7 @@ const statusLabels: Record<string,string> = { brouillon:"Brouillon", envoye:"Env
 const money = (value:number,currency:string) => new Intl.NumberFormat("fr-FR",{style:"currency",currency,maximumFractionDigits:2}).format(value);
 
 export function RealQuotesList() {
+ useCompanyTimezone();
  const { roles } = useRole();
  const allowed = roles.includes("admin") || roles.includes("secretaire");
  const qc = useQueryClient();
@@ -36,14 +39,14 @@ export function RealQuotesList() {
  const quotes = useQuery({queryKey:["business","quotes"],queryFn:async()=>{const {data,error}=await supabase.from("quotes").select("*").order("created_at",{ascending:false});if(error)throw error;return data as QuoteWithFollowUp[]}});
  const create = useMutation({mutationFn:async()=>{if(!allowed)throw new Error("Accès réservé à l’administration et au secrétariat.");if(!form.client_id)throw new Error("Sélectionnez un client.");if(form.subject.trim().length<3)throw new Error("L’objet du devis doit contenir au moins 3 caractères.");if(!/^[A-Z]{3}$/.test(form.currency.trim().toUpperCase()))throw new Error("Renseignez une devise valide au format ISO 4217 (ex. EUR, XAF, USD).");const {data,error}=await supabase.from("quotes").insert({client_id:form.client_id,intervention_id:form.intervention_id||null,subject:form.subject.trim(),description:form.description.trim()||null,valid_until:form.valid_until||null,currency:form.currency.trim().toUpperCase(),payment_terms:form.payment_terms.trim()||null,delivery_terms:form.delivery_terms.trim()||null}).select("id").single();if(error)throw error;return data;},onSuccess:async(data)=>{await qc.invalidateQueries({queryKey:["business","quotes"]});setShowForm(false);toast.success("Devis brouillon créé.");window.location.assign("/app/documents/devis/"+data.id);},onError:e=>toast.error(e instanceof Error?e.message:"Création impossible.")});
  const clientsMap = useMemo(()=>new Map((clients.data??[]).map(c=>[c.id,c.display_name])),[clients.data]);
- const parisToday = new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+ const businessToday = new Intl.DateTimeFormat("sv-SE",{timeZone:getBusinessTimeZone(),year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
  const activeQuotes = (quotes.data??[]).filter(q=>!q.archived_at);
  const awaitingResponse = activeQuotes.filter(q=>q.status==="envoye");
- const dueReminders = awaitingResponse.filter(q=>!!q.next_reminder_at&&q.next_reminder_at<=parisToday);
- const expiredValidity = awaitingResponse.filter(q=>!!q.valid_until&&q.valid_until<parisToday);
+ const dueReminders = awaitingResponse.filter(q=>!!q.next_reminder_at&&q.next_reminder_at<=businessToday);
+ const expiredValidity = awaitingResponse.filter(q=>!!q.valid_until&&q.valid_until<businessToday);
  const needsAction = (q:QuoteWithFollowUp)=>q.status==="envoye"&&(
-  (!!q.next_reminder_at&&q.next_reminder_at<=parisToday)||
-  (!!q.valid_until&&q.valid_until<parisToday)
+  (!!q.next_reminder_at&&q.next_reminder_at<=businessToday)||
+  (!!q.valid_until&&q.valid_until<businessToday)
  );
  const rows = (quotes.data??[]).filter(q=>Boolean(q.archived_at)===showArchived&&(status==="tous"||q.status===status)&&(!showReminders||needsAction(q))&&[q.reference,q.subject,clientsMap.get(q.client_id)??""].some(v=>v.toLowerCase().includes(search.toLowerCase())));
  return <div className="space-y-5">
@@ -67,6 +70,6 @@ export function RealQuotesList() {
    {!clients.isPending&&!clients.isError&&!clients.data?.length&&<p className="text-sm text-muted-foreground">Ajoutez d’abord un client actif pour créer un devis.</p>}
   </CardContent></Card>}
   <div className="flex flex-col gap-3 sm:flex-row"><Button type="button" variant="outline" onClick={()=>setShowArchived(v=>!v)}>{showArchived?"Voir les devis actifs":"Voir les archives"}</Button><Button type="button" variant={showReminders?"default":"outline"} onClick={()=>setShowReminders(v=>!v)}>{showReminders?"Tous les devis":"Actions à traiter"}</Button><div className="relative flex-1"><Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"/><Input className="bg-card pl-8" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Rechercher par référence, objet ou client…"/></div><Select value={status} onValueChange={setStatus}><SelectTrigger className="sm:w-52"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="tous">Tous les statuts</SelectItem>{Object.entries(statusLabels).map(([v,l])=><SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select></div>
-  {quotes.isPending?<Card><CardContent className="p-8 text-center text-muted-foreground">Chargement des devis…</CardContent></Card>:quotes.isError?<Card><CardContent className="space-y-3 p-8 text-center"><p>Impossible de charger les devis : {quotes.error.message}</p><Button variant="outline" onClick={()=>void quotes.refetch()}>Réessayer</Button></CardContent></Card>:<Card className="divide-y p-0"><p className="p-3 text-sm text-muted-foreground">{rows.length} devis · données synchronisées</p>{rows.length===0?<p className="p-8 text-center text-muted-foreground">Aucun devis ne correspond à la recherche.</p>:rows.map(q=><Link key={q.id} to="/app/documents/devis/$id" params={{id:q.id}} className="flex items-center justify-between gap-3 p-4 hover:bg-muted/50"><div className="min-w-0"><p className="font-semibold text-navy">{q.reference} · {q.subject}</p><p className="truncate text-sm text-muted-foreground">{clientsMap.get(q.client_id)??"Client"} · {new Date(q.issue_date+"T00:00:00").toLocaleDateString("fr-FR")} · {q.currency}{q.next_reminder_at?" · Relance prévue le "+new Date(q.next_reminder_at+"T00:00:00").toLocaleDateString("fr-FR"):""}{q.status==="envoye"&&q.valid_until&&q.valid_until<parisToday?" · Validité dépassée":""}</p></div><div className="flex items-center gap-2"><span className="rounded-full border px-2 py-1 text-xs">{q.archived_at?"Archivé":statusLabels[q.status]??q.status}</span>{!showArchived&&needsAction(q)&&<span className="rounded-full border border-amber-500/50 bg-amber-500/10 px-2 py-1 text-xs text-amber-800">Action requise</span>}<ChevronRight className="h-4 w-4 shrink-0"/></div></Link>)}</Card>}
+  {quotes.isPending?<Card><CardContent className="p-8 text-center text-muted-foreground">Chargement des devis…</CardContent></Card>:quotes.isError?<Card><CardContent className="space-y-3 p-8 text-center"><p>Impossible de charger les devis : {quotes.error.message}</p><Button variant="outline" onClick={()=>void quotes.refetch()}>Réessayer</Button></CardContent></Card>:<Card className="divide-y p-0"><p className="p-3 text-sm text-muted-foreground">{rows.length} devis · données synchronisées</p>{rows.length===0?<p className="p-8 text-center text-muted-foreground">Aucun devis ne correspond à la recherche.</p>:rows.map(q=><Link key={q.id} to="/app/documents/devis/$id" params={{id:q.id}} className="flex items-center justify-between gap-3 p-4 hover:bg-muted/50"><div className="min-w-0"><p className="font-semibold text-navy">{q.reference} · {q.subject}</p><p className="truncate text-sm text-muted-foreground">{clientsMap.get(q.client_id)??"Client"} · {new Date(q.issue_date+"T00:00:00").toLocaleDateString("fr-FR")} · {q.currency}{q.next_reminder_at?" · Relance prévue le "+new Date(q.next_reminder_at+"T00:00:00").toLocaleDateString("fr-FR"):""}{q.status==="envoye"&&q.valid_until&&q.valid_until<businessToday?" · Validité dépassée":""}</p></div><div className="flex items-center gap-2"><span className="rounded-full border px-2 py-1 text-xs">{q.archived_at?"Archivé":statusLabels[q.status]??q.status}</span>{!showArchived&&needsAction(q)&&<span className="rounded-full border border-amber-500/50 bg-amber-500/10 px-2 py-1 text-xs text-amber-800">Action requise</span>}<ChevronRight className="h-4 w-4 shrink-0"/></div></Link>)}</Card>}
  </div>;
 }
