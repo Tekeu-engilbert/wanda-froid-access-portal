@@ -11,7 +11,7 @@ Application web de gestion opérationnelle pour WANDA FROID, entreprise de froid
 - Fuseau métier : `Europe/Paris`.
 - Dépôt : `Tekeu-engilbert/wanda-froid-access-portal`, branche `main`.
 
-Le client Supabase généré se trouve dans `src/integrations/supabase/client.ts`. Le projet actuellement configuré est `gfvsdjtnbupckfuxrozy`. La clé publishable peut être présente dans le navigateur ; **ne jamais intégrer une clé `service_role`, une clé secrète ou un mot de passe dans le code client**. Ne pas modifier manuellement les fichiers d'intégration générés par Lovable.
+Le client Supabase est configuré par les variables de build `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY`. Copier `.env.example` vers `.env.local` en développement, ou renseigner ces variables dans l'environnement de build/hébergement de chaque installation. Chaque entreprise doit utiliser son propre projet Supabase. La clé publishable peut être présente dans le navigateur ; **ne jamais intégrer une clé `service_role`, une clé secrète ou un mot de passe dans le code client**.
 
 ## Accès et rôles
 
@@ -57,17 +57,9 @@ Les rubriques qui ne sont pas encore entièrement raccordées doivent rester sig
 - **Envoi des devis :** l'application prépare le document et l'e-mail ; l'envoi réel est manuel. La confirmation dans le journal ne doit être effectuée qu'après l'envoi effectif et la pièce jointe du PDF.
 - **Paiements :** ne pas présenter un projet de facture comme une facture émise ou comme un paiement encaissé.
 - **Notifications automatiques :** ne pas annoncer un envoi automatique tant qu'un service d'envoi réel et sa configuration n'ont pas été mis en place et testés.
-- **Paramètres de l'entreprise :** l'écran actuel présente les informations disponibles et leur état de complétude ; il ne permet pas de modifier les données juridiques et fiscales non vérifiées.
+- **Paramètres de l'entreprise :** l'administrateur peut modifier l'identité, les coordonnées et les paramètres régionaux de l'installation. Les informations fiscales non confirmées ne permettent pas l'émission fiscale définitive.
 
-Informations d'entreprise déjà renseignées dans `src/lib/company.ts` :
-- WANDA FROID
-- Code NAF : 43.22B
-- SIREN : 130953920
-- SIRET : 13095392000019
-- TVA intracommunautaire : FR35130953920
-- Devise : EUR
-
-Les champs juridiques et fiscaux manquants ne doivent pas être inventés.
+Les valeurs propres à l'entreprise sont stockées dans `public.company_settings` et chargées par l'espace administrateur. `src/lib/company.ts` ne doit contenir aucune identité d'entreprise : il ne conserve que des valeurs neutres de compatibilité. Les données historiques WANDA FROID restent dans la base de son installation et ne doivent pas être copiées dans une nouvelle instance.
 
 ## Développement local
 
