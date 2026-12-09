@@ -78,6 +78,7 @@ export function PublicIntakeInbox() {
   const [draftSchedules, setDraftSchedules] = useState<Record<string, DraftSchedule>>({});
   const [draftPreviews, setDraftPreviews] = useState<Record<string, DraftPreview>>({});
   const [previewingDraftId, setPreviewingDraftId] = useState<string | null>(null);
+  const [confirmingDraftId, setConfirmingDraftId] = useState<string | null>(null);
   const [selectedEquipmentIds, setSelectedEquipmentIds] = useState<Record<string, string>>({});
   const [linkingEquipmentId, setLinkingEquipmentId] = useState<string | null>(null);
   const [selectedClientIds, setSelectedClientIds] = useState<Record<string, string>>({});
@@ -399,6 +400,41 @@ export function PublicIntakeInbox() {
     }
   }
 
+  async function confirmDraftAssignment(requestId: string) {
+    const draftId = draftIds[requestId] ?? interventionDrafts[requestId];
+    const schedule = draftSchedules[requestId];
+    if (!draftId || !schedule?.date || !schedule.start || !schedule.end || !schedule.technicianId) {
+      toast.error("Choisissez un technicien, une date et un horaire complet.");
+      return;
+    }
+    if (schedule.end <= schedule.start) {
+      toast.error("L’heure de fin doit être postérieure à l’heure de début.");
+      return;
+    }
+    setConfirmingDraftId(requestId);
+    try {
+      const { data, error } = await supabase.rpc("confirm_public_intake_intervention_draft", {
+        p_draft_id: draftId,
+        p_technician_id: schedule.technicianId,
+        p_local_date: schedule.date,
+        p_start_time: schedule.start,
+        p_end_time: schedule.end,
+      });
+      if (error) throw error;
+      const result = data as { reference?: string; intervention_id?: string; already_confirmed?: boolean } | null;
+      if (!result?.intervention_id) throw new Error("La confirmation n’a pas retourné d’intervention.");
+      toast.success(result.already_confirmed
+        ? "Cette demande était déjà planifiée."
+        : `Intervention ${result.reference ?? ""} créée et technicien affecté.`);
+      setDraftPreviews((current) => ({ ...current, [requestId]: { available: false, reason: "Intervention déjà planifiée." } }));
+      await loadRequests();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Impossible de confirmer la planification.");
+    } finally {
+      setConfirmingDraftId(null);
+    }
+  }
+
   async function updateClientRequestStatus(id: string, status: ClientRequestStatus) {
     setUpdatingId(id);
     try {
@@ -669,6 +705,16 @@ export function PublicIntakeInbox() {
                               <p className="mt-1 font-medium text-amber-700">Prévisualisation uniquement : aucun créneau n’est réservé et aucune notification n’est envoyée.</p>
                             </div>
                           )}
+                          {workflows[request.id]?.created_intervention_id ? (
+                            <div role="status" className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900 sm:col-span-2">
+                              <strong>Intervention créée et affectée.</strong>
+                              <p className="mt-1 text-xs">Identifiant interne : {workflows[request.id].created_intervention_id}</p>
+                            </div>
+                          ) : draftPreviews[request.id]?.available ? (
+                            <Button size="sm" onClick={() => void confirmDraftAssignment(request.id)} disabled={confirmingDraftId === request.id}>
+                              {confirmingDraftId === request.id ? "Confirmation…" : "Confirmer et planifier l’intervention"}
+                            </Button>
+                          ) : null}
                           {!technicians.length && <p className="text-xs text-muted-foreground sm:col-span-2">Aucun technicien actif n’est actuellement proposé.</p>}
                         </div>
                       </div>
