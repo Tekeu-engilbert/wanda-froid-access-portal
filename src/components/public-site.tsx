@@ -99,6 +99,21 @@ export function PublicLayout({ children }: { children: ReactNode }) {
     return () => { active = false; };
   }, []);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  useEffect(() => {
+    const slugByPath: Record<string,string> = { "/":"accueil", "/services":"services", "/professionnels":"professionnels", "/particuliers":"particuliers", "/realisations":"realisations", "/conseils":"conseils", "/a-propos":"a-propos", "/contact":"contact", "/mentions-legales":"mentions-legales", "/confidentialite":"confidentialite" };
+    const page = siteContent.pages[slugByPath[pathname]];
+    if (!page) return;
+    if (page.meta_title) document.title = page.meta_title;
+    if (page.meta_description) {
+      let description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+      if (!description) { description = document.createElement("meta"); description.name = "description"; document.head.appendChild(description); }
+      description.content = page.meta_description;
+    }
+    const ogTitle = document.querySelector<HTMLMetaElement>('meta[property="og:title"]');
+    if (ogTitle && page.meta_title) ogTitle.content = page.meta_title;
+    const ogDescription = document.querySelector<HTMLMetaElement>('meta[property="og:description"]');
+    if (ogDescription && page.meta_description) ogDescription.content = page.meta_description;
+  }, [pathname, siteContent]);
   const navRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [hovered, setHovered] = useState<string | null>(null);
@@ -116,7 +131,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
   }, [pathname, hovered]);
-  const nav = [{to:"/",label:"Accueil"},{to:"/professionnels",label:"Professionnels"},{to:"/particuliers",label:"Particuliers"},{to:"/services",label:"Services"},{to:"/realisations",label:"Réalisations"},{to:"/conseils",label:"Conseils"},{to:"/a-propos",label:"À propos"},{to:"/contact",label:"Contact"}];
+  const nav = [{to:"/",slug:"accueil",label:"Accueil"},{to:"/professionnels",slug:"professionnels",label:"Professionnels"},{to:"/particuliers",slug:"particuliers",label:"Particuliers"},{to:"/services",slug:"services",label:"Services"},{to:"/realisations",slug:"realisations",label:"Réalisations"},{to:"/conseils",slug:"conseils",label:"Conseils"},{to:"/a-propos",slug:"a-propos",label:"À propos"},{to:"/contact",slug:"contact",label:"Contact"}].map(item=>({...item,label:siteContent.pages[item.slug]?.navigation_label || item.label}));
   return <PublicCompanyContext.Provider value={companyProfile}><PublicSiteContentContext.Provider value={siteContent}><div className="min-h-screen bg-white text-[#172B40]" style={{ "--company-primary": companyProfile.brand_primary, "--company-accent": companyProfile.brand_accent, "--company-background": companyProfile.brand_background } as CSSProperties}>
     <a href="#contenu-principal" className="sr-only z-[60] rounded-md bg-white px-4 py-3 text-sm font-bold text-[#0B1F36] focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#159FCB]">Aller au contenu principal</a>
     <div className="bg-[#0B1F36] text-white" style={{ backgroundColor: companyProfile.brand_primary }}><div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-5 py-2 text-xs sm:px-8"><span className="flex items-center gap-2 text-white/80"><Snowflake size={14} className="shrink-0 text-[#42C5E8]"/> Professionnels & particuliers · Froid et climatisation</span><Link to="/connexion" className="shrink-0 font-semibold text-[#72D9F2] transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#72D9F2]" style={{ color: companyProfile.brand_accent }}>Espace client <ArrowRight className="ml-1 inline" size={13}/></Link></div></div>
