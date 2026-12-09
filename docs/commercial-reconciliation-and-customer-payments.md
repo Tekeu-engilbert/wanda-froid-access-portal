@@ -49,3 +49,18 @@ Les règles de préparation sont centralisées dans `src/lib/company-fiscal-read
 Le profil actif contient la dénomination WANDA FROID, le pays France, le code NAF 43.22B, le SIREN 130953920, le SIRET 13095392000019, le numéro de TVA FR35130953920, la devise EUR et le fuseau Europe/Paris. L'adresse du siège, le code postal, la ville, la forme juridique et le régime fiscal ne sont pas renseignés. La situation TVA reste `a_confirmer` et `fiscal_information_confirmed` est à `false`.
 
 Aucune de ces informations manquantes n'a été inventée ou modifiée. L'émission fiscale demeure désactivée.
+
+
+## Conservation des taux de TVA dans les projets de facture — 9 décembre 2026
+
+L'audit a révélé que les lignes de devis possédaient un taux de TVA et des montants HT/TVA/TTC, mais que les lignes de facture ne conservaient que le HT. La création d'un projet de facture perdait donc le taux du devis accepté.
+
+La migration `20261209195000_invoice_vat_snapshots.sql` corrige cette perte :
+- `invoice_items.tax_rate` conserve le taux issu de la ligne du devis ;
+- `line_tax_amount` et `line_total_ttc` sont calculés par PostgreSQL et restent NULL si le taux n'est pas renseigné ;
+- le RPC de création copie le taux source sans inventer de taux à 0 % ;
+- les projets déjà existants restent non classés fiscalement : aucune TVA rétroactive n'est supposée.
+
+La page Factures affiche désormais le taux et les montants de TVA/TTC uniquement quand toutes les lignes disposent d'un taux. Sinon, elle indique clairement que le TTC n'est pas calculable. L'export PDF des projets suit la même règle.
+
+Cela ne permet toujours pas l'émission fiscale : le statut des factures reste limité à `brouillon`, le profil d'entreprise n'est pas confirmé et le workflow de facture émise n'est pas activé. Aucun encaissement ni chiffre d'affaires facturé n'est créé par cette amélioration.
