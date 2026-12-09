@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, FilePlus2, Printer, ChevronRight } from "lucide-react";
+import { ArrowLeft, FilePlus2, Printer, ChevronRight, CheckCircle2, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useRole } from "@/lib/role-context";
@@ -35,6 +35,24 @@ export function RealInvoicesPage() {
     staleTime: 60_000,
   });
   const companyProfile = companyProfileQuery.data ?? {};
+  const requiredCompanyChecks = [
+    { label: "Dénomination sociale", complete: Boolean(companyProfile.company_name?.trim()) },
+    { label: "SIREN", complete: Boolean(companyProfile.siren?.trim()) },
+    { label: "SIRET", complete: Boolean(companyProfile.siret?.trim()) },
+    { label: "Adresse officielle", complete: Boolean(companyProfile.registered_address?.trim()) },
+    { label: "Code postal et ville", complete: Boolean(companyProfile.postal_code?.trim() && companyProfile.city?.trim()) },
+    { label: "Forme juridique", complete: Boolean(companyProfile.legal_form?.trim()) },
+    { label: "Régime fiscal", complete: Boolean(companyProfile.tax_regime?.trim()) },
+    { label: "Situation TVA", complete: Boolean(companyProfile.vat_status && companyProfile.vat_status !== "a_confirmer") },
+    { label: "Confirmation explicite", complete: companyProfile.fiscal_information_confirmed === true },
+  ];
+  const optionalIssuanceChecks = [
+    { label: "N° TVA intracommunautaire", complete: Boolean(companyProfile.vat_number?.trim()) },
+    { label: "Conditions de paiement", complete: Boolean(companyProfile.payment_terms?.trim()) },
+    { label: "Coordonnées de contact", complete: Boolean(companyProfile.contact_phone?.trim() || companyProfile.contact_email?.trim()) },
+    { label: "Mentions juridiques complémentaires", complete: Boolean(companyProfile.legal_mentions?.trim()) },
+  ];
+  const companyFiscalProfileComplete = requiredCompanyChecks.every((item) => item.complete);
   const [dueDate, setDueDate] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [exportingPdf, setExportingPdf] = useState(false);
@@ -96,15 +114,38 @@ export function RealInvoicesPage() {
     <div role="alert" className="rounded-lg border border-amber-400 bg-amber-50 p-3 text-sm text-amber-950">
       <strong>Important :</strong> ces documents sont des projets internes, pas des factures fiscales. Le numéro affiché est une référence interne. Aucune TVA, pénalité, transmission ou déclaration de paiement n’est présumée.
     </div>
-    {allowed && <Card><CardContent className="space-y-3 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">Informations à compléter avant émission</h2><p className="text-sm text-muted-foreground">État des informations actuellement enregistrées dans les paramètres de WANDA FROID.</p></div><Badge variant="outline">Préparation incomplète</Badge></div>
-      <ul className="grid gap-2 text-sm sm:grid-cols-2">
-        <li><strong>Siège social :</strong> {companyProfile["registered_address"] && companyProfile["postal_code"] && companyProfile["city"] ? [companyProfile["registered_address"], companyProfile["postal_code"], companyProfile["city"]].join(", ") : "adresse complète à renseigner"}</li>
-        <li><strong>Forme juridique :</strong> {companyProfile["legal_form"] || "à confirmer"}</li>
-        <li><strong>Régime de TVA :</strong> {companyProfile["fiscal_information_confirmed"] ? companyProfile["tax_regime"] || "confirmé" : "à confirmer selon justificatifs"}</li>
-        <li><strong>Conditions de paiement :</strong> {companyProfile["payment_terms"] || "à définir et valider"}</li>
-      </ul>
-      <p className="text-xs text-muted-foreground">Les identifiants SIREN, SIRET et TVA déjà communiqués sont affichés comme données déclarées. Cette liste est un aide-mémoire, pas une validation juridique ou fiscale.</p>
+    {allowed && <Card><CardContent className="space-y-4 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div><h2 className="font-semibold">Dossier entreprise — contrôle préalable</h2><p className="text-sm text-muted-foreground">État des paramètres officiels enregistrés dans WANDA FROID.</p></div>
+        <Badge variant={companyProfileQuery.isPending ? "outline" : companyFiscalProfileComplete ? "default" : "secondary"}>{companyProfileQuery.isPending ? "Vérification…" : companyFiscalProfileComplete ? "Informations confirmées" : "À compléter"}</Badge>
+      </div>
+      {companyProfileQuery.isError ? <p role="alert" className="text-sm text-destructive">Impossible de lire le profil documentaire sécurisé. Vérifiez vos droits administrateur et réessayez.</p>
+        : companyProfileQuery.isPending ? <p className="text-sm text-muted-foreground">Lecture du profil documentaire…</p>
+        : !companyProfileQuery.data ? <p role="alert" className="text-sm text-amber-800">Aucun profil documentaire d’entreprise n’est disponible. Complétez les paramètres généraux avant de poursuivre.</p>
+        : <>
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Éléments requis pour confirmer l’identité et la fiscalité</p>
+            <ul className="grid gap-2 text-sm sm:grid-cols-2">
+              {requiredCompanyChecks.map((item) => <li key={item.label} className="flex items-center gap-2">
+                {item.complete ? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" /> : <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />}
+                <span>{item.label}</span><span className="ml-auto text-xs text-muted-foreground">{item.complete ? "Renseigné" : "Manquant"}</span>
+              </li>)}
+            </ul>
+          </div>
+          <div className="border-t pt-3">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Autres éléments à vérifier avant toute émission</p>
+            <ul className="grid gap-2 text-sm sm:grid-cols-2">
+              {optionalIssuanceChecks.map((item) => <li key={item.label} className="flex items-center gap-2">
+                {item.complete ? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" /> : <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />}
+                <span>{item.label}</span><span className="ml-auto text-xs text-muted-foreground">{item.complete ? "Renseigné" : "À vérifier"}</span>
+              </li>)}
+            </ul>
+          </div>
+          <p className="text-xs text-muted-foreground">Les champs facultatifs ou dépendants de la forme juridique doivent être vérifiés selon les justificatifs et les règles applicables. Ce contrôle technique ne constitue pas une validation juridique ou fiscale.</p>
+        </>}
+      <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+        <strong>Émission toujours désactivée.</strong> Même si le dossier est complet, cette version ne crée que des projets internes. L’émission fiscale nécessitera un workflow dédié, des mentions validées, une numérotation réglementaire et un journal d’audit.
+      </div>
     </CardContent></Card>}
     {allowed && !showArchived && <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Suivi des projets de factures">
       <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground">Projets brouillons actifs</p><p className="mt-1 text-2xl font-bold">{invoices.isPending ? "…" : activeDrafts.length}</p><p className="text-xs text-muted-foreground">Documents internes non émis</p></CardContent></Card>
