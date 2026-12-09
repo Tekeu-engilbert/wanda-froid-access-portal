@@ -2913,6 +2913,10 @@ export type Database = {
         Args: { p_equipment_id: string; p_request_id: string }
         Returns: Json
       }
+      create_public_intake_intervention_draft: {
+        Args: { p_request_id: string }
+        Returns: Json
+      }
       consume_public_intake_rate_limit: {
         Args: { _ip_hash: string }
         Returns: boolean
