@@ -56,6 +56,42 @@ describe("company fiscal readiness", () => {
     expect(readiness.missingAdditional).toHaveLength(4);
   });
 
+  it("uses the generic registration identifier for a Cameroon company", () => {
+    const cameroonProfile: CompanyFiscalProfile = {
+      company_name: "Entreprise Exemple",
+      country: "Cameroun",
+      country_code: "CM",
+      registration_number_label: "RCCM",
+      registration_number: "RC/YAO/2026/B/1234",
+      registered_address: "Quartier Exemple",
+      postal_code: "BP 100",
+      city: "Yaoundé",
+      legal_form: "SARL",
+      tax_regime: "Régime fiscal à vérifier",
+      vat_status: "assujetti",
+      fiscal_information_confirmed: true,
+    };
+    const readiness = getCompanyFiscalReadiness(cameroonProfile);
+    expect(readiness.requiredComplete).toBe(true);
+    expect(readiness.requiredChecks.some((check) => check.label === "SIREN")).toBe(false);
+    expect(readiness.requiredChecks.some((check) => check.label === "RCCM")).toBe(false);
+  });
+
+  it("does not require French identifiers for a non-French country", () => {
+    const readiness = getCompanyFiscalReadiness({
+      ...completeProfile,
+      country: "Cameroun",
+      country_code: "CM",
+      siren: "",
+      siret: "",
+      registration_number_label: "RCCM",
+      registration_number: "RC/YAO/2026/B/1234",
+    });
+    expect(readiness.requiredComplete).toBe(true);
+    expect(readiness.missingRequired).not.toContain("SIREN");
+    expect(readiness.missingRequired).not.toContain("SIRET");
+  });
+
   it("treats a missing profile as incomplete without throwing", () => {
     const readiness = getCompanyFiscalReadiness(null);
     expect(readiness.requiredComplete).toBe(false);
