@@ -13,6 +13,7 @@ type ClientRequestStatus = "nouvelle" | "en_cours" | "en_attente" | "traitee" | 
 type ClientServiceRequest = { id: string; requester_id: string; client_id: string; request_type: string; subject: string; message: string; urgency: string; status: ClientRequestStatus; created_at: string; updated_at: string };
 type IntakeWorkflow = { request_id: string; qualification_status: string; internal_note: string | null; assigned_to: string | null; matched_client_id: string | null; matched_site_id: string | null; matched_equipment_id: string | null; created_quote_id: string | null; created_intervention_id: string | null; updated_at: string };
 type IntakeClient = { id: string; display_name: string; phone: string; email: string | null; client_type: string; status: string };
+type IntakeEquipment = { id: string; client_id: string; site_id: string | null; asset_code: string; category: string; designation: string; brand: string | null; model: string | null; status: string };
 type SiteDraft = { name: string; address: string; city: string };
 type IntakeRequest = {
   id: string;
@@ -68,6 +69,9 @@ export function PublicIntakeInbox() {
   const [clientRequests, setClientRequests] = useState<ClientServiceRequest[]>([]);
   const [workflows, setWorkflows] = useState<Record<string, IntakeWorkflow>>({});
   const [clients, setClients] = useState<IntakeClient[]>([]);
+  const [equipments, setEquipments] = useState<IntakeEquipment[]>([]);
+  const [selectedEquipmentIds, setSelectedEquipmentIds] = useState<Record<string, string>>({});
+  const [linkingEquipmentId, setLinkingEquipmentId] = useState<string | null>(null);
   const [selectedClientIds, setSelectedClientIds] = useState<Record<string, string>>({});
   const [clientSearchByRequest, setClientSearchByRequest] = useState<Record<string, string>>({});
   const [convertingId, setConvertingId] = useState<string | null>(null);
@@ -87,25 +91,29 @@ export function PublicIntakeInbox() {
     setLoading(true);
     setLoadError(false);
     try {
-      const [publicResult, clientResult, workflowResult, clientsResult] = await Promise.all([
+      const [publicResult, clientResult, workflowResult, clientsResult, equipmentsResult] = await Promise.all([
         supabase.from("public_intake_requests").select("*").order("created_at", { ascending: false }).limit(100),
         supabase.from("client_service_requests").select("id,requester_id,client_id,request_type,subject,message,urgency,status,created_at,updated_at").order("created_at", { ascending: false }).limit(100),
         supabase.from("public_intake_workflows").select("request_id,qualification_status,internal_note,assigned_to,matched_client_id,matched_site_id,matched_equipment_id,created_quote_id,created_intervention_id,updated_at"),
         supabase.from("clients").select("id,display_name,phone,email,client_type,status").eq("status", "actif").order("display_name").limit(500),
+        supabase.from("equipments").select("id,client_id,site_id,asset_code,category,designation,brand,model,status").order("designation").limit(1000),
       ]);
       if (publicResult.error) throw publicResult.error;
       if (clientResult.error) throw clientResult.error;
       if (workflowResult.error) throw workflowResult.error;
       if (clientsResult.error) throw clientsResult.error;
+      if (equipmentsResult.error) throw equipmentsResult.error;
       setRequests((publicResult.data ?? []) as IntakeRequest[]);
       setClientRequests((clientResult.data ?? []) as ClientServiceRequest[]);
       setWorkflows(Object.fromEntries(((workflowResult.data ?? []) as IntakeWorkflow[]).map((item) => [item.request_id, item])));
       setClients((clientsResult.data ?? []) as IntakeClient[]);
+      setEquipments((equipmentsResult.data ?? []) as IntakeEquipment[]);
     } catch {
       setRequests([]);
       setClientRequests([]);
       setWorkflows({});
       setClients([]);
+      setEquipments([]);
       setLoadError(true);
     } finally {
       setLoading(false);
@@ -268,6 +276,30 @@ export function PublicIntakeInbox() {
       toast.error(error instanceof Error ? error.message : "Impossible de créer le site. Vérifiez les informations saisies.");
     } finally {
       setCreatingSiteId(null);
+    }
+  }
+
+  async function linkExistingEquipment(requestId: string) {
+    const equipmentId = selectedEquipmentIds[requestId];
+    if (!equipmentId) {
+      toast.error("Sélectionnez un équipement du site avant de le rattacher.");
+      return;
+    }
+    setLinkingEquipmentId(requestId);
+    try {
+      const { data, error } = await supabase.rpc("link_equipment_to_public_intake_request", {
+        p_request_id: requestId,
+        p_equipment_id: equipmentId,
+      });
+      if (error) throw error;
+      const result = data as { equipment_id?: string; already_linked?: boolean } | null;
+      if (!result?.equipment_id) throw new Error("Réponse de rattachement incomplète.");
+      toast.success(result.already_linked ? "Un équipement était déjà lié à cette demande." : "Équipement existant rattaché à la demande.");
+      await loadRequests();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Impossible de rattacher cet équipement.");
+    } finally {
+      setLinkingEquipmentId(null);
     }
   }
 
@@ -541,6 +573,19 @@ export function PublicIntakeInbox() {
                           <p className="text-sm text-muted-foreground">Un équipement ERP est déjà rattaché à cette demande.</p>
                         ) : (
                           <>
+                            <p className="text-xs text-muted-foreground">Si l’équipement figure déjà dans le parc, rattachez-le ici pour éviter un doublon. Seuls les équipements du client et du site liés à cette demande sont proposés.</p>
+                            <Select value={selectedEquipmentIds[request.id] ?? ""} onValueChange={(value) => setSelectedEquipmentIds((current) => ({ ...current, [request.id]: value }))}>
+                              <SelectTrigger aria-label="Équipement existant du site"><SelectValue placeholder="Choisir un équipement existant…" /></SelectTrigger>
+                              <SelectContent>
+                                {equipments.filter((item) => item.client_id === workflows[request.id]?.matched_client_id && item.site_id === workflows[request.id]?.matched_site_id && item.status !== "retire").map((item) => <SelectItem key={item.id} value={item.id}>{item.asset_code} · {item.designation}{item.brand ? ` · ${item.brand}` : ""}</SelectItem>)}
+                              </SelectContent>
+                            </Select>
+                            <Button size="sm" variant="outline" onClick={() => void linkExistingEquipment(request.id)} disabled={!selectedEquipmentIds[request.id] || linkingEquipmentId === request.id}>
+                              {linkingEquipmentId === request.id ? "Rattachement…" : "Rattacher cet équipement existant"}
+                            </Button>
+                            <div className="border-t pt-3">
+                              <p className="text-xs font-medium text-navy">Ou créer une nouvelle fiche après vérification</p>
+                            </div>
                             <p className="text-xs text-muted-foreground">Vérifiez physiquement ou avec le client les informations déclarées avant de créer la fiche. Le modèle déclaré n’est pas considéré comme un numéro de série.</p>
                             <Input
                               value={equipmentDesignations[request.id] ?? request.equipment ?? ""}
