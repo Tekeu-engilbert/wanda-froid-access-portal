@@ -62,6 +62,8 @@ export function RealQuoteDetail({id}:{id:string}) {
    const existing=new Set((itemsQuery.data??[]).map((item:any)=>item.source_usage_id).filter(Boolean));
    const pending=used.filter((usage:any)=>!existing.has(usage.id));
    if(!pending.length)throw new Error("Toutes les pièces utilisées sont déjà présentes dans ce devis.");
+   const unpriced=pending.filter((usage:any)=>usage.spare_parts?.unit_sale_price_ht==null);
+   if(unpriced.length)throw new Error(`${unpriced.length} pièce(s) n’ont pas de prix de vente défini dans le catalogue. Complétez leur prix avant l’import pour éviter de les chiffrer à 0 €.`);
    const start=Math.max(0,...(itemsQuery.data??[]).map(item=>item.position));
    const rows=pending.map((usage:any,index:number)=>({
     quote_id:id,position:start+index+1,item_type:"piece",description:usage.spare_parts?.designation??"Pièce détachée",
