@@ -116,6 +116,11 @@ export function AdminSettingsPage() {
       setSaving(false);
       return;
     }
+    if (form.country_code.trim() && !/^[A-Z]{2}$/.test(form.country_code.trim())) {
+      setError("Le code pays doit contenir exactement deux lettres ISO majuscules (ex. FR, CM).");
+      setSaving(false);
+      return;
+    }
     if (form.contact_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contact_email)) {
       setError("L’adresse e-mail de l’entreprise n’est pas valide.");
       setSaving(false);
