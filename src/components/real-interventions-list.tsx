@@ -44,7 +44,8 @@ const addBusinessDays = (date: string, offset: number) => {
 };
 const technicianName = (t: TechnicianOption) => [t.prenom, t.nom].filter(Boolean).join(" ") || "Technicien";
 
-export function RealInterventionsList() {\n  useCompanyTimezone();
+export function RealInterventionsList() {
+  useCompanyTimezone();
   const { roles } = useRole();
   const canCreate = canManageBusinessRecords(roles);
   const canViewWorkload = roles.some((role) => role === "admin" || role === "secretaire");
