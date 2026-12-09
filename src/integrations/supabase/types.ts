@@ -882,6 +882,7 @@ export type Database = {
       intervention_operational_costs: {
         Row: {
           intervention_id: string
+          currency: string
           note: string | null
           other_cost_ht: number
           travel_cost_ht: number
@@ -892,6 +893,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           intervention_id: string
+          currency?: string
           note?: string | null
           other_cost_ht?: number
           travel_cost_ht?: number
@@ -901,6 +903,7 @@ export type Database = {
         }
         Update: {
           intervention_id?: string
+          currency?: string
           note?: string | null
           other_cost_ht?: number
           travel_cost_ht?: number
