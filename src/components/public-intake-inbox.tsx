@@ -79,7 +79,7 @@ export function PublicIntakeInbox() {
   const [creatingSiteId, setCreatingSiteId] = useState<string | null>(null);
   const [equipmentCategories, setEquipmentCategories] = useState<Record<string, string>>({});
   const [equipmentDesignations, setEquipmentDesignations] = useState<Record<string, string>>({});
-  const [creatingEquipmentId, setCreatingEquipmentId] = useState<string | null>(null);
+  const [creatingEquipmentId, setCreatingEquipmentId] = useState<string | null>(null);\n  const [creatingInterventionDraftId, setCreatingInterventionDraftId] = useState<string | null>(null);\n  const [interventionDrafts, setInterventionDrafts] = useState<Record<string, string>>({});
   const [savingWorkflowId, setSavingWorkflowId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -329,6 +329,24 @@ export function PublicIntakeInbox() {
     }
   }
 
+  async function createInterventionDraft(request: IntakeRequest) {
+    setCreatingInterventionDraftId(request.id);
+    try {
+      const { data, error } = await supabase.rpc("create_public_intake_intervention_draft", {
+        p_request_id: request.id,
+      });
+      if (error) throw error;
+      const result = data as { draft_id?: string; already_created?: boolean; status?: string } | null;
+      if (!result?.draft_id) throw new Error("Réponse de préparation incomplète.");
+      setInterventionDrafts((current) => ({ ...current, [request.id]: result.draft_id! }));
+      toast.success(result.already_created ? "Le brouillon d’intervention existe déjà ; aucun doublon créé." : "Brouillon d’intervention préparé. Il reste à contrôler et planifier.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Impossible de préparer le brouillon d’intervention.");
+    } finally {
+      setCreatingInterventionDraftId(null);
+    }
+  }
+
   async function updateClientRequestStatus(id: string, status: ClientRequestStatus) {
     setUpdatingId(id);
     try {
@@ -564,6 +582,20 @@ export function PublicIntakeInbox() {
                           </>
                         )}
                         <p className="text-xs text-muted-foreground">L'adresse doit être vérifiée avec le demandeur. La création du site ne planifie pas encore une intervention.</p>
+                      </div>
+                    )}
+                    {workflows[request.id]?.matched_site_id && request.request_type !== "devis" && (
+                      <div className="space-y-2 border-t pt-3">
+                        <p className="text-xs font-semibold text-navy">Préparer une intervention</p>
+                        <p className="text-xs text-muted-foreground">
+                          Crée uniquement un brouillon interne avec les informations déclarées. Aucun créneau ni technicien n’est réservé ; la disponibilité et les absences seront contrôlées avant toute planification.
+                        </p>
+                        {interventionDrafts[request.id] && (
+                          <p className="text-xs text-emerald-700">Brouillon préparé · {interventionDrafts[request.id].slice(0, 8)}</p>
+                        )}
+                        <Button size="sm" variant="outline" onClick={() => void createInterventionDraft(request)} disabled={creatingInterventionDraftId === request.id}>
+                          {creatingInterventionDraftId === request.id ? "Préparation…" : "Préparer / vérifier le brouillon"}
+                        </Button>
                       </div>
                     )}
                     {workflows[request.id]?.matched_site_id && (
