@@ -481,9 +481,6 @@ export function RealInterventionDetail({ id }: { id: string }) {
     </CardContent></Card>
     <InterventionCommercialHandoff
       interventionId={intervention.id}
-      clientId={intervention.client_id}
-      interventionReference={intervention.reference}
-      interventionTitle={intervention.title}
       interventionStatus={intervention.status}
     />
     <RealInterventionReport
