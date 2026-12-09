@@ -3,6 +3,7 @@ import { AlertTriangle, ClipboardCheck, ReceiptText } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
+import { getCommercialReconciliation } from "@/lib/commercial-reconciliation";
 
 type RowQuery<T> = { range: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }> };
 async function allRows<T>(factory: () => RowQuery<T>): Promise<T[]> {
@@ -16,7 +17,7 @@ async function allRows<T>(factory: () => RowQuery<T>): Promise<T[]> {
   }
 }
 
-type Quote = { id: string; status: string; reference: string; client_id: string; intervention_id: string | null; source_intervention_report_id: string | null; subject: string; currency: string; issue_date: string };
+type Quote = { id: string; status: string; archived_at: string | null; reference: string; client_id: string; intervention_id: string | null; source_intervention_report_id: string | null; subject: string; currency: string; issue_date: string };
 type Invoice = { id: string; source_quote_id: string; client_id: string; internal_reference: string; status: string; archived_at: string | null; issue_date: string; currency: string };
 type InvoiceItem = { invoice_id: string; line_total_ht: number | null };
 type QuoteItem = { quote_id: string; line_total_ht: number | null; quantity: number; unit_price: number; discount_percent: number };
@@ -30,7 +31,7 @@ export function CommercialReconciliationPanel() {
     queryKey: ["business", "commercial-reconciliation"],
     queryFn: async () => {
       const [quotes, invoices, items, quoteItems, interventions, reports, clients] = await Promise.all([
-        allRows<Quote>(() => supabase.from("quotes").select("id,status,reference,client_id,intervention_id,source_intervention_report_id,subject,currency,issue_date").is("archived_at", null).order("issue_date", { ascending: false }) as unknown as RowQuery<Quote>),
+        allRows<Quote>(() => supabase.from("quotes").select("id,status,archived_at,reference,client_id,intervention_id,source_intervention_report_id,subject,currency,issue_date").order("issue_date", { ascending: false }) as unknown as RowQuery<Quote>),
         allRows<Invoice>(() => supabase.from("invoices").select("id,source_quote_id,client_id,internal_reference,status,archived_at,issue_date,currency") as unknown as RowQuery<Invoice>),
         allRows<InvoiceItem>(() => supabase.from("invoice_items").select("invoice_id,line_total_ht") as unknown as RowQuery<InvoiceItem>),
         allRows<QuoteItem>(() => supabase.from("quote_items").select("quote_id,line_total_ht,quantity,unit_price,discount_percent") as unknown as RowQuery<QuoteItem>),
@@ -47,13 +48,10 @@ export function CommercialReconciliationPanel() {
   if (query.isError || !query.data) return <Card><CardContent className="p-5 text-sm text-destructive">Impossible de charger le rapprochement devis / interventions / factures : {query.error instanceof Error ? query.error.message : "erreur inconnue"}.</CardContent></Card>;
 
   const { quotes, invoices, items, quoteItems, interventions, reports, clients } = query.data;
-  const quoteById = new Map(quotes.map((quote) => [quote.id, quote]));
-  const interventionById = new Map(interventions.map((intervention) => [intervention.id, intervention]));
-  const invoiceByQuote = new Map(invoices.map((invoice) => [invoice.source_quote_id, invoice]));
+  const reconciliation = getCommercialReconciliation({ quotes, invoices, interventions, reports });
+  const { acceptedQuotes, activeDrafts, completedInterventions, invoiceByQuote, checks, hasBusinessData } = reconciliation;
+  const interventionById = new Map(interventions.map((intervention) => [intervention.id, intervention.reference]));
   const clientById = new Map(clients.map((client) => [client.id, client.display_name]));
-  const validatedReportsByIntervention = new Map<string, number>();
-  for (const report of reports) if (report.status === "valide") validatedReportsByIntervention.set(report.intervention_id, (validatedReportsByIntervention.get(report.intervention_id) ?? 0) + 1);
-  const quotesByReport = new Set(quotes.map((quote) => quote.source_intervention_report_id).filter((id): id is string => Boolean(id)));
   const totalsByInvoice = new Map<string, number>();
   for (const item of items) totalsByInvoice.set(item.invoice_id, (totalsByInvoice.get(item.invoice_id) ?? 0) + Number(item.line_total_ht ?? 0));
   const totalsByQuote = new Map<string, number>();
@@ -61,34 +59,9 @@ export function CommercialReconciliationPanel() {
     const lineTotal = item.line_total_ht == null ? Number(item.quantity) * Number(item.unit_price) * (1 - Number(item.discount_percent) / 100) : Number(item.line_total_ht);
     totalsByQuote.set(item.quote_id, (totalsByQuote.get(item.quote_id) ?? 0) + lineTotal);
   }
-
-  const acceptedQuotes = quotes.filter((quote) => {
-    // Les devis archivés sont exclus plus haut ; le statut accepté reste la seule base de prévision commerciale.
-    return quote.status === "accepte";
-  });
-  const activeDrafts = invoices.filter((invoice) => invoice.status === "brouillon" && !invoice.archived_at);
-  const completedInterventions = interventions.filter((intervention) => intervention.completed_at !== null);
-  const completedWithoutReport = completedInterventions.filter((intervention) => !validatedReportsByIntervention.has(intervention.id));
-  const validatedReportsWithoutQuote = reports.filter((report) => report.status === "valide" && !quotesByReport.has(report.id));
-  const acceptedWithoutInvoice = acceptedQuotes.filter((quote) => !invoiceByQuote.has(quote.id));
-  const acceptedWithArchivedInvoice = acceptedQuotes.filter((quote) => invoiceByQuote.get(quote.id)?.archived_at);
-  const acceptedWithoutIntervention = acceptedQuotes.filter((quote) => !quote.intervention_id);
-  const invoiceMismatches = invoices.filter((invoice) => {
-    const quote = quoteById.get(invoice.source_quote_id);
-    return quote && (quote.client_id !== invoice.client_id || quote.currency !== invoice.currency);
-  });
   const currencies = [...new Set(acceptedQuotes.map((quote) => quote.currency))].sort();
   const rows = acceptedQuotes.map((quote) => ({ quote, invoice: invoiceByQuote.get(quote.id) ?? null }))
     .sort((a, b) => b.quote.issue_date.localeCompare(a.quote.issue_date));
-  const checks = [
-    { label: "Interventions terminées sans rapport validé", count: completedWithoutReport.length },
-    { label: "Rapports validés sans devis associé", count: validatedReportsWithoutQuote.length },
-    { label: "Devis acceptés sans intervention liée", count: acceptedWithoutIntervention.length },
-    { label: "Devis acceptés sans projet de facture", count: acceptedWithoutInvoice.length },
-    { label: "Devis liés à un projet de facture archivé", count: acceptedWithArchivedInvoice.length },
-    { label: "Factures avec client ou devise différents du devis", count: invoiceMismatches.length },
-  ];
-  const hasBusinessData = quotes.length + invoices.length + interventions.length + reports.length > 0;
 
   return <Card>
     <CardHeader><CardTitle className="flex items-center gap-2"><ReceiptText className="h-5 w-5"/>Rapprochement devis, interventions et projets de factures</CardTitle>
