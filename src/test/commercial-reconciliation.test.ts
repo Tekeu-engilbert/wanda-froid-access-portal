@@ -81,4 +81,36 @@ describe("commercial reconciliation", () => {
     });
     expect(result.checks.find((check) => check.key === "completed_without_validated_report")?.count).toBe(0);
   });
+
+  it("flags completed interventions that have no validated report", () => {
+    const result = getCommercialReconciliation({
+      quotes: [],
+      invoices: [],
+      interventions: [intervention],
+      reports: [{ ...report, status: "soumis" }],
+    });
+    expect(result.checks.find((check) => check.key === "completed_without_validated_report")?.count).toBe(1);
+  });
+
+  it("identifies invoices whose source quote cannot be found", () => {
+    const result = getCommercialReconciliation({
+      quotes: [],
+      invoices: [{ ...invoice, source_quote_id: "missing-quote" }],
+      interventions: [],
+      reports: [],
+    });
+    expect(result.checks.find((check) => check.key === "invoice_without_source_quote")?.count).toBe(1);
+  });
+
+  it("reports an empty dataset explicitly", () => {
+    const result = getCommercialReconciliation({
+      quotes: [],
+      invoices: [],
+      interventions: [],
+      reports: [],
+    });
+    expect(result.hasBusinessData).toBe(false);
+    expect(result.checks.every((check) => check.count === 0)).toBe(true);
+  });
+
 });
