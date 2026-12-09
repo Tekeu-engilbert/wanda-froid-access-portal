@@ -19,6 +19,7 @@ async function allRows<T>(factory: () => RowQuery<T>): Promise<T[]> {
 type Quote = { id: string; reference: string; client_id: string; intervention_id: string | null; subject: string; currency: string; issue_date: string };
 type Invoice = { id: string; source_quote_id: string; internal_reference: string; status: string; archived_at: string | null; issue_date: string; currency: string };
 type InvoiceItem = { invoice_id: string; line_total_ht: number | null };
+type QuoteItem = { quote_id: string; line_total_ht: number | null; quantity: number; unit_price: number; discount_percent: number };
 type Intervention = { id: string; reference: string };
 type Client = { id: string; display_name: string };
 const money = (amount: number, currency: string) => new Intl.NumberFormat("fr-FR", { style: "currency", currency, maximumFractionDigits: 2 }).format(amount);
@@ -27,14 +28,15 @@ export function CommercialReconciliationPanel() {
   const query = useQuery({
     queryKey: ["business", "commercial-reconciliation"],
     queryFn: async () => {
-      const [quotes, invoices, items, interventions, clients] = await Promise.all([
+      const [quotes, invoices, items, quoteItems, interventions, clients] = await Promise.all([
         allRows<Quote>(() => (supabase as any).from("quotes").select("id,reference,client_id,intervention_id,subject,currency,issue_date").eq("status", "accepte").is("archived_at", null).order("issue_date", { ascending: false })),
         allRows<Invoice>(() => (supabase as any).from("invoices").select("id,source_quote_id,internal_reference,status,archived_at,issue_date,currency")),
         allRows<InvoiceItem>(() => (supabase as any).from("invoice_items").select("invoice_id,line_total_ht")),
+        allRows<QuoteItem>(() => (supabase as any).from("quote_items").select("quote_id,line_total_ht,quantity,unit_price,discount_percent")),
         allRows<Intervention>(() => (supabase as any).from("interventions").select("id,reference")),
         allRows<Client>(() => (supabase as any).from("clients").select("id,display_name")),
       ]);
-      return { quotes, invoices, items, interventions, clients };
+      return { quotes, invoices, items, quoteItems, interventions, clients };
     },
     staleTime: 30_000,
   });
@@ -42,10 +44,15 @@ export function CommercialReconciliationPanel() {
   if (query.isPending) return <Card><CardContent className="p-5 text-sm text-muted-foreground">Chargement du rapprochement commercial…</CardContent></Card>;
   if (query.isError || !query.data) return <Card><CardContent className="p-5 text-sm text-destructive">Impossible de charger le rapprochement devis / projets de factures : {query.error instanceof Error ? query.error.message : "erreur inconnue"}.</CardContent></Card>;
 
-  const { quotes, invoices, items, interventions, clients } = query.data;
+  const { quotes, invoices, items, quoteItems, interventions, clients } = query.data;
   const invoiceByQuote = new Map(invoices.map((invoice) => [invoice.source_quote_id, invoice]));
   const totalsByInvoice = new Map<string, number>();
   for (const item of items) totalsByInvoice.set(item.invoice_id, (totalsByInvoice.get(item.invoice_id) ?? 0) + Number(item.line_total_ht ?? 0));
+  const totalsByQuote = new Map<string, number>();
+  for (const item of quoteItems) {
+    const lineTotal = item.line_total_ht == null ? Number(item.quantity) * Number(item.unit_price) * (1 - Number(item.discount_percent) / 100) : Number(item.line_total_ht);
+    totalsByQuote.set(item.quote_id, (totalsByQuote.get(item.quote_id) ?? 0) + lineTotal);
+  }
   const activeDrafts = invoices.filter((invoice) => invoice.status === "brouillon" && !invoice.archived_at);
   const interventionMap = new Map(interventions.map((item) => [item.id, item.reference]));
   const clientMap = new Map(clients.map((item) => [item.id, item.display_name]));
@@ -68,13 +75,14 @@ export function CommercialReconciliationPanel() {
       </div>
       <div className="space-y-2">
         {rows.length === 0 ? <p className="text-sm text-muted-foreground">Aucun devis accepté non archivé.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[850px] text-sm">
-          <thead><tr className="border-b text-left text-muted-foreground"><th className="p-2">Devis accepté</th><th className="p-2">Client</th><th className="p-2">Intervention</th><th className="p-2">Projet de facture lié</th><th className="p-2">État</th><th className="p-2 text-right">Projet HT</th></tr></thead>
+          <thead><tr className="border-b text-left text-muted-foreground"><th className="p-2">Devis accepté</th><th className="p-2">Client</th><th className="p-2">Intervention</th><th className="p-2">Projet de facture lié</th><th className="p-2">État</th><th className="p-2 text-right">Devis HT</th><th className="p-2 text-right">Projet HT</th></tr></thead>
           <tbody>{rows.map(({ quote, invoice }) => <tr key={quote.id} className="border-b">
             <td className="p-2"><strong>{quote.reference}</strong><p className="text-xs text-muted-foreground">{quote.subject}</p></td>
             <td className="p-2">{clientMap.get(quote.client_id) ?? "Client"}</td>
             <td className="p-2">{quote.intervention_id ? interventionMap.get(quote.intervention_id) ?? "Intervention liée" : "Non liée"}</td>
             <td className="p-2">{invoice?.internal_reference ?? "Aucun projet"}</td>
             <td className="p-2">{invoice ? <Badge variant="outline">{invoice.archived_at ? "Archivé" : "Brouillon non fiscal"}</Badge> : <Badge variant="secondary">À préparer</Badge>}</td>
+            <td className="p-2 text-right">{money(totalsByQuote.get(quote.id) ?? 0, quote.currency)}</td>
             <td className="p-2 text-right">{invoice ? money(totalsByInvoice.get(invoice.id) ?? 0, invoice.currency) : "—"}</td>
           </tr>)}</tbody>
         </table></div>}
