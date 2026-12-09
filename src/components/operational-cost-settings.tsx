@@ -13,6 +13,20 @@ type OvertimePremium = { id: string; technician_id: string; premium_percent: num
 type Intervention = { id: string; reference: string; status: string };
 type TravelCost = { intervention_id: string; travel_minutes: number; travel_cost_ht: number; other_cost_ht: number; note: string | null };
 
+async function fetchAllRows<T>(queryFactory: () => any): Promise<T[]> {
+  const pageSize = 500;
+  const rows: T[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await queryFactory().range(from, from + pageSize - 1);
+    if (error) throw error;
+    const page = (data ?? []) as T[];
+    rows.push(...page);
+    if (page.length < pageSize) return rows;
+  }
+}
+
+const parisToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+
 export function OperationalCostSettings() {
   const db = supabase as any;
   const [rates, setRates] = useState<Record<string,string>>({});
@@ -22,15 +36,14 @@ export function OperationalCostSettings() {
   const [travel, setTravel] = useState<Record<string,{minutes:string;cost:string;other:string;note:string}>>({});
   const [saving, setSaving] = useState<string | null>(null);
   const technicians = useQuery({ queryKey:["profitability","technicians"], queryFn:async()=>{const {data,error}=await db.rpc("list_active_technicians");if(error)throw error;return (data??[]) as Technician[];} });
-  const savedRates = useQuery({ queryKey:["profitability","technician-rates"], queryFn:async()=>{const {data,error}=await db.from("technician_cost_rates").select("technician_id,hourly_cost_ht,effective_from");if(error)throw error;return (data??[]) as Rate[];} });
-  const rateHistory = useQuery({ queryKey:["profitability","technician-rate-history"], queryFn:async()=>{const {data,error}=await db.from("technician_cost_rate_history").select("id,technician_id,hourly_cost_ht,effective_from,effective_to").order("effective_from",{ascending:false});if(error)throw error;return (data??[]) as RateHistory[];} });
-  const overtimeHistory = useQuery({ queryKey:["profitability","technician-overtime-premiums"], queryFn:async()=>{const {data,error}=await db.from("technician_overtime_premium_history").select("id,technician_id,premium_percent,effective_from,effective_to").order("effective_from",{ascending:false});if(error)throw error;return (data??[]) as OvertimePremium[];} });
-  const interventions = useQuery({ queryKey:["profitability","interventions"], queryFn:async()=>{const {data,error}=await db.from("interventions").select("id,reference,status").order("created_at",{ascending:false}).limit(100);if(error)throw error;return (data??[]) as Intervention[];} });
-  const savedTravel = useQuery({ queryKey:["profitability","travel-costs"], queryFn:async()=>{const {data,error}=await db.from("intervention_operational_costs").select("intervention_id,travel_minutes,travel_cost_ht,other_cost_ht,note");if(error)throw error;return (data??[]) as TravelCost[];} });
+  const savedRates = useQuery({ queryKey:["profitability","technician-rates"], queryFn:()=>fetchAllRows<Rate>(()=>db.from("technician_cost_rates").select("technician_id,hourly_cost_ht,effective_from")) });
+  const rateHistory = useQuery({ queryKey:["profitability","technician-rate-history"], queryFn:()=>fetchAllRows<RateHistory>(()=>db.from("technician_cost_rate_history").select("id,technician_id,hourly_cost_ht,effective_from,effective_to").order("effective_from",{ascending:false})) });
+  const overtimeHistory = useQuery({ queryKey:["profitability","technician-overtime-premiums"], queryFn:()=>fetchAllRows<OvertimePremium>(()=>db.from("technician_overtime_premium_history").select("id,technician_id,premium_percent,effective_from,effective_to").order("effective_from",{ascending:false})) });
+  const interventions = useQuery({ queryKey:["profitability","interventions"], queryFn:()=>fetchAllRows<Intervention>(()=>db.from("interventions").select("id,reference,status").order("created_at",{ascending:false})) });
+  const savedTravel = useQuery({ queryKey:["profitability","travel-costs"], queryFn:()=>fetchAllRows<TravelCost>(()=>db.from("intervention_operational_costs").select("intervention_id,travel_minutes,travel_cost_ht,other_cost_ht,note")) });
   useEffect(()=>{if(savedRates.data){setRates(Object.fromEntries(savedRates.data.map(r=>[r.technician_id,String(r.hourly_cost_ht)])));setRateDates(Object.fromEntries(savedRates.data.map(r=>[r.technician_id,r.effective_from])));}},[savedRates.data]);
   useEffect(()=>{if(savedTravel.data){setTravel(Object.fromEntries(savedTravel.data.map(r=>[r.intervention_id,{minutes:String(r.travel_minutes),cost:String(r.travel_cost_ht),other:String(r.other_cost_ht),note:r.note??""}])));}},[savedTravel.data]);
-  const saveRate=async(id:string)=>{const value=Number(rates[id]);if(!Number.isFinite(value)||value<0){toast.error("Saisissez un coût horaire HT positif ou nul.");return;}setSaving(id);const {data:auth}=await supabase.auth.getUser();const {error}=await db.from("technician_cost_rates").upsert({technician_id:id,hourly_cost_ht:value,currency:"EUR",effective_from:rateDates[id]||new Date().toISOString().slice(0,10),updated_by:auth.user?.id},{onConflict:"technician_id"});setSaving(null);if(error)toast.error(error.message);else{toast.success("Coût horaire enregistré.");void savedRates.refetch();void rateHistory.refetch();}};
-  const parisToday = () => new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const saveRate=async(id:string)=>{const value=Number(rates[id]);if(!Number.isFinite(value)||value<0){toast.error("Saisissez un coût horaire HT positif ou nul.");return;}setSaving(id);const {data:auth}=await supabase.auth.getUser();const {error}=await db.from("technician_cost_rates").upsert({technician_id:id,hourly_cost_ht:value,currency:"EUR",effective_from:rateDates[id]||parisToday(),updated_by:auth.user?.id},{onConflict:"technician_id"});setSaving(null);if(error)toast.error(error.message);else{toast.success("Coût horaire enregistré.");void savedRates.refetch();void rateHistory.refetch();}};
   const saveOvertimePremium=async(id:string)=>{const value=Number(overtimePremiums[id]);const effectiveFrom=overtimeDates[id]||parisToday();if(!Number.isFinite(value)||value<0||value>500){toast.error("Saisissez une majoration comprise entre 0 et 500 %.");return;}setSaving("overtime-"+id);const {data:auth}=await supabase.auth.getUser();const {error}=await db.from("technician_overtime_premium_history").insert({technician_id:id,premium_percent:value,effective_from:effectiveFrom,created_by:auth.user?.id});setSaving(null);if(error)toast.error(error.message);else{toast.success("Taux de majoration enregistré et historisé.");setOvertimePremiums(p=>({...p,[id]:""}));void overtimeHistory.refetch();}};
   const saveTravel=async(id:string)=>{const v=travel[id]??{minutes:"0",cost:"0",other:"0",note:""};const minutes=Number(v.minutes),cost=Number(v.cost),other=Number(v.other);if(!Number.isInteger(minutes)||minutes<0||!Number.isFinite(cost)||cost<0||!Number.isFinite(other)||other<0){toast.error("Vérifiez les durées et montants saisis.");return;}setSaving(id);const {data:auth}=await supabase.auth.getUser();const {error}=await db.from("intervention_operational_costs").upsert({intervention_id:id,travel_minutes:minutes,travel_cost_ht:cost,other_cost_ht:other,note:v.note.trim()||null,updated_by:auth.user?.id},{onConflict:"intervention_id"});setSaving(null);if(error)toast.error(error.message);else{toast.success("Frais d’intervention enregistrés.");void savedTravel.refetch();}};
   const technicianNames = new Map((technicians.data??[]).map(t=>[t.id,[t.prenom,t.nom].filter(Boolean).join(" ")||"Technicien"]));
