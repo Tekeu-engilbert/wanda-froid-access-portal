@@ -225,7 +225,7 @@ export function PublicContactPage() {
                 <label>Ne pas remplir ce champ<input tabIndex={-1} autoComplete="off" value={values.website} onChange={(e) => set("website", e.target.value)}/></label>
               </div>
 
-              <button type="submit" disabled={!enabled || !values.consent || sending} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#159FCB] px-6 py-4 text-sm font-bold text-white shadow-lg shadow-cyan-950/15 transition hover:bg-[#087FA8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B1F36] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
+              <button type="submit" disabled={!enabled || !values.consent || sending} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#087FA8] px-6 py-4 text-sm font-bold text-white shadow-lg shadow-cyan-950/15 transition hover:bg-[#075F7A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B1F36] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
                 {sending ? "Envoi en cours…" : enabled ? "Envoyer ma demande" : "Envoi bientôt disponible"} <Send size={16}/>
               </button>
             </fieldset>
