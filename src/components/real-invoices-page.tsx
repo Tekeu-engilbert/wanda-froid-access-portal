@@ -71,6 +71,15 @@ export function RealInvoicesPage() {
     if (error) throw error;
     return data;
   }});
+  const issuePreview = useMutation({
+    mutationFn: async (invoiceId: string) => {
+      if (!allowed) throw new Error("Accès réservé à l’administration et au secrétariat.");
+      const { data, error } = await db.rpc("preview_customer_invoice_issue", { p_invoice_id: invoiceId });
+      if (error) throw error;
+      return data as { invoice_id: string; preparation_checks_passed: boolean; issuance_enabled: boolean; blockers: string[]; warnings: string[]; issuance_blockers: string[]; line_count: number; lines_without_vat_rate: number; message: string };
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Vérification impossible."),
+  });
   const create = useMutation({ mutationFn: async (quoteId: string) => {
     if (!allowed) throw new Error("Accès réservé à l’administration et au secrétariat.");
     const { data, error } = await db.rpc("create_invoice_draft_from_quote", { _quote_id: quoteId, _due_date: dueDate || null });
@@ -170,9 +179,16 @@ export function RealInvoicesPage() {
     </CardContent></Card>
     {selected && <Card id="invoice-print-area" className="print-sheet"><CardContent className="space-y-5 p-5">
       <CommercialDocumentHistory kind="invoice" documentId={selected.id} archivedAt={selected.archived_at ?? null} canManage={allowed}/>
-      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden"><Button variant="ghost" onClick={() => setSelectedId(null)}><ArrowLeft className="mr-2 h-4 w-4"/>Fermer le document</Button><Button variant="outline" disabled={exportingPdf} onClick={async () => { setExportingPdf(true); try { await downloadCommercialPdf("invoice", selected.id); toast.success("PDF du projet de facture téléchargé."); } catch (error) { toast.error(error instanceof Error ? error.message : "Export PDF impossible."); } finally { setExportingPdf(false); } }}><Printer className="mr-2 h-4 w-4"/>{exportingPdf ? "Génération du PDF…" : "Télécharger le PDF"}</Button><Button variant="ghost" onClick={() => window.print()}>Aperçu / imprimer</Button></div>
+      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden"><Button variant="ghost" onClick={() => setSelectedId(null)}><ArrowLeft className="mr-2 h-4 w-4"/>Fermer le document</Button><Button variant="outline" disabled={exportingPdf} onClick={async () => { setExportingPdf(true); try { await downloadCommercialPdf("invoice", selected.id); toast.success("PDF du projet de facture téléchargé."); } catch (error) { toast.error(error instanceof Error ? error.message : "Export PDF impossible."); } finally { setExportingPdf(false); } }}><Printer className="mr-2 h-4 w-4"/>{exportingPdf ? "Génération du PDF…" : "Télécharger le PDF"}</Button><Button variant="outline" disabled={issuePreview.isPending || !allowed} onClick={() => issuePreview.mutate(selected.id)}>{issuePreview.isPending ? "Vérification…" : "Vérifier la préparation"}</Button><Button variant="ghost" onClick={() => window.print()}>Aperçu / imprimer</Button></div>
       <div className="hidden print:block"><CompanyHeader docTitle="Projet de facture" number={selected.internal_reference} lines={[["Date du projet",dateLabel(selected.issue_date)],["Échéance",selected.due_date?dateLabel(selected.due_date):"Non définie"],["Statut","Brouillon interne"]]}/></div>
       <div className="border-2 border-amber-500 p-3 text-center text-sm font-bold uppercase tracking-wide text-amber-800">Projet de facture — brouillon non fiscal</div>
+      {issuePreview.data?.invoice_id === selected.id && <div role="status" className="space-y-2 rounded-lg border p-3 text-sm">
+        <p className="font-semibold">{issuePreview.data.preparation_checks_passed ? "Contrôles de préparation renseignés" : "Préparation incomplète"}</p>
+        {issuePreview.data.blockers.length > 0 && <div><p className="font-medium text-amber-800">Points bloquants :</p><ul className="list-disc pl-5">{issuePreview.data.blockers.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
+        {issuePreview.data.warnings.length > 0 && <div><p className="font-medium">À vérifier :</p><ul className="list-disc pl-5">{issuePreview.data.warnings.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
+        <div><p className="font-medium text-amber-800">Émission désactivée dans cette version :</p><ul className="list-disc pl-5">{issuePreview.data.issuance_blockers.map((item, index) => <li key={index}>{item}</li>)}</ul></div>
+        <p className="text-xs text-muted-foreground">{issuePreview.data.message}</p>
+      </div>}
       
       <div className="rounded border p-3"><p className="text-xs uppercase text-muted-foreground">Client</p><p className="font-semibold">{selectedClient?.legal_name || selectedClient?.display_name || "Client"}</p><p>{selectedClient?.billing_address ?? ""}</p><p>{[selectedClient?.billing_postal_code, selectedClient?.billing_city].filter(Boolean).join(" ")}</p><p className="text-sm">{selectedClient?.phone ?? ""} {selectedClient?.email ?? ""}</p></div>
       <div><p className="text-xs uppercase text-muted-foreground">Objet</p><p className="font-semibold">{selected.subject}</p>{selected.description && <p className="whitespace-pre-wrap text-sm">{selected.description}</p>}</div>
