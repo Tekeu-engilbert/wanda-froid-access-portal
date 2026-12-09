@@ -23,13 +23,17 @@ type Dataset = { quotes: QuoteRow[]; items: QuoteItemRow[]; interventions: Inter
 const money = (value: number, currency: string) => new Intl.NumberFormat("fr-FR", { style: "currency", currency, maximumFractionDigits: 2 }).format(value);
 const number = (value: unknown) => Number(value ?? 0) || 0;
 
-async function fetchAllRows<T>(queryFactory: () => any): Promise<T[]> {
+type PagedQuery<T> = {
+  range: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>;
+};
+
+async function fetchAllRows<T>(queryFactory: () => PagedQuery<T>): Promise<T[]> {
   const pageSize = 500;
   const rows: T[] = [];
   for (let from = 0; ; from += pageSize) {
     const { data, error } = await queryFactory().range(from, from + pageSize - 1);
     if (error) throw error;
-    const page = (data ?? []) as T[];
+    const page = data ?? [];
     rows.push(...page);
     if (page.length < pageSize) return rows;
   }
@@ -45,18 +49,17 @@ export function RealProfitabilityPage() {
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
-    const db = supabase as any;
     const [quotes, items, interventions, usages, clients, profiles, reports, rates, overtimePremiums, operationalCosts] = await Promise.all([
-      fetchAllRows<QuoteRow>(() => db.from("quotes").select("id,reference,client_id,intervention_id,subject,issue_date,currency").eq("status", "accepte").is("archived_at", null).order("issue_date", { ascending: false })),
-      fetchAllRows<QuoteItemRow>(() => db.from("quote_items").select("quote_id,line_total_ht,quantity,unit_price,discount_percent,unit_cost_ht_snapshot")),
-      fetchAllRows<InterventionRow>(() => db.from("interventions").select("id,reference,client_id,assigned_technician_id,status")),
-      fetchAllRows<UsageRow>(() => db.from("intervention_part_usages").select("intervention_id,total_cost_ht,status").eq("status", "active")),
-      fetchAllRows<ClientRow>(() => db.from("clients").select("id,display_name")),
-      fetchAllRows<ProfileRow>(() => db.from("profiles").select("id,prenom,nom")),
-      fetchAllRows<ReportRow>(() => db.from("intervention_reports").select("intervention_id,visit_date,arrival_time,departure_time,break_minutes,overtime_minutes,billable_minutes,status").eq("status","valide")),
-      fetchAllRows<RateRow>(() => db.from("technician_cost_rate_history").select("technician_id,hourly_cost_ht,effective_from,effective_to")),
-      fetchAllRows<OvertimePremiumRow>(() => db.from("technician_overtime_premium_history").select("technician_id,premium_percent,effective_from,effective_to")),
-      fetchAllRows<OperationalCostRow>(() => db.from("intervention_operational_costs").select("intervention_id,travel_minutes,travel_cost_ht,other_cost_ht")),
+      fetchAllRows<QuoteRow>(() => supabase.from("quotes").select("id,reference,client_id,intervention_id,subject,issue_date,currency").eq("status", "accepte").is("archived_at", null).order("issue_date", { ascending: false })),
+      fetchAllRows<QuoteItemRow>(() => supabase.from("quote_items").select("quote_id,line_total_ht,quantity,unit_price,discount_percent,unit_cost_ht_snapshot")),
+      fetchAllRows<InterventionRow>(() => supabase.from("interventions").select("id,reference,client_id,assigned_technician_id,status")),
+      fetchAllRows<UsageRow>(() => supabase.from("intervention_part_usages").select("intervention_id,total_cost_ht,status").eq("status", "active")),
+      fetchAllRows<ClientRow>(() => supabase.from("clients").select("id,display_name")),
+      fetchAllRows<ProfileRow>(() => supabase.from("profiles").select("id,prenom,nom")),
+      fetchAllRows<ReportRow>(() => supabase.from("intervention_reports").select("intervention_id,visit_date,arrival_time,departure_time,break_minutes,overtime_minutes,billable_minutes,status").eq("status","valide")),
+      fetchAllRows<RateRow>(() => supabase.from("technician_cost_rate_history").select("technician_id,hourly_cost_ht,effective_from,effective_to")),
+      fetchAllRows<OvertimePremiumRow>(() => supabase.from("technician_overtime_premium_history").select("technician_id,premium_percent,effective_from,effective_to")),
+      fetchAllRows<OperationalCostRow>(() => supabase.from("intervention_operational_costs").select("intervention_id,travel_minutes,travel_cost_ht,other_cost_ht")),
     ]);
     const failed = [quotes, items, interventions, usages, clients, profiles, reports, rates, overtimePremiums, operationalCosts].find((r) => r.error);
     if (failed?.error) { setData(null); setError("Impossible de charger les indicateurs. Vérifiez que votre compte administrateur est actif, puis réessayez."); }
