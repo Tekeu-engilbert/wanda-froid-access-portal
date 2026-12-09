@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Users, Wrench, CalendarDays, ClipboardList, FileSignature, FileText,
   Receipt, TrendingUp, UserCog, Settings, Sun, UserCircle, Inbox, Send, Cpu, Activity,
-  Tag, MessageSquare, ClipboardCheck, Package, ShoppingCart, type LucideIcon,
+  Tag, MessageSquare, ClipboardCheck, Package, ShoppingCart, Globe, type LucideIcon,
 } from "lucide-react";
 
 export type Role = "admin" | "technicien" | "secretaire" | "employe" | "client";
@@ -43,11 +43,12 @@ export const pages: Record<string, PageDef> = {
   "mes-contrats": { title: "Mes contrats", icon: FileSignature },
   "nos-offres": { title: "Nos offres", icon: Tag },
   "catalogue-prestations": { title: "Catalogue des prestations", icon: Tag },
+  "site-vitrine": { title: "Contenu du site vitrine", icon: Globe },
   "mes-demandes": { title: "Mes demandes", icon: MessageSquare },
 };
 
 export const menus: Record<Role, string[]> = {
-  admin: ["tableau-de-bord", "clients", "equipements", "planning", "interventions", "contrats", "devis", "factures", "demandes", "rentabilite", "utilisateurs", "checklists", "pieces", "achats", "catalogue-prestations", "parametres"],
+  admin: ["tableau-de-bord", "clients", "equipements", "planning", "interventions", "contrats", "devis", "factures", "demandes", "rentabilite", "utilisateurs", "checklists", "pieces", "achats", "catalogue-prestations", "site-vitrine", "parametres"],
   technicien: ["ma-journee", "interventions", "equipements", "mon-profil"],
   secretaire: ["tableau-de-bord", "clients", "equipements", "planning", "contrats", "demandes", "devis", "factures", "envois", "checklists", "pieces", "achats", "catalogue-prestations"],
   employe: ["clients", "equipements", "planning"],
