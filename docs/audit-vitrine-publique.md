@@ -566,3 +566,12 @@ Fichier modifié : src/styles.css.
 
 ### Performance des médias
 Les images du site utilisent plusieurs URL Unsplash externes et des paramètres de taille. Le lazy loading est présent sur les images de contenu observées. Il reste à confirmer les dimensions réellement servies, la stabilité des URL, le cache, le poids transféré et le comportement en réseau mobile. Une migration vers des médias optimisés et maîtrisés par l'entreprise pourra être planifiée lorsque les visuels définitifs seront disponibles.
+
+
+## 25. Lisibilité de l'indicateur de focus — 9 décembre 2026
+
+Le contrôle du style global a révélé qu'un contour cyan clair seul pouvait manquer de contraste sur certains fonds blancs. Le contour clavier global a donc été corrigé : liseré marine avec halo blanc, afin de conserver une séparation visible sur surfaces claires et foncées.
+
+Fichier modifié : src/styles.css.
+
+Ce correctif améliore la visibilité du focus, mais ne constitue pas une certification WCAG de l'ensemble du site. Les contrastes de tous les textes, états actifs, placeholders, icônes et composants doivent encore être mesurés sur les pages rendues.
