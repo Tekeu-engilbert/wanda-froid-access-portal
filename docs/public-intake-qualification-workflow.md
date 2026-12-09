@@ -1,30 +1,49 @@
-# Workflow de qualification des demandes publiques
+# Workflow de qualification et de reprise des demandes publiques
 
-## Périmètre livré
+## Chaîne vitrine → ERP
 
-Le formulaire public continue d'écrire uniquement dans `public_intake_requests`. Les dossiers opérationnels (clients, sites, équipements, devis, interventions) ne sont pas créés par le formulaire.
+Le formulaire public écrit uniquement dans `public_intake_requests`. Il ne crée jamais directement de client, devis ou intervention. La demande d'origine reste conservée et liée à son suivi ERP.
+
+## Fonctionnalités livrées
 
 La migration `20261209090000_public_intake_qualification_workflow.sql` ajoute :
 
-- `public_intake_workflows` : une fiche de suivi interne par demande publique ;
-- `public_intake_workflow_events` : un historique append-only des actions de qualification ;
+- `public_intake_workflows` : fiche interne de qualification unique par demande ;
+- `public_intake_workflow_events` : historique des opérations ;
 - les états `a_qualifier`, `qualifiee`, `en_attente_client`, `convertie`, `sans_suite` ;
-- les champs de rattachement futurs vers le client, le site, le devis et l'intervention ;
-- des droits limités aux profils actifs Administrateur et Secrétaire, avec RLS activée ;
-- une note interne qui n'est jamais renvoyée au formulaire public.
+- les liens vers client, site, devis et intervention ;
+- une note interne, inaccessible au visiteur ;
+- RLS et politiques limitées aux profils actifs Administrateur et Secrétaire.
 
-Dans l'écran ERP **Demandes**, l'équipe peut enregistrer l'état de qualification et une note interne. La demande originale reste intacte.
+Dans l'écran ERP **Demandes**, l'équipe peut enregistrer l'étape et une note interne, puis :
 
-## Limites connues de cette étape
+1. rechercher et rattacher la demande à un client ERP existant ;
+2. ou créer une fiche client à partir des coordonnées validées de la demande ;
+3. si la demande est de type **devis**, générer un devis en brouillon lié au client ;
+4. retrouver la demande source et l'opération dans l'historique.
 
-La conversion réelle n'est pas encore activée : pas de création automatique de client, site, équipement, devis ou intervention ; pas d'affectation à un collaborateur depuis l'interface ; pas de notification client. Le statut `convertie` est conservé dans le modèle pour la prochaine étape, mais n'est pas proposé dans le sélecteur utilisateur.
+La conversion passe par la fonction SQL `convert_public_intake_request`, exécutée avec les droits de l'utilisateur connecté (SECURITY INVOKER). Elle vérifie le rôle actif, verrouille la demande pendant l'opération, contrôle les doublons sur téléphone/e-mail, effectue les écritures dans une transaction et évite une seconde création si le client est déjà rattaché. Les droits ne reposent pas sur le sélecteur de rôle de l'interface.
 
-La création opérationnelle devra être atomique, idempotente et soumise à une validation explicite. Il faudra également vérifier les doublons avant de créer un client et exiger une adresse de site ainsi qu'un créneau confirmé avant toute intervention planifiée.
+## Garde-fous métier
+
+- Une fiche client déjà existante doit être sélectionnée ; la création est refusée si le téléphone ou l'e-mail correspond à un client actif.
+- Le devis créé automatiquement reste **brouillon**. Il doit être contrôlé, chiffré et complété avant envoi.
+- Aucun équipement n'est créé à partir du seul libellé libre reçu du formulaire.
+- Aucune intervention n'est planifiée automatiquement : le schéma intervention exige un site valide, un créneau de début/fin et des contrôles d'affectation. L'adresse précise du site et le créneau doivent être confirmés avant cette étape.
+- Aucun e-mail ou SMS n'est envoyé au client lors de la conversion.
+- Les demandes publiques et les demandes envoyées depuis l'espace client restent deux flux distincts.
+
+## Prochaines étapes
+
+- Compléter les coordonnées du site dans la qualification et permettre de créer/rattacher un site.
+- Préparer une intervention non planifiée tant que le site et le créneau ne sont pas validés, ou ouvrir le formulaire d'intervention prérempli.
+- Ajouter l'affectation interne et les rappels/notifications après validation du canal d'envoi.
+- Ajouter une vue de l'historique dans le détail de chaque demande.
 
 ## Contrôles effectués
 
-- Migration appliquée au projet Supabase `teko-test`.
-- Tables de workflow présentes et RLS activée.
-- Politiques SELECT/INSERT/UPDATE limitées aux rôles actifs Administrateur et Secrétaire.
-- Tables vides au moment du contrôle ; aucune donnée client ou demande de test n'a été créée.
-- La recette GitHub Actions de la dernière modification est à vérifier après exécution.
+- Les migrations de workflow et de conversion ont été appliquées au projet Supabase `teko-test`.
+- RLS est activée sur les deux tables de suivi.
+- La fonction de conversion est SECURITY INVOKER, avec `search_path` fixé et EXECUTE réservé à `authenticated`.
+- Aucune donnée de test client ou demande artificielle n'a été créée.
+- La validation GitHub Actions de l'interface mise à jour est en cours ; la conversion n'a pas encore été testée de bout en bout avec un compte Administrateur/Secrétaire sur une demande réelle.
