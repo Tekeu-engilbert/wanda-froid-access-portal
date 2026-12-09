@@ -2955,6 +2955,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string | null
       }
+      get_public_site_content: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_public_company_profile: {
         Args: Record<PropertyKey, never>
         Returns: {
