@@ -11,7 +11,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Tables } from "@/integrations/supabase/types";
-import { businessDateTimeToUtc, formatBusinessDateTimeLocal, businessWeekday } from "@/lib/business-time";
+import { businessDateTimeToUtc, formatBusinessDateTimeLocal, businessWeekday, getBusinessTimeZone } from "@/lib/business-time";
+import { useCompanyTimezone } from "@/lib/use-company-timezone";
 import { evaluateTechnicianAssignment } from "@/lib/technician-capacity";
 import { RealInterventionReport } from "@/components/real-intervention-report";
 import { InterventionPartsPanel } from "@/components/spare-parts-tracking";
@@ -59,14 +60,14 @@ function eventDetails(event: Event, technicianNames: Map<string, string>): strin
   if (details["schedule_changed"] === true) {
     lines.push("Date ou horaires du rendez-vous modifiés");
     const slotLabel = (start: string, end: string) =>
-      `${new Date(start).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })} – ${new Date(end).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris" })}`;
+      `${new Date(start).toLocaleString("fr-FR", { timeZone: getBusinessTimeZone() })} – ${new Date(end).toLocaleTimeString("fr-FR", { timeZone: getBusinessTimeZone() })}`;
     if (typeof details["old_planned_start"] === "string" && typeof details["old_planned_end"] === "string"
       && typeof details["new_planned_start"] === "string" && typeof details["new_planned_end"] === "string") {
       lines.push(`Ancien rendez-vous : ${slotLabel(details["old_planned_start"], details["old_planned_end"])}`);
       lines.push(`Nouveau rendez-vous : ${slotLabel(details["new_planned_start"], details["new_planned_end"])}`);
     }
   } else if (typeof details["new_planned_start"] === "string" && typeof details["new_planned_end"] === "string") {
-    lines.push(`Rendez-vous initial : ${new Date(details["new_planned_start"]).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })} – ${new Date(details["new_planned_end"]).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris" })}`);
+    lines.push(`Rendez-vous initial : ${new Date(details["new_planned_start"]).toLocaleString("fr-FR", { timeZone: getBusinessTimeZone() })} – ${new Date(details["new_planned_end"]).toLocaleTimeString("fr-FR", { timeZone: getBusinessTimeZone() })}`);
   }
   if (details["assignment_changed"] === true) {
     const oldId = typeof details["old_assigned_technician_id"] === "string" ? details["old_assigned_technician_id"] : null;
@@ -88,7 +89,7 @@ function allowedTransitions(current: Intervention, roles: string[], userId?: str
   return [];
 }
 
-export function RealInterventionDetail({ id }: { id: string }) {
+export function RealInterventionDetail({ id }: { id: string }) {\n  useCompanyTimezone();
   const { roles } = useRole();
   const canEdit = canManageBusinessRecords(roles) && (roles.includes("admin") || roles.includes("secretaire"));
   const [editing, setEditing] = useState(false);
@@ -473,7 +474,7 @@ export function RealInterventionDetail({ id }: { id: string }) {
           </ul>}
           <p className="mt-1 text-[11px] text-muted-foreground">Prévisualisation indicative en heure de France (Europe/Paris). La base vérifie à nouveau l'affectation lors de l'enregistrement.</p>
         </div>}</div>
-        <div><p className="text-xs text-muted-foreground">Créneau prévu</p><p className="font-medium">{new Date(intervention.planned_start).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })} – {new Date(intervention.planned_end).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" })}</p></div>
+        <div><p className="text-xs text-muted-foreground">Créneau prévu</p><p className="font-medium">{new Date(intervention.planned_start).toLocaleString("fr-FR", { timeZone: getBusinessTimeZone() })} – {new Date(intervention.planned_end).toLocaleTimeString("fr-FR", { timeZone: getBusinessTimeZone(), hour: "2-digit", minute: "2-digit" })}</p></div>
       </div>
       {assignedHoursWarning && <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{assignedHoursWarning} Fuseau horaire utilisé : Europe/Paris.</p>}
       {intervention.internal_notes && <div className="rounded-md bg-muted/60 p-3"><p className="text-xs font-semibold text-muted-foreground">Notes internes</p><p className="whitespace-pre-wrap text-sm">{intervention.internal_notes}</p></div>}
@@ -501,7 +502,7 @@ export function RealInterventionDetail({ id }: { id: string }) {
         return <li key={event.id} className="relative border-l-2 border-border pb-1 pl-4 last:border-transparent">
           <span className="absolute -left-[5px] top-1 h-2 w-2 rounded-full bg-primary" />
           <p className="text-sm font-semibold">{(eventLabels[event.event_type] ?? event.event_type) + transition}</p>
-          <p className="mt-0.5 text-xs text-muted-foreground">{new Date(event.created_at).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })} · {event.actor_id ? actorNames.get(event.actor_id) ?? (eventActorsQuery.isPending ? "Chargement de l'auteur…" : "Utilisateur") : "Système"}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{new Date(event.created_at).toLocaleString("fr-FR", { timeZone: getBusinessTimeZone() })} · {event.actor_id ? actorNames.get(event.actor_id) ?? (eventActorsQuery.isPending ? "Chargement de l'auteur…" : "Utilisateur") : "Système"}</p>
           {details.length > 0 && <ul className="mt-2 space-y-1 text-sm text-muted-foreground">{details.map((line, index) => <li key={index}>• {line}</li>)}</ul>}
         </li>;
       })}</ol> : <p className="text-sm text-muted-foreground">Aucun événement enregistré.</p>}
