@@ -66,8 +66,9 @@ export function OperationalCostSettings() {
     try {
       return await fetchAllRows<TravelCost>(()=>supabase.from("intervention_operational_costs").select("intervention_id,currency,travel_minutes,travel_cost_ht,other_cost_ht,note"));
     } catch (error) {
+      const message = error && typeof error === "object" && "message" in error ? String(error.message) : "";
+      if (!/currency|schema cache|column/i.test(message)) throw error;
       const legacyRows = await fetchAllRows<Omit<TravelCost,"currency">>(()=>supabase.from("intervention_operational_costs").select("intervention_id,travel_minutes,travel_cost_ht,other_cost_ht,note"));
-      if (!legacyRows.length && error) return [];
       return legacyRows.map(row=>({...row,currency:companySettings.data?.currency || ""}));
     }
   } });
