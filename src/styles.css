@@ -198,3 +198,25 @@
 .reveal { opacity: 0; transform: translateY(16px); }
 .reveal.reveal-in { opacity: 1; transform: none; transition: opacity 500ms ease-out, transform 500ms ease-out; }
 @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; } }
+
+/* Accessibilité globale : focus clavier visible et respect du mouvement réduit. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid #38C6E8;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
