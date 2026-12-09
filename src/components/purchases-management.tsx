@@ -136,7 +136,7 @@ export function PurchasesManagementPage() {
       const activePayments = (invoice.supplier_invoice_payments ?? []).filter((payment: any) => !(payment.supplier_invoice_payment_reversals ?? []).length);
       const paid = activePayments.reduce((sum: any, payment: any) => sum + Number(payment.amount), 0);
       const credits = (invoice.supplier_credit_notes ?? []).reduce((sum: any, note: any) => sum + Number(note.total_ttc), 0);
-      const refunds = (invoice.supplier_credit_notes ?? []).flatMap(note: any => note.supplier_credit_note_refunds ?? []).reduce((sum: any, refund: any) => sum + Number(refund.amount), 0);
+      const refunds = (invoice.supplier_credit_notes ?? []).flatMap((note: any) => note.supplier_credit_note_refunds ?? []).reduce((sum: any, refund: any) => sum + Number(refund.amount), 0);
       const total = Number(invoice.total_ttc);
       if (paid - refunds - (total - credits) > 0.01) { overpaidCount += 1; messages.push("Règlements nets supérieurs à la dette après avoirs (remboursement à vérifier)"); }
       if (!lines.length) { missingLinesCount += 1; messages.push("Aucune ligne de facture"); }
