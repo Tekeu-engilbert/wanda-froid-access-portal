@@ -3,10 +3,19 @@ alter table public.intervention_operational_costs
   add column if not exists currency text not null default '';
 
 update public.intervention_operational_costs as costs
-set currency = coalesce(nullif(settings.currency, ''), 'EUR')
+set currency = settings.currency
 from public.company_settings as settings
 where settings.id = 1
+  and nullif(btrim(settings.currency), '') is not null
   and costs.currency = '';
+
+do $block$
+begin
+  if exists (select 1 from public.intervention_operational_costs where nullif(btrim(currency), '') is null) then
+    raise exception 'Configurez la devise de l’entreprise avant de migrer les coûts opérationnels existants.';
+  end if;
+end;
+$block$;
 
 create or replace function private.set_intervention_operational_cost_currency()
 returns trigger
