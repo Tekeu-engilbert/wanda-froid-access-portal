@@ -595,3 +595,14 @@ Fichiers modifiés :
 - [ ] Contrôler visuellement chaque état sur les pages rendues et les fonds réellement utilisés.
 - [ ] Tester les boutons de choix du profil au clavier et avec un lecteur d'écran.
 - [ ] Exécuter une analyse automatisée axe/WAVE et compléter par une recette manuelle.
+
+
+## 27. Contraste des boutons d'action principaux — 9 décembre 2026
+
+Les boutons principaux utilisaient un fond cyan `#159FCB` avec du texte blanc, combinaison dont le contraste calculé est d'environ 3,1:1 et insuffisant pour du texte normal WCAG AA. Le fond des actions principales a été assombri vers `#087FA8` (environ 4,55:1 avec le blanc) et l'état survolé utilise `#075F7A` pour conserver une différence visuelle nette.
+
+Fichiers modifiés :
+- src/components/public-site.tsx
+- src/components/public-contact-page.tsx
+
+La vérification porte sur le texte blanc des boutons principaux. Les états désactivés et les autres composants nécessitent encore une mesure sur l'interface rendue.
