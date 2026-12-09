@@ -24,7 +24,7 @@ type TaxRate = {
 export function CompanyTaxRatesSettings() {
   const qc = useQueryClient();
   const [label, setLabel] = useState("");
-  const [taxType, setTaxType] = useState("TVA");
+  const [taxType, setTaxType] = useState("Taxe sur vente");
   const [taxCode, setTaxCode] = useState("");
   const [rate, setRate] = useState("");
   const rates = useQuery({
@@ -43,7 +43,7 @@ export function CompanyTaxRatesSettings() {
       }
       const { error } = await db.from("company_tax_rates").insert({
         label: label.trim(),
-        tax_type: taxType.trim() || "TVA",
+        tax_type: taxType.trim() || "Taxe sur vente",
         tax_code: taxCode.trim() || null,
         rate: numericRate,
       });
@@ -90,7 +90,7 @@ export function CompanyTaxRatesSettings() {
     <CardContent className="space-y-4">
       <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={(event) => { event.preventDefault(); addRate.mutate(); }}>
         <div className="space-y-1"><Label htmlFor="tax-rate-label">Libellé</Label><Input id="tax-rate-label" value={label} onChange={(event) => setLabel(event.target.value)} placeholder="Ex. Taux normal"/></div>
-        <div className="space-y-1"><Label htmlFor="tax-rate-type">Type de taxe</Label><Input id="tax-rate-type" value={taxType} onChange={(event) => setTaxType(event.target.value)} placeholder="TVA, taxe locale…"/></div>
+        <div className="space-y-1"><Label htmlFor="tax-rate-type">Type de taxe</Label><Input id="tax-rate-type" value={taxType} onChange={(event) => setTaxType(event.target.value)} placeholder="Taxe sur vente, TVA…"/></div>
         <div className="space-y-1"><Label htmlFor="tax-rate-code">Code (facultatif)</Label><Input id="tax-rate-code" value={taxCode} onChange={(event) => setTaxCode(event.target.value)} placeholder="Code officiel"/></div>
         <div className="space-y-1"><Label htmlFor="tax-rate-value">Taux (%)</Label><Input id="tax-rate-value" type="number" min="0" max="100" step="0.01" value={rate} onChange={(event) => setRate(event.target.value)} placeholder="À vérifier"/></div>
         <div className="sm:col-span-2 lg:col-span-4"><Button type="submit" disabled={addRate.isPending}>{addRate.isPending ? "Ajout…" : "Ajouter ce taux"}</Button></div>
