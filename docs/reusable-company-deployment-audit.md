@@ -144,9 +144,11 @@ Une migration additive `20261209210000_company_currency_for_labor_costs.sql` ret
 - Le planning, la saisie des interventions, le détail d’intervention, les rapports terrain et les calculs de capacité technicien utilisent le même fuseau configuré.
 - Les libellés de planning ne supposent plus que toutes les entreprises travaillent en heure de Paris.
 - Le paramètre est validé avec l’API IANA/Intl avant enregistrement ; un identifiant invalide est refusé.
+- Les techniciens et autres rôles non administrateurs ne lisent pas directement la table `company_settings` (qui reste protégée par RLS). Une fonction RPC `get_company_timezone()` ne leur retourne que le fuseau horaire, après vérification du profil actif.
 - Les tests couvrent explicitement `Europe/Paris`, le changement d’heure et `Africa/Douala`.
 - Le fuseau horaire par défaut d’une installation neutre reste `UTC`. Une entreprise configure son fuseau dans l’espace administrateur ; WANDA FROID conserve sa valeur existante `Europe/Paris`.
-- Aucun changement de données Supabase n’a été appliqué. Le code lit la valeur existante et n’écrit rien en base hors de l’action normale de sauvegarde des paramètres par l’administrateur.
+- La migration additive `20261209220000_company_timezone_access.sql` est préparée dans le dépôt pour créer cette RPC. Elle n’a pas été appliquée au projet Supabase.
+- Aucun changement de données métier Supabase n’a été appliqué. Le code lit la valeur existante et n’écrit rien en base hors de l’action normale de sauvegarde des paramètres par l’administrateur.
 
 ### Vérifications restant à effectuer
 
