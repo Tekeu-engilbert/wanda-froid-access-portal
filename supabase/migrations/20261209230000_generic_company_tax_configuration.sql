@@ -21,11 +21,11 @@ create or replace view public.company_document_profile
 with (security_invoker = true)
 as
 select
-  company_name, country, country_code, activity_code, siren, siret, vat_number,
+  company_name, country, activity_code, siren, siret, vat_number,
   registered_address, postal_code, city, legal_form, share_capital,
-  registration_details, registration_number_label, registration_number,
-  contact_phone, contact_email, website, legal_mentions,
-  timezone, currency, fiscal_information_confirmed, tax_regime, vat_status, payment_terms
+  registration_details, contact_phone, contact_email, website, legal_mentions,
+  timezone, currency, fiscal_information_confirmed, tax_regime, vat_status, payment_terms,
+  country_code, registration_number_label, registration_number
 from public.company_settings
 where id = 1 and public.is_profile_active();
 
