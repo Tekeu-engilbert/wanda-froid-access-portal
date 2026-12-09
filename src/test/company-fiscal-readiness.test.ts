@@ -3,6 +3,8 @@ import { getCompanyFiscalReadiness, type CompanyFiscalProfile } from "@/lib/comp
 
 const completeProfile: CompanyFiscalProfile = {
   company_name: "WANDA FROID",
+  country: "France",
+  country_code: "FR",
   siren: "130953920",
   siret: "13095392000019",
   registered_address: "10 rue Exemple",
