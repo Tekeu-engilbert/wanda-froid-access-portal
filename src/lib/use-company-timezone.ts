@@ -8,9 +8,9 @@ export function useCompanyTimezone() {
   const query = useQuery({
     queryKey: ["company", "timezone"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("company_settings").select("timezone").eq("id", 1).maybeSingle();
+      const { data, error } = await supabase.rpc("get_company_timezone");
       if (error) throw error;
-      return data?.timezone?.trim() || "UTC";
+      return data?.trim() || "UTC";
     },
     staleTime: 5 * 60_000,
     retry: 1,
