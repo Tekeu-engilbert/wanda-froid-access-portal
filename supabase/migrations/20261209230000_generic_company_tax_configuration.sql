@@ -1,0 +1,109 @@
+-- Country-neutral company tax configuration.
+-- No statutory rates are seeded: an administrator must verify and configure them.
+alter table public.company_settings
+  add column if not exists country_code text,
+  add column if not exists registration_number_label text not null default '',
+  add column if not exists registration_number text not null default '';
+
+alter table public.company_settings
+  add constraint company_settings_country_code_format
+  check (country_code is null or country_code ~ '^[A-Z]{2}$')
+  not valid;
+
+alter table public.company_settings
+  validate constraint company_settings_country_code_format;
+
+grant select (
+  country_code, registration_number_label, registration_number
+) on public.company_settings to authenticated;
+
+create or replace view public.company_document_profile
+with (security_invoker = true)
+as
+select
+  company_name, country, country_code, activity_code, siren, siret, vat_number,
+  registered_address, postal_code, city, legal_form, share_capital,
+  registration_details, registration_number_label, registration_number,
+  contact_phone, contact_email, website, legal_mentions,
+  timezone, currency, fiscal_information_confirmed, tax_regime, vat_status, payment_terms
+from public.company_settings
+where id = 1 and public.is_profile_active();
+
+revoke all on public.company_document_profile from anon, public;
+grant select on public.company_document_profile to authenticated;
+
+create table if not exists public.company_tax_rates (
+  id uuid primary key default gen_random_uuid(),
+  label text not null check (length(btrim(label)) between 1 and 100),
+  tax_type text not null default 'TVA' check (length(btrim(tax_type)) between 1 and 40),
+  tax_code text,
+  rate numeric(5,2) not null check (rate >= 0 and rate <= 100),
+  is_default boolean not null default false,
+  is_active boolean not null default true,
+  valid_from date,
+  valid_until date,
+  created_at timestamptz not null default now(),
+  created_by uuid references auth.users(id) on delete set null,
+  updated_at timestamptz not null default now(),
+  check (valid_until is null or valid_from is null or valid_until >= valid_from)
+);
+
+create unique index if not exists company_tax_rates_single_default
+  on public.company_tax_rates (is_default)
+  where is_default and is_active;
+
+create index if not exists company_tax_rates_active_order
+  on public.company_tax_rates (is_active, rate, label);
+
+alter table public.company_tax_rates enable row level security;
+revoke all on public.company_tax_rates from anon, public;
+grant select, insert, update, delete on public.company_tax_rates to authenticated;
+
+drop policy if exists company_tax_rates_staff_read on public.company_tax_rates;
+create policy company_tax_rates_staff_read on public.company_tax_rates
+for select to authenticated
+using (
+  is_active
+  and public.is_profile_active((select auth.uid()))
+  and (
+    public.has_role((select auth.uid()), 'admin'::public.app_role)
+    or public.has_role((select auth.uid()), 'secretaire'::public.app_role)
+  )
+);
+
+drop policy if exists company_tax_rates_admin_write on public.company_tax_rates;
+create policy company_tax_rates_admin_write on public.company_tax_rates
+for all to authenticated
+using (
+  public.is_profile_active((select auth.uid()))
+  and public.has_role((select auth.uid()), 'admin'::public.app_role)
+)
+with check (
+  public.is_profile_active((select auth.uid()))
+  and public.has_role((select auth.uid()), 'admin'::public.app_role)
+);
+
+create or replace function private.set_company_tax_rate_metadata()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  new.updated_at := now();
+  if tg_op = 'INSERT' then
+    new.created_by := auth.uid();
+  end if;
+  return new;
+end;
+$function$;
+
+revoke all on function private.set_company_tax_rate_metadata() from public, anon, authenticated;
+
+drop trigger if exists company_tax_rates_metadata on public.company_tax_rates;
+create trigger company_tax_rates_metadata
+before insert or update on public.company_tax_rates
+for each row execute function private.set_company_tax_rate_metadata();
+
+comment on table public.company_tax_rates is
+  'Tax rates explicitly configured and verified by the company administrator. No country rates are assumed or seeded.';
