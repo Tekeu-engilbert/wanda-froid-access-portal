@@ -30,7 +30,8 @@ const measurementLabels: Record<string, string> = {
 const fieldClass = "w-full rounded-md border border-input bg-background px-3 py-2 text-sm";
 
 export function RealInterventionReport({ intervention, clientName, siteName, siteAddress, equipmentName, equipmentCategory = "Autre", technicianName }: { intervention: Intervention; clientName?: string; siteName?: string; siteAddress?: string; equipmentName?: string; equipmentCategory?: string; technicianName?: string }) {
-  useCompanyTimezone();\n  const { roles } = useRole();
+  useCompanyTimezone();
+  const { roles } = useRole();
   const qc = useQueryClient();
   const companyProfileQuery = useQuery({
     queryKey: ["company", "document-profile"],
