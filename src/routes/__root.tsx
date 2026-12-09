@@ -88,7 +88,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "WANDA FROID | Froid & climatisation" },
       { name: "description", content: "WANDA FROID présente ses prestations de froid commercial, chambres froides, climatisation, installation, entretien et dépannage pour professionnels et particuliers." },
-      { name: "theme-color", content: "#0B1F36" },
+      { name: "theme-color", content: "#0B2545" },
       { property: "og:locale", content: "fr_FR" },
       { property: "og:site_name", content: "WANDA FROID" },
       { name: "author", content: "WANDA FROID" },
