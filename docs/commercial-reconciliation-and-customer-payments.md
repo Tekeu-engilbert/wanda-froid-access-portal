@@ -155,3 +155,10 @@ Les lectures sont paginées par lots de 500 lignes pour éviter la limite de ré
 Sur le projet Supabase `teko-test`, les tables `quotes`, `interventions`, `intervention_reports` et `invoices` contenaient chacune zéro ligne au moment de la vérification. Les compteurs d'anomalies à zéro sont donc uniquement un état initial vide ; ils ne prouvent pas que le cycle complet a été testé avec des données réelles. Un test métier de bout en bout restera nécessaire après création de données de recette représentatives.
 
 Les statuts financiers restent inchangés : aucune facture client émise, aucun encaissement client, aucun impayé et aucun chiffre d'affaires facturé ne sont calculés par ce panneau.
+
+
+### Tests automatisés du rapprochement
+
+La logique des contrôles a été extraite dans `src/lib/commercial-reconciliation.ts` afin d'être testée indépendamment de l'interface et de la base. Le fichier `src/test/commercial-reconciliation.test.ts` couvre le parcours cohérent, les liens manquants, les interventions terminées sans rapport validé, les factures dont le devis source est introuvable, les documents archivés et le cas d'une base vide. Ces tests ne créent aucune donnée dans Supabase.
+
+Une correction de robustesse accompagne cette extraction : les devis archivés sont également chargés pour vérifier les factures historiques et la cohérence de leur client/devise ; ils restent exclus des compteurs de devis actifs. Cela évite qu'un devis archivé fasse apparaître à tort une facture sans source.
