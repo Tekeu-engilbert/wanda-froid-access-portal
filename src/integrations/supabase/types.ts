@@ -1930,6 +1930,54 @@ export type Database = {
           },
         ]
       }
+      public_site_pages: {
+        Row: {
+          content_blocks: Json
+          created_at: string
+          display_order: number
+          eyebrow: string
+          hero_text: string
+          hero_title: string
+          id: string
+          is_published: boolean
+          meta_description: string
+          meta_title: string
+          navigation_label: string
+          slug: string
+          updated_at: string
+        }
+        Insert: {
+          content_blocks?: Json
+          created_at?: string
+          display_order?: number
+          eyebrow?: string
+          hero_text?: string
+          hero_title?: string
+          id?: string
+          is_published?: boolean
+          meta_description?: string
+          meta_title?: string
+          navigation_label: string
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          content_blocks?: Json
+          created_at?: string
+          display_order?: number
+          eyebrow?: string
+          hero_text?: string
+          hero_title?: string
+          id?: string
+          is_published?: boolean
+          meta_description?: string
+          meta_title?: string
+          navigation_label?: string
+          slug?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       service_catalog: {
         Row: {
           audience: string[]
