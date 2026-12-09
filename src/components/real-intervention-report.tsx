@@ -6,7 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Json, Tables } from "@/integrations/supabase/types";
 import { useRole } from "@/lib/role-context";
 import { company } from "@/lib/company";
-import { formatBusinessDateTimeLocal } from "@/lib/business-time";
+import { formatBusinessDateTimeLocal, getBusinessTimeZone } from "@/lib/business-time";
+import { useCompanyTimezone } from "@/lib/use-company-timezone";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -29,7 +30,7 @@ const measurementLabels: Record<string, string> = {
 const fieldClass = "w-full rounded-md border border-input bg-background px-3 py-2 text-sm";
 
 export function RealInterventionReport({ intervention, clientName, siteName, siteAddress, equipmentName, equipmentCategory = "Autre", technicianName }: { intervention: Intervention; clientName?: string; siteName?: string; siteAddress?: string; equipmentName?: string; equipmentCategory?: string; technicianName?: string }) {
-  const { roles } = useRole();
+  useCompanyTimezone();\n  const { roles } = useRole();
   const qc = useQueryClient();
   const companyProfileQuery = useQuery({
     queryKey: ["company", "document-profile"],
@@ -341,10 +342,10 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
             {(companyProfile["contact_phone"] || companyProfile["contact_email"]) && <p className="text-xs text-muted-foreground">{[companyProfile["contact_phone"], companyProfile["contact_email"]].filter(Boolean).join(" · ")}</p>}
             {(companyProfile["legal_form"] || companyProfile["share_capital"]) && <p className="text-xs text-muted-foreground">{[companyProfile["legal_form"], companyProfile["share_capital"]].filter(Boolean).join(" · ")}</p>}
           </div>
-          <div className="text-right"><h2 className="font-bold">BON D’INTERVENTION</h2><p className="text-sm">{intervention.reference}</p><p className="text-xs text-muted-foreground">Édité le {new Date().toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}</p></div>
+          <div className="text-right"><h2 className="font-bold">BON D’INTERVENTION</h2><p className="text-sm">{intervention.reference}</p><p className="text-xs text-muted-foreground">Édité le {new Date().toLocaleDateString("fr-FR", { timeZone: getBusinessTimeZone() })}</p></div>
         </div>
         <p className="mt-3 text-sm font-semibold">{intervention.title}</p>
-        <p className="text-xs text-muted-foreground">Créneau prévu : {new Date(intervention.planned_start).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })} – {new Date(intervention.planned_end).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" })}</p>
+        <p className="text-xs text-muted-foreground">Créneau prévu : {new Date(intervention.planned_start).toLocaleString("fr-FR", { timeZone: getBusinessTimeZone() })} – {new Date(intervention.planned_end).toLocaleTimeString("fr-FR", { timeZone: getBusinessTimeZone(), hour: "2-digit", minute: "2-digit" })}</p>
         <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs"><p><strong>Client :</strong> {clientName || "Non renseigné"}</p><p><strong>Site :</strong> {siteName || "Non renseigné"}</p><p><strong>Adresse :</strong> {siteAddress || "Non renseignée"}</p><p><strong>Équipement :</strong> {equipmentName || "Non précisé"}</p><p><strong>Technicien :</strong> {technicianName || "Non affecté"}</p><p><strong>Type :</strong> {intervention.intervention_type}</p></div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
@@ -355,7 +356,7 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
         </div>
       </div>
       {!report && !isAssignedTechnician && <p className="text-sm text-muted-foreground">Aucun rapport n’a encore été créé par le technicien affecté.</p>}
-      {report && <p className="text-xs text-muted-foreground">Créé le {new Date(report.created_at).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}{report.submitted_at ? " · Soumis le " + new Date(report.submitted_at).toLocaleString("fr-FR", { timeZone: "Europe/Paris" }) : ""}{report.reviewed_at ? " · Validé le " + new Date(report.reviewed_at).toLocaleString("fr-FR", { timeZone: "Europe/Paris" }) : ""}</p>}
+      {report && <p className="text-xs text-muted-foreground">Créé le {new Date(report.created_at).toLocaleString("fr-FR", { timeZone: getBusinessTimeZone() })}{report.submitted_at ? " · Soumis le " + new Date(report.submitted_at).toLocaleString("fr-FR", { timeZone: getBusinessTimeZone() }) : ""}{report.reviewed_at ? " · Validé le " + new Date(report.reviewed_at).toLocaleString("fr-FR", { timeZone: getBusinessTimeZone() }) : ""}</p>}
       {(canEditDraft || report) && <div className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {input("Date de visite", "visit_date", "date")}
@@ -382,7 +383,7 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
           {refrigerantMovementsQuery.isPending ? <p className="text-xs text-muted-foreground">Chargement de l’historique des fluides…</p>
             : refrigerantMovementsQuery.isError ? <p className="text-xs text-destructive">Impossible de charger l’historique des fluides.</p>
             : refrigerantMovementsQuery.data?.length ? <div className="space-y-2">{refrigerantMovementsQuery.data.map((movement) => <div key={movement.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/40 px-3 py-2 text-sm">
-              <div><p className="font-medium">{movement.refrigerant_code} · {new Date(movement.occurred_on + "T12:00:00").toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}</p><p className="text-xs text-muted-foreground">Rapport validé · {movement.report_id.slice(0, 8)}</p></div>
+              <div><p className="font-medium">{movement.refrigerant_code} · {new Date(movement.occurred_on + "T12:00:00").toLocaleDateString("fr-FR", { timeZone: getBusinessTimeZone() })}</p><p className="text-xs text-muted-foreground">Rapport validé · {movement.report_id.slice(0, 8)}</p></div>
               <div className="text-right text-xs tabular-nums"><p>Ajouté : {Number(movement.added_kg).toLocaleString("fr-FR")} kg</p><p>Récupéré : {Number(movement.recovered_kg).toLocaleString("fr-FR")} kg</p></div>
             </div>)}</div>
             : <p className="text-xs text-muted-foreground">Aucun mouvement de fluide validé n’est encore enregistré pour cet équipement.</p>}
