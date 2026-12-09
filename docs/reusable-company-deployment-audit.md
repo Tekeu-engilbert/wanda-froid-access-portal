@@ -123,3 +123,16 @@ L'inspection des usages de `src/lib/business-time.ts` confirme que le fuseau `Eu
 **Décision technique :** ne pas remplacer globalement le fuseau par UTC et ne pas changer la valeur par défaut tant que le paramètre d'entreprise n'est pas propagé dans tous ces consommateurs. Une modification isolée ferait diverger l'affichage, la conversion UTC, les contrôles de disponibilité et les rapports. La prochaine modification doit fournir une source de configuration unique, validée avec `Intl.DateTimeFormat`, puis transmettre explicitement le fuseau à ces fonctions et composants. Les tests doivent couvrir au minimum `Europe/Paris`, `Africa/Douala` et les transitions d'heure d'été/hiver.
 
 Aucun changement de fuseau ni aucune migration Supabase n'a été appliqué pendant cet audit. Les paramètres actuels de WANDA FROID restent donc inchangés.
+
+
+## 10. Devise configurable — coûts internes des techniciens
+
+Le module de rentabilité utilisait auparavant EUR de manière fixe dans le formulaire, dans l'enregistrement et dans l'affichage des coûts horaires. Il utilise désormais la devise et le fuseau horaire de `company_settings` pour :
+- déterminer la date métier du jour et les dates d'effet des tarifs ;
+- enregistrer la devise courante avec un nouveau coût horaire ;
+- afficher les montants de l'historique selon la devise réellement enregistrée pour chaque période ;
+- afficher la devise de l'entreprise dans la saisie des coûts et frais.
+
+Une migration additive `20261209210000_company_currency_for_labor_costs.sql` retire la contrainte qui limitait ces deux tables à EUR. Les anciennes lignes restent libellées dans leur devise enregistrée ; aucun montant n'est converti automatiquement lors d'un changement de devise. Les anciennes lignes EUR restent donc EUR.
+
+**Non appliqué :** cette migration est uniquement dans le dépôt. Elle n'a pas été exécutée sur le projet Supabase actuel. Le changement ne rend pas encore tous les écrans et tous les documents multi-devises : d'autres composants de facturation, devis et rentabilité doivent encore être audités avant de considérer la devise comme généralisée.
