@@ -9,8 +9,12 @@ export function useCompanyTimezone() {
     queryKey: ["company", "timezone"],
     queryFn: async () => {
       const { data, error } = await supabase.rpc("get_company_timezone");
-      if (error) throw error;
-      return data?.trim() || "UTC";
+      if (!error) return data?.trim() || "UTC";
+
+      // Backward-compatible fallback for installations before the additive RPC migration is applied.
+      const legacy = await supabase.from("company_document_profile").select("timezone").maybeSingle();
+      if (!legacy.error && legacy.data?.timezone?.trim()) return legacy.data.timezone.trim();
+      throw error;
     },
     staleTime: 5 * 60_000,
     retry: 1,
