@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { businessDateTimeToUtc } from "@/lib/business-time";
+import { businessDateTimeToUtc, formatBusinessDateTimeLocal, setBusinessTimeZone } from "@/lib/business-time";
+
+setBusinessTimeZone("Europe/Paris");
 import {
   calculateTechnicianCapacityHours,
   calculateTechnicianFreeSlots,
@@ -278,5 +280,21 @@ describe("technician assignment availability", () => {
       ...base,
       plannedEnd: businessDateTimeToUtc("2026-12-08", "10:30").toISOString(),
     }).state).toBe("multi-day");
+  });
+});
+
+
+describe("company timezone handling", () => {
+  it("converts and formats local appointments in Africa/Douala", () => {
+    const instant = businessDateTimeToUtc("2026-12-07", "09:00", "Africa/Douala");
+    expect(instant.toISOString()).toBe("2026-12-07T08:00:00.000Z");
+    expect(formatBusinessDateTimeLocal(instant, "Africa/Douala")).toEqual({
+      date: "2026-12-07",
+      time: "09:00",
+    });
+  });
+
+  it("rejects nonexistent local times in the configured DST timezone", () => {
+    expect(() => businessDateTimeToUtc("2027-03-28", "02:30", "Europe/Paris")).toThrow();
   });
 });
