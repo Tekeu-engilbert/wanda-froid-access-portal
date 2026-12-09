@@ -199,6 +199,6 @@ Une migration additive `20261209234000_spare_part_cost_currency.sql` est mainten
 - la migration s’arrête si elle ne peut pas établir une devise fiable ; elle ne devine jamais EUR ;
 - les nouveaux coûts du catalogue exigent une devise valide et les consommations héritent de la devise du coût catalogue.
 
-**Non appliquée :** cette migration n’a pas été exécutée sur Supabase. Le code de l’écran de stock et de la rentabilité doit encore être adapté pour saisir, lire et regrouper ces devises avant d’utiliser ces nouvelles colonnes en production.
+**Non appliquée :** cette migration n’a pas été exécutée sur Supabase. L’écran de gestion des pièces a été adapté pour saisir la devise ISO 4217 de chaque référence et afficher coût, prix de vente et marge dans cette devise. Les écrans de consommation et d’historique lisent désormais l’instantané de devise et affichent les totaux séparément par devise. Le module global de rentabilité doit encore être adapté pour regrouper toutes les familles de coûts par devise avant d’utiliser ces données pour des contributions multi-devises.
 
 Le calcul de contribution reste actuellement limité à EUR et certains agrégats de coûts sont encore affichés avec cette hypothèse. Il ne faut donc pas interpréter les contributions comme des marges multi-devises. La prochaine étape est de propager la devise des pièces, des taux horaires et des frais opérationnels jusque dans les rapports et exports, puis de n’agréger que des montants de même devise.
