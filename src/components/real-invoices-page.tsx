@@ -95,7 +95,7 @@ export function RealInvoicesPage() {
   const invoiceTaxComplete = (items.data ?? []).length > 0 && (items.data ?? []).every((item: any) => item.tax_rate != null && item.line_tax_amount != null && item.line_total_ttc != null);
   const totalVat = invoiceTaxComplete ? (items.data ?? []).reduce((sum: number, item: any) => sum + Number(item.line_tax_amount), 0) : null;
   const totalTtc = invoiceTaxComplete ? total + Number(totalVat) : null;
-  const vatBreakdown: Array<{ rate: number; base: number; vat: number }> = invoiceTaxComplete ? (Object.values((items.data ?? []).reduce((groups: Record<string, { rate: number; base: number; vat: number }>, item: any) => {
+  const vatBreakdown: Array<{ rate: number; base: number; vat: number }> = invoiceTaxComplete ? (Object.values((items.data ?? []).reduce((groups: Record<string, { rate: number; base: number; vat: number }>, item: InvoiceItemRow) => {
     const rate = Number(item.tax_rate);
     const key = String(rate);
     const group = groups[key] ?? { rate, base: 0, vat: 0 };
