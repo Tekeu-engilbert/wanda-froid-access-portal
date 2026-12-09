@@ -91,7 +91,7 @@ Deno.serve(async (request: Request) => {
   const pdf = await PDFDocument.create();
   const title = kind === "quote" ? "DEVIS COMMERCIAL" : "PROJET DE FACTURE";
   const reference = kind === "quote" ? document.reference : document.internal_reference;
-  pdf.setTitle(title + " " + reference); pdf.setAuthor(safe(companySettings.company_name, "WANDA FROID"));
+  pdf.setTitle(title + " " + reference); pdf.setAuthor(safe(companySettings.company_name, "Entreprise non configurée"));
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const size: [number, number] = [595.28, 841.89]; const margin = 42; const right = size[0] - margin;
