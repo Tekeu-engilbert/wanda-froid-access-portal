@@ -9,9 +9,6 @@ import { Card, CardContent } from "@/components/ui/card";
 
 type Props = {
   interventionId: string;
-  clientId: string;
-  interventionReference: string;
-  interventionTitle: string;
   interventionStatus: string;
 };
 
@@ -20,9 +17,6 @@ type LinkedQuote = { id: string; reference: string; subject: string; status: str
 
 export function InterventionCommercialHandoff({
   interventionId,
-  clientId,
-  interventionReference,
-  interventionTitle,
   interventionStatus,
 }: Props) {
   const { roles } = useRole();
