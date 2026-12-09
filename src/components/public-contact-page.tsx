@@ -94,22 +94,22 @@ export function PublicContactPage() {
     <section className="bg-white px-5 py-16 sm:px-8">
       <div className="mx-auto grid max-w-7xl items-start gap-10 lg:grid-cols-[.8fr_1.2fr]">
         <aside>
-          <p className="text-xs font-bold uppercase tracking-[.2em] text-[#159FCB]">Votre demande</p>
+          <p className="text-xs font-bold uppercase tracking-[.2em] text-[#076B8D]">Votre demande</p>
           <h2 className="mt-3 text-3xl font-bold text-[#0B1F36]">Un formulaire adapté à votre situation.</h2>
           <p className="mt-5 leading-8 text-slate-600">Indiquez votre profil, le type d'intervention souhaité, la ville et les caractéristiques de l'équipement. Ces informations aideront l'équipe à qualifier votre demande.</p>
           <p className="mt-3 rounded-xl border border-cyan-100 bg-cyan-50/70 p-4 text-sm leading-6 text-[#16445A]">Préparez si possible le type d'équipement, sa marque et les symptômes observés. Vous pouvez laisser vides les informations facultatives si vous ne les connaissez pas.</p>
           <div className="mt-8 grid gap-4">
-            <div className="flex gap-4 rounded-2xl bg-[#F2F7FA] p-5"><Building2 className="shrink-0 text-[#159FCB]" size={24}/><div><h3 className="font-bold text-[#0B1F36]">Professionnels</h3><p className="mt-1 text-sm leading-6 text-slate-600">Précisez votre entreprise, votre activité et les contraintes d'exploitation.</p></div></div>
-            <div className="flex gap-4 rounded-2xl bg-[#F2F7FA] p-5"><House className="shrink-0 text-[#159FCB]" size={24}/><div><h3 className="font-bold text-[#0B1F36]">Particuliers</h3><p className="mt-1 text-sm leading-6 text-slate-600">Indiquez le type de logement et l'équipement concerné.</p></div></div>
-            <div className="flex gap-4 rounded-2xl bg-[#F2F7FA] p-5"><Clock3 className="shrink-0 text-[#159FCB]" size={24}/><div><h3 className="font-bold text-[#0B1F36]">Panne urgente</h3><p className="mt-1 text-sm leading-6 text-slate-600">Signalez si la panne bloque votre activité ou votre confort.</p></div></div>
+            <div className="flex gap-4 rounded-2xl bg-[#F2F7FA] p-5"><Building2 className="shrink-0 text-[#076B8D]" size={24}/><div><h3 className="font-bold text-[#0B1F36]">Professionnels</h3><p className="mt-1 text-sm leading-6 text-slate-600">Précisez votre entreprise, votre activité et les contraintes d'exploitation.</p></div></div>
+            <div className="flex gap-4 rounded-2xl bg-[#F2F7FA] p-5"><House className="shrink-0 text-[#076B8D]" size={24}/><div><h3 className="font-bold text-[#0B1F36]">Particuliers</h3><p className="mt-1 text-sm leading-6 text-slate-600">Indiquez le type de logement et l'équipement concerné.</p></div></div>
+            <div className="flex gap-4 rounded-2xl bg-[#F2F7FA] p-5"><Clock3 className="shrink-0 text-[#076B8D]" size={24}/><div><h3 className="font-bold text-[#0B1F36]">Panne urgente</h3><p className="mt-1 text-sm leading-6 text-slate-600">Signalez si la panne bloque votre activité ou votre confort.</p></div></div>
           </div>
           <img src="https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=1000&q=85" alt="Technicien préparant une intervention technique" loading="lazy" decoding="async" className="mt-8 h-56 w-full rounded-2xl object-cover"/>
-          <Link to="/connexion" className="mt-6 inline-flex items-center gap-2 rounded-sm text-sm font-bold text-[#078DB8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB] focus-visible:ring-offset-2">Déjà client ? Accéder à votre espace <ArrowRight size={16}/></Link>
+          <Link to="/connexion" className="mt-6 inline-flex items-center gap-2 rounded-sm text-sm font-bold text-[#076B8D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB] focus-visible:ring-offset-2">Déjà client ? Accéder à votre espace <ArrowRight size={16}/></Link>
         </aside>
 
         <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/50 sm:p-9">
           <div className="mb-7 border-b border-slate-100 pb-5">
-            <p className="text-xs font-bold uppercase tracking-[.2em] text-[#159FCB]">Prise de contact</p>
+            <p className="text-xs font-bold uppercase tracking-[.2em] text-[#076B8D]">Prise de contact</p>
             <h3 className="mt-2 text-2xl font-bold text-[#0B1F36]">Décrivez votre besoin</h3>
             <p className="mt-2 text-sm leading-6 text-slate-600">Les champs marqués d’un astérisque (*) sont obligatoires. Les autres sont facultatifs.</p>
           </div>
@@ -126,7 +126,7 @@ export function PublicContactPage() {
               </div>
               <div>
                 <span className={labelClass}>Vous êtes *</span>
-                <div className="mt-2 grid grid-cols-2 gap-2">
+                <div role="group" aria-label="Type de client" className="mt-2 grid grid-cols-2 gap-2">
                   <button type="button" onClick={() => set("clientType", "professionnel")} aria-pressed={values.clientType === "professionnel"} className={"rounded-xl border px-4 py-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB] focus-visible:ring-offset-2 " + (values.clientType === "professionnel" ? "border-[#159FCB] bg-cyan-50 text-[#087FA8]" : "border-slate-200 bg-white text-slate-600")}>Professionnel</button>
                   <button type="button" onClick={() => set("clientType", "particulier")} aria-pressed={values.clientType === "particulier"} className={"rounded-xl border px-4 py-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB] focus-visible:ring-offset-2 " + (values.clientType === "particulier" ? "border-[#159FCB] bg-cyan-50 text-[#087FA8]" : "border-slate-200 bg-white text-slate-600")}>Particulier</button>
                 </div>
@@ -216,7 +216,7 @@ export function PublicContactPage() {
 
               <label className="flex items-start gap-3 text-sm leading-6 text-slate-600">
                 <input type="checkbox" className="mt-1 h-4 w-4 accent-[#159FCB]" checked={values.consent} onChange={(e) => set("consent", e.target.checked)} required/>
-                <span>J'accepte que les informations fournies soient utilisées par WANDA FROID pour traiter et suivre ma demande. * <Link to="/confidentialite" className="font-semibold text-[#078DB8] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB]">Lire la politique de confidentialité</Link>.</span>
+                <span>J'accepte que les informations fournies soient utilisées par WANDA FROID pour traiter et suivre ma demande. * <Link to="/confidentialite" className="font-semibold text-[#076B8D] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB]">Lire la politique de confidentialité</Link>.</span>
               </label>
 
               </section>
