@@ -126,3 +126,12 @@ Le contrôle a été étendu aux lignes de facture et à la fonction Edge d'expo
 ### Conclusion de l'audit
 
 Le modèle actuel fournit une piste de versions des brouillons et un export interne contrôlé. Il ne constitue pas encore un système d'émission : il manque toujours le gel immuable de la facture émise, l'identifiant fiscal définitif, le journal d'émission et de transmission, ainsi que le traitement des avoirs et règlements clients. Le workflow d'émission demeure donc désactivé.
+
+
+### Vérification de l'isolation du portail client
+
+Les politiques RLS actuelles de `invoices`, `invoice_items` et `commercial_document_versions` ne donnent aucune lecture directe au rôle client. Les projets de facture et leurs snapshots restent donc réservés aux profils actifs admin/secrétariat ; ils ne sont pas exposés dans le portail client par une politique générique.
+
+La table `invoices` comporte une politique d'insertion réservée à l'équipe, mais les privilèges SQL directs d'insertion et de modification des champs métier sont révoqués pour `authenticated`. La politique RLS ne suffit donc pas à autoriser une écriture sans privilège SQL. Les seules colonnes de facture modifiables directement par ce rôle sont les champs d'archivage, eux-mêmes contrôlés par le déclencheur serveur.
+
+Cette séparation doit être conservée lors de la future mise en place des factures émises : le portail client devra disposer d'une projection dédiée, qui ne publiera que les factures réellement émises et les données strictement nécessaires, jamais les brouillons internes.
