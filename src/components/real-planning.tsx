@@ -260,7 +260,8 @@ function TechnicianAbsencesPanel({ technicians }: { technicians: Technician[] })
   </CardContent></Card>;
 }
 
-export function RealPlanning() {\n  useCompanyTimezone();
+export function RealPlanning() {
+  useCompanyTimezone();
   const { role } = useRole();
   const [view, setView] = useState<"jour" | "semaine" | "mois">("semaine");
   const [anchor, setAnchor] = useState(() => calendarDate(new Date()));
