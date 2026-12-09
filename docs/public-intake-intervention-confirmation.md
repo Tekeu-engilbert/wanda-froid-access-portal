@@ -50,3 +50,9 @@ La migration ajoute le lien unique du brouillon vers l'intervention, autorise le
 ## Limite de recette
 
 Les vérifications de structure et de permissions ont été faites sur le projet Supabase `teko-test`. Un test E2E avec une demande réelle de test, un compte administrateur/secrétaire et un technicien configuré reste nécessaire pour valider le parcours complet dans le navigateur. Aucune intervention réelle n'a été créée pendant cette opération.
+
+## Suivi de l'intervention dans la boîte de réception
+
+Après actualisation de la boîte de réception, l'interface charge les interventions créées à partir des identifiants conservés dans les workflows. Pour chaque demande planifiée, elle affiche la référence, l'intitulé, le statut, les horaires en fuseau `Europe/Paris` et le technicien affecté lorsque son profil actif est disponible. Si les détails de l'intervention ne sont pas lisibles, l'interface conserve l'information de rattachement sans afficher de données inventées.
+
+Aucune notification client ou technicien n'est envoyée par cette fonctionnalité. L'envoi reste une étape séparée qui nécessitera des modèles validés, des coordonnées vérifiées, un historique des envois et une gestion des échecs.
