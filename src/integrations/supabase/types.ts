@@ -2966,6 +2966,10 @@ export type Database = {
         Args: { _due_date?: string; _quote_id: string }
         Returns: string
       }
+      preview_customer_invoice_issue: {
+        Args: { p_invoice_id: string }
+        Returns: Json
+      }
       create_purchase_order: {
         Args: {
           p_expected_date: string
