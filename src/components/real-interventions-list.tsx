@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Tables, TablesInsert } from "@/integrations/supabase/types";
-import { businessDateTimeToUtc, businessWeekday } from "@/lib/business-time";
+import { businessDateTimeToUtc } from "@/lib/business-time";
 import {
   calculateTechnicianCapacityHours,
   type TechnicianAbsenceInterval,
@@ -125,81 +125,29 @@ export function RealInterventionsList() {
     enabled: showForm && canCreate && !isTechnicianOnly,
   });
   const effectiveTechnicianId = isTechnicianOnly ? authQuery.data?.id ?? "" : form.assigned_technician_id;
-  const selectedTechnicianHoursQuery = useQuery({
-    queryKey: ["business", "technician-working-hours", effectiveTechnicianId],
-    enabled: showForm && Boolean(effectiveTechnicianId),
+  const technicianAvailabilityQuery = useQuery({
+    queryKey: ["business", "technician-assignment-preflight", effectiveTechnicianId, form.planned_date, form.start_time, form.end_time],
+    enabled: showForm && Boolean(effectiveTechnicianId) && Boolean(form.planned_date)
+      && Boolean(form.start_time) && Boolean(form.end_time) && form.end_time > form.start_time,
     queryFn: async () => {
-      const { data, error } = await supabase.from("technician_working_hours").select("*")
-        .eq("technician_id", effectiveTechnicianId);
+      const { data, error } = await supabase.rpc("check_technician_assignment_availability", {
+        p_technician_id: effectiveTechnicianId,
+        p_planned_start: businessDateTimeToUtc(form.planned_date, form.start_time).toISOString(),
+        p_planned_end: businessDateTimeToUtc(form.planned_date, form.end_time).toISOString(),
+      });
       if (error) throw error;
-      return data;
+      return data as { available: boolean; state: string; reason: string };
     },
-  });
-  const selectedTechnicianAbsencesQuery = useQuery({
-    queryKey: ["business", "technician-absences", effectiveTechnicianId, form.planned_date, form.start_time, form.end_time],
-    enabled: showForm && Boolean(effectiveTechnicianId) && Boolean(form.planned_date) && Boolean(form.start_time) && Boolean(form.end_time),
-    queryFn: async () => {
-      const slotStart = businessDateTimeToUtc(form.planned_date, form.start_time).toISOString();
-      const slotEnd = businessDateTimeToUtc(form.planned_date, form.end_time).toISOString();
-      const { data, error } = await supabase.from("technician_absences")
-        .select("id,absence_type,starts_at,ends_at")
-        .eq("technician_id", effectiveTechnicianId)
-        .lt("starts_at", slotEnd)
-        .gt("ends_at", slotStart)
-        .order("starts_at", { ascending: true });
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
-  const selectedTechnicianConflictsQuery = useQuery({
-    queryKey: ["business", "technician-assignment-conflicts", effectiveTechnicianId, form.planned_date, form.start_time, form.end_time],
-    enabled: showForm && canViewWorkload && Boolean(effectiveTechnicianId) && Boolean(form.planned_date) && Boolean(form.start_time) && Boolean(form.end_time),
-    queryFn: async () => {
-      const slotStart = businessDateTimeToUtc(form.planned_date, form.start_time).toISOString();
-      const slotEnd = businessDateTimeToUtc(form.planned_date, form.end_time).toISOString();
-      const { data, error } = await supabase.from("interventions")
-        .select("id,reference,title,planned_start,planned_end")
-        .eq("assigned_technician_id", effectiveTechnicianId)
-        .not("status", "in", '("terminee","annulee")')
-        .lt("planned_start", slotEnd)
-        .gt("planned_end", slotStart)
-        .order("planned_start");
-      if (error) throw error;
-      return data ?? [];
-    },
+    staleTime: 0,
   });
   const availabilityWarning = useMemo(() => {
     if (!effectiveTechnicianId || !form.planned_date || !form.start_time || !form.end_time) return null;
-    if (selectedTechnicianHoursQuery.isPending || selectedTechnicianAbsencesQuery.isPending) return "Vérification des horaires et des absences du technicien…";
-    if (selectedTechnicianHoursQuery.isError) return "Les horaires habituels n'ont pas pu être vérifiés. Contrôlez manuellement la disponibilité.";
-    if (selectedTechnicianAbsencesQuery.isError) return "Les absences du technicien n'ont pas pu être vérifiées. Contrôlez manuellement la disponibilité.";
-    if (canViewWorkload && selectedTechnicianConflictsQuery.isPending) return "Vérification des autres interventions de ce technicien…";
-    if (canViewWorkload && selectedTechnicianConflictsQuery.isError) return "Les autres interventions du technicien n'ont pas pu être vérifiées. L'affectation doit être contrôlée avant validation.";
-    if (canViewWorkload && selectedTechnicianConflictsQuery.data?.length) {
-      const conflict = selectedTechnicianConflictsQuery.data[0];
-      return `Conflit avec l'intervention ${conflict.reference} — ${conflict.title} (${new Date(conflict.planned_start).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}). Choisissez un autre créneau ou un autre technicien.`;
-    }
-    const weekday = businessWeekday(form.planned_date);
-    const schedule = selectedTechnicianHoursQuery.data?.find((row) => row.weekday === weekday);
-    if (!schedule) return "Aucun horaire habituel n'est défini pour ce jour. Vérifiez la disponibilité du technicien.";
-    if (!schedule.is_working_day) return "Attention : le technicien n'est normalement pas prévu en travail ce jour.";
-    if (form.start_time < (schedule.starts_at ?? "") || form.end_time > (schedule.ends_at ?? "")) {
-      return `Attention : créneau en dehors des horaires habituels (${schedule.starts_at?.slice(0, 5)}–${schedule.ends_at?.slice(0, 5)}).`;
-    }
-    if (schedule.break_starts_at && schedule.break_ends_at
-      && form.start_time < schedule.break_ends_at.slice(0, 5)
-      && form.end_time > schedule.break_starts_at.slice(0, 5)) {
-      return `Attention : le créneau chevauche la pause (${schedule.break_starts_at.slice(0, 5)}–${schedule.break_ends_at.slice(0, 5)}).`;
-    }
-    const overlappingAbsence = selectedTechnicianAbsencesQuery.data?.[0];
-    if (overlappingAbsence) {
-      const start = new Date(overlappingAbsence.starts_at).toLocaleString("fr-FR", { timeZone: "Europe/Paris" });
-      const end = new Date(overlappingAbsence.ends_at).toLocaleString("fr-FR", { timeZone: "Europe/Paris" });
-      const absenceType = overlappingAbsence.absence_type.replaceAll("_", " ");
-      return `Attention : une absence (${absenceType}) est enregistrée du ${start} au ${end} sur ce créneau.`;
-    }
+    if (form.end_time <= form.start_time) return "L’heure de fin doit être postérieure à l’heure de début.";
+    if (technicianAvailabilityQuery.isPending) return "Vérification serveur des horaires, pauses, absences et interventions…";
+    if (technicianAvailabilityQuery.isError) return "La disponibilité n’a pas pu être vérifiée par le serveur. L’affectation est bloquée jusqu’à une nouvelle vérification.";
+    if (!technicianAvailabilityQuery.data?.available) return technicianAvailabilityQuery.data?.reason ?? "Ce technicien n’est pas disponible sur ce créneau.";
     return null;
-  }, [effectiveTechnicianId, form.planned_date, form.start_time, form.end_time, selectedTechnicianHoursQuery.data, selectedTechnicianHoursQuery.isPending, selectedTechnicianHoursQuery.isError, selectedTechnicianAbsencesQuery.data, selectedTechnicianAbsencesQuery.isPending, selectedTechnicianAbsencesQuery.isError, canViewWorkload, selectedTechnicianConflictsQuery.data, selectedTechnicianConflictsQuery.isPending, selectedTechnicianConflictsQuery.isError]);
+  }, [effectiveTechnicianId, form.planned_date, form.start_time, form.end_time, technicianAvailabilityQuery.data, technicianAvailabilityQuery.isPending, technicianAvailabilityQuery.isError]);
 
   const interventionsQuery = useQuery({
     queryKey: ["business", "interventions"],
@@ -315,6 +263,15 @@ export function RealInterventionsList() {
       if (new Date(`${form.planned_date}T${form.end_time}:00`) <= new Date(`${form.planned_date}T${form.start_time}:00`)) {
         throw new Error("L'heure de fin doit être postérieure à l'heure de début.");
       }
+      const { data: availabilityData, error: availabilityError } = await supabase.rpc("check_technician_assignment_availability", {
+        p_technician_id: isTechnicianOnly ? user.id : form.assigned_technician_id,
+        p_planned_start: businessDateTimeToUtc(form.planned_date, form.start_time).toISOString(),
+        p_planned_end: businessDateTimeToUtc(form.planned_date, form.end_time).toISOString(),
+      });
+      if (availabilityError) throw availabilityError;
+      const availability = availabilityData as { available: boolean; reason: string };
+      if (!availability.available) throw new Error(availability.reason || "Technicien indisponible sur ce créneau.");
+
       const payload: InterventionInsert = {
         client_id: form.client_id,
         site_id: form.site_id,
@@ -474,7 +431,7 @@ export function RealInterventionsList() {
         <div className="space-y-1 sm:col-span-2"><Label>Description</Label><Input maxLength={2000} value={form.description} onChange={(e) => updateForm({ description: e.target.value })} placeholder="Précisions utiles pour l'intervention" /></div>
         <div className="space-y-1 sm:col-span-2"><Label>Notes internes</Label><Input maxLength={2000} value={form.internal_notes} onChange={(e) => updateForm({ internal_notes: e.target.value })} placeholder="Visible uniquement par le personnel habilité" /></div>
         {availabilityWarning && <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 sm:col-span-2">{availabilityWarning} Fuseau horaire : Europe/Paris. Cet avertissement n’empêche pas l’enregistrement ; les conflits réels et les absences restent bloqués par la base de données.</p>}
-        <div className="flex flex-wrap gap-2 sm:col-span-2"><Button type="submit" disabled={createIntervention.isPending || clientsQuery.isPending || sitesQuery.isPending || (!isTechnicianOnly && techniciansQuery.isPending) || selectedTechnicianHoursQuery.isPending || selectedTechnicianAbsencesQuery.isPending || (canViewWorkload && (selectedTechnicianConflictsQuery.isPending || selectedTechnicianConflictsQuery.isError || (selectedTechnicianConflictsQuery.data?.length ?? 0) > 0))}>{createIntervention.isPending ? "Enregistrement…" : "Créer l'intervention"}</Button><Button type="button" variant="outline" disabled={createIntervention.isPending} onClick={() => setShowForm(false)}>Annuler</Button></div>
+        <div className="flex flex-wrap gap-2 sm:col-span-2"><Button type="submit" disabled={createIntervention.isPending || clientsQuery.isPending || sitesQuery.isPending || (!isTechnicianOnly && techniciansQuery.isPending) || technicianAvailabilityQuery.isPending || technicianAvailabilityQuery.isError || !technicianAvailabilityQuery.data?.available}>{createIntervention.isPending ? "Enregistrement…" : "Créer l'intervention"}</Button><Button type="button" variant="outline" disabled={createIntervention.isPending} onClick={() => setShowForm(false)}>Annuler</Button></div>
       </form>
     </CardContent></Card>}
 
