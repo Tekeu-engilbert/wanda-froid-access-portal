@@ -1,4 +1,4 @@
-import { businessDateTimeToUtc, businessWeekday, formatBusinessDateTimeLocal } from "@/lib/business-time";
+import { businessDateTimeToUtc, businessWeekday, formatBusinessDateTimeLocal, getBusinessTimeZone } from "@/lib/business-time";
 
 export type TechnicianScheduleRow = {
   technician_id: string;
@@ -21,9 +21,9 @@ function addBusinessDays(date: string, offset: number) {
   return new Date(Date.UTC(year, month - 1, day + offset)).toISOString().slice(0, 10);
 }
 
-function toBusinessTimestamp(date: string, time: string) {
+function toBusinessTimestamp(date: string, time: string, timeZone = getBusinessTimeZone()) {
   try {
-    return businessDateTimeToUtc(date, time.slice(0, 5)).getTime();
+    return businessDateTimeToUtc(date, time.slice(0, 5), timeZone).getTime();
   } catch {
     return null;
   }
@@ -31,7 +31,7 @@ function toBusinessTimestamp(date: string, time: string) {
 
 /**
  * Returns null when the technician does not have a complete seven-day schedule.
- * Capacity is measured in Europe/Paris local time, with breaks and absences removed.
+ * Capacity is measured in the configured company timezone, with breaks and absences removed.
  */
 export function calculateTechnicianCapacityHours(input: {
   technicianId: string;
@@ -40,6 +40,7 @@ export function calculateTechnicianCapacityHours(input: {
   startDate: string;
   now: number;
   horizon: number;
+  timeZone?: string;
 }) {
   const scheduleByWeekday = new Map(
     input.schedules
@@ -65,8 +66,8 @@ export function calculateTechnicianCapacityHours(input: {
       continue;
     }
 
-    const start = toBusinessTimestamp(date, schedule.starts_at);
-    const end = toBusinessTimestamp(date, schedule.ends_at);
+    const start = toBusinessTimestamp(date, schedule.starts_at, input.timeZone);
+    const end = toBusinessTimestamp(date, schedule.ends_at, input.timeZone);
     if (start === null || end === null || end <= start) {
       complete = false;
       continue;
@@ -81,8 +82,8 @@ export function calculateTechnicianCapacityHours(input: {
 
     let segments: Array<[number, number]> = [[start, end]];
     if (hasBreakStart && hasBreakEnd) {
-      const breakStart = toBusinessTimestamp(date, schedule.break_starts_at!);
-      const breakEnd = toBusinessTimestamp(date, schedule.break_ends_at!);
+      const breakStart = toBusinessTimestamp(date, schedule.break_starts_at!, input.timeZone);
+      const breakEnd = toBusinessTimestamp(date, schedule.break_ends_at!, input.timeZone);
       if (
         breakStart === null
         || breakEnd === null
@@ -139,6 +140,7 @@ export function calculateTechnicianFreeSlots(input: {
   interventions: TechnicianBusyInterval[];
   /** Current instant in milliseconds; defaults to the browser clock. */
   now?: number;
+  timeZone?: string;
 }): TechnicianFreeSlotResult {
   const { technicianId, date, schedule } = input;
   const now = input.now ?? Date.now();
@@ -149,8 +151,8 @@ export function calculateTechnicianFreeSlots(input: {
     return { state: "off", slots: [] };
   }
 
-  const start = toBusinessTimestamp(date, schedule.starts_at);
-  const end = toBusinessTimestamp(date, schedule.ends_at);
+  const start = toBusinessTimestamp(date, schedule.starts_at, input.timeZone);
+  const end = toBusinessTimestamp(date, schedule.ends_at, input.timeZone);
   if (start === null || end === null || end <= start) {
     return { state: "invalid-local-time", slots: [] };
   }
@@ -174,8 +176,8 @@ export function calculateTechnicianFreeSlots(input: {
       && Number.isFinite(busyEnd) && busyEnd > busyStart);
 
   if (hasBreakStart && hasBreakEnd) {
-    const breakStart = toBusinessTimestamp(date, schedule.break_starts_at!);
-    const breakEnd = toBusinessTimestamp(date, schedule.break_ends_at!);
+    const breakStart = toBusinessTimestamp(date, schedule.break_starts_at!, input.timeZone);
+    const breakEnd = toBusinessTimestamp(date, schedule.break_ends_at!, input.timeZone);
     if (
       breakStart === null
       || breakEnd === null
@@ -243,14 +245,15 @@ export function evaluateTechnicianAssignment(input: {
   absences: TechnicianBusyInterval[];
   interventions: TechnicianBusyInterval[];
   now?: number;
+  timeZone?: string;
 }): TechnicianAssignmentAvailability {
   const start = new Date(input.plannedStart).getTime();
   const end = new Date(input.plannedEnd).getTime();
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
     return { state: "invalid-local-time", reason: "Le créneau de l'intervention est invalide." };
   }
-  const localStart = formatBusinessDateTimeLocal(new Date(start)).date;
-  const localEnd = formatBusinessDateTimeLocal(new Date(end - 1)).date;
+  const localStart = formatBusinessDateTimeLocal(new Date(start), input.timeZone).date;
+  const localEnd = formatBusinessDateTimeLocal(new Date(end - 1), input.timeZone).date;
   if (localStart !== localEnd) {
     return { state: "multi-day", reason: "Intervention sur plusieurs jours : vérification détaillée requise." };
   }
@@ -265,12 +268,12 @@ export function evaluateTechnicianAssignment(input: {
     return { state: "off", reason: "Jour non travaillé ou horaires incomplets." };
   }
   const localTime = (timestamp: number) => new Intl.DateTimeFormat("fr-FR", {
-    timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    timeZone: input.timeZone ?? getBusinessTimeZone(), hour: "2-digit", minute: "2-digit", hourCycle: "h23",
   }).format(new Date(timestamp));
   const startTime = localTime(start);
   const endTime = localTime(end);
-  const dayStart = toBusinessTimestamp(localStart, schedule.starts_at);
-  const dayEnd = toBusinessTimestamp(localStart, schedule.ends_at);
+  const dayStart = toBusinessTimestamp(localStart, schedule.starts_at, input.timeZone);
+  const dayEnd = toBusinessTimestamp(localStart, schedule.ends_at, input.timeZone);
   if (dayStart === null || dayEnd === null || dayEnd <= dayStart) {
     return { state: "invalid-local-time", reason: "Les horaires habituels sont invalides." };
   }
@@ -278,8 +281,8 @@ export function evaluateTechnicianAssignment(input: {
     return { state: "outside-hours", reason: `En dehors des horaires habituels (${schedule.starts_at.slice(0, 5)}–${schedule.ends_at.slice(0, 5)}).` };
   }
   if (schedule.break_starts_at && schedule.break_ends_at) {
-    const breakStart = toBusinessTimestamp(localStart, schedule.break_starts_at);
-    const breakEnd = toBusinessTimestamp(localStart, schedule.break_ends_at);
+    const breakStart = toBusinessTimestamp(localStart, schedule.break_starts_at, input.timeZone);
+    const breakEnd = toBusinessTimestamp(localStart, schedule.break_ends_at, input.timeZone);
     if (breakStart === null || breakEnd === null || breakEnd <= breakStart) {
       return { state: "invalid-local-time", reason: "La pause configurée est invalide." };
     }
