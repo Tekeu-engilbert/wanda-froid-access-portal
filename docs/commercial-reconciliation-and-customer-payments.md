@@ -110,3 +110,19 @@ Le contrôle des avis de sécurité Supabase n'a relevé qu'un avertissement dé
 ### Limites maintenues volontairement
 
 Les snapshots de versions conservent l'évolution des brouillons ; ils ne remplacent pas un futur événement d'émission immuable. Aucun numéro fiscal, statut émis, PDF fiscal figé, encaissement client ou avoir client n'est créé. L'étape d'émission reste bloquée jusqu'à validation des informations juridiques manquantes et livraison du workflow complet.
+
+
+## Audit complémentaire des lignes et exports PDF — 9 décembre 2026
+
+Le contrôle a été étendu aux lignes de facture et à la fonction Edge d'export.
+
+- Les lignes `invoice_items` sont protégées par RLS : lecture réservée aux profils actifs admin/secrétariat ; les politiques d'écriture sont limitées aux factures au statut `brouillon`.
+- Les privilèges SQL directs d'insertion, de modification et de suppression restent révoqués pour le rôle `authenticated`. La création initiale des lignes est effectuée dans la fonction privée contrôlée qui transforme un devis accepté.
+- Les modifications de lignes déclenchent `private.snapshot_commercial_document()`. Cette fonction prend un verrou transactionnel par document et enregistre un instantané JSON du document et de ses lignes, avec un numéro de version séquentiel.
+- L'export PDF vérifie le jeton d'authentification, le profil actif et le rôle admin/secrétariat avant de charger le document. Pour une facture, il refuse tout statut autre que `brouillon`.
+- Le PDF de facture porte explicitement les mentions « PROJET — BROUILLON NON FISCAL — NON ÉMIS » et « AUCUNE PREUVE DE PAIEMENT ». Le nom du fichier reste une référence interne ; aucun numéro fiscal n'est attribué.
+- Le PDF reprend les taux et montants de TVA des lignes lorsque disponibles, et précise que les totaux sont indicatifs. Si un taux manque, le TTC global n'est pas calculé.
+
+### Conclusion de l'audit
+
+Le modèle actuel fournit une piste de versions des brouillons et un export interne contrôlé. Il ne constitue pas encore un système d'émission : il manque toujours le gel immuable de la facture émise, l'identifiant fiscal définitif, le journal d'émission et de transmission, ainsi que le traitement des avoirs et règlements clients. Le workflow d'émission demeure donc désactivé.
