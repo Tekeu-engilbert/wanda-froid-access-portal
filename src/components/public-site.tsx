@@ -73,6 +73,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
   const [open,setOpen] = useState(false);
   const [companyProfile, setCompanyProfile] = useState<PublicCompanyProfile>(defaultPublicCompany);
   const [siteContent, setSiteContent] = useState<PublicSiteContent>({ pages: {}, services: [] });
+  const [siteContentLoaded, setSiteContentLoaded] = useState(false);
   useEffect(() => {
     let active = true;
     void (async () => {
@@ -94,11 +95,15 @@ export function PublicLayout({ children }: { children: ReactNode }) {
         const raw = contentData as { pages?: PublicPageContent[]; services?: PublicServiceContent[] };
         const pages = Object.fromEntries((raw.pages ?? []).map((page) => [page.slug, page]));
         setSiteContent({ pages, services: raw.services ?? [] });
+        setSiteContentLoaded(true);
       }
     })();
     return () => { active = false; };
   }, []);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const publicSlugByPath: Record<string,string> = { "/":"accueil", "/services":"services", "/professionnels":"professionnels", "/particuliers":"particuliers", "/realisations":"realisations", "/conseils":"conseils", "/a-propos":"a-propos", "/contact":"contact", "/mentions-legales":"mentions-legales", "/confidentialite":"confidentialite" };
+  const currentPublicSlug = publicSlugByPath[pathname];
+  const currentPublicPage = currentPublicSlug ? siteContent.pages[currentPublicSlug] : undefined;
   useEffect(() => {
     const slugByPath: Record<string,string> = { "/":"accueil", "/services":"services", "/professionnels":"professionnels", "/particuliers":"particuliers", "/realisations":"realisations", "/conseils":"conseils", "/a-propos":"a-propos", "/contact":"contact", "/mentions-legales":"mentions-legales", "/confidentialite":"confidentialite" };
     const page = siteContent.pages[slugByPath[pathname]];
@@ -131,7 +136,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
   }, [pathname, hovered]);
-  const nav = [{to:"/",slug:"accueil",label:"Accueil"},{to:"/professionnels",slug:"professionnels",label:"Professionnels"},{to:"/particuliers",slug:"particuliers",label:"Particuliers"},{to:"/services",slug:"services",label:"Services"},{to:"/realisations",slug:"realisations",label:"Réalisations"},{to:"/conseils",slug:"conseils",label:"Conseils"},{to:"/a-propos",slug:"a-propos",label:"À propos"},{to:"/contact",slug:"contact",label:"Contact"}].map(item=>({...item,label:siteContent.pages[item.slug]?.navigation_label || item.label}));
+  const nav = [{to:"/",slug:"accueil",label:"Accueil"},{to:"/professionnels",slug:"professionnels",label:"Professionnels"},{to:"/particuliers",slug:"particuliers",label:"Particuliers"},{to:"/services",slug:"services",label:"Services"},{to:"/realisations",slug:"realisations",label:"Réalisations"},{to:"/conseils",slug:"conseils",label:"Conseils"},{to:"/a-propos",slug:"a-propos",label:"À propos"},{to:"/contact",slug:"contact",label:"Contact"}].filter(item=>!siteContentLoaded || !!siteContent.pages[item.slug]).map(item=>({...item,label:siteContent.pages[item.slug]?.navigation_label || item.label}));
   return <PublicCompanyContext.Provider value={companyProfile}><PublicSiteContentContext.Provider value={siteContent}><div className="min-h-screen bg-white text-[#172B40]" style={{ "--company-primary": companyProfile.brand_primary, "--company-accent": companyProfile.brand_accent, "--company-background": companyProfile.brand_background } as CSSProperties}>
     <a href="#contenu-principal" className="sr-only z-[60] rounded-md bg-white px-4 py-3 text-sm font-bold text-[#0B1F36] focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#159FCB]">Aller au contenu principal</a>
     <div className="bg-[#0B1F36] text-white" style={{ backgroundColor: companyProfile.brand_primary }}><div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-5 py-2 text-xs sm:px-8"><span className="flex items-center gap-2 text-white/80"><Snowflake size={14} className="shrink-0 text-[#42C5E8]"/> Professionnels & particuliers · Froid et climatisation</span><Link to="/connexion" className="shrink-0 font-semibold text-[#72D9F2] transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#72D9F2]" style={{ color: companyProfile.brand_accent }}>Espace client <ArrowRight className="ml-1 inline" size={13}/></Link></div></div>
@@ -144,7 +149,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
       </div>
       {open&&<nav id="public-mobile-navigation" aria-label="Navigation principale mobile" className="grid gap-1 border-t border-slate-100 bg-white px-5 py-4 animate-in fade-in slide-in-from-top-2 duration-300 motion-reduce:animate-none xl:hidden">{nav.map((n,i)=>{const active=pathname===n.to||(n.to!=="/"&&pathname.startsWith(`${n.to}/`));return <Link onClick={()=>setOpen(false)} style={{ animationDelay: `${i*40}ms`, animationFillMode: "both" }} key={n.to} to={n.to as never} aria-current={active?"page":undefined} className={`rounded-lg px-3 py-3 text-sm font-medium transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB] animate-in fade-in slide-in-from-left-2 duration-300 motion-reduce:animate-none ${active?"bg-cyan-50 text-[#087FA8]":"text-slate-700"}`}>{n.label}</Link>;})}<Link onClick={()=>setOpen(false)} to="/contact" className="mt-2 rounded-full bg-[#087FA8] px-4 py-3 text-center text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B1F36]">Devis / dépannage</Link><Link onClick={()=>setOpen(false)} to="/connexion" className="rounded-lg bg-[#0B1F36] px-3 py-3 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB]">Espace client</Link></nav>}
     </header>
-    <main id="contenu-principal" tabIndex={-1}><div key={pathname} className="animate-in fade-in slide-in-from-bottom-[10px] duration-[250ms] motion-reduce:animate-none">{children}</div></main>
+    <main id="contenu-principal" tabIndex={-1}><div key={pathname} className="animate-in fade-in slide-in-from-bottom-[10px] duration-[250ms] motion-reduce:animate-none">{siteContentLoaded && currentPublicSlug && !currentPublicPage ? <section className="mx-auto max-w-3xl px-5 py-24 text-center"><h1 className="text-2xl font-bold text-[#0B1F36]">Cette page n’est pas disponible.</h1><p className="mt-3 text-sm text-slate-600">Le contenu a été retiré de la publication par l’administrateur de l’entreprise.</p><Link to="/" className="mt-6 inline-flex font-semibold text-[#087FA8]">Retour à l’accueil</Link></section> : children}</div></main>
     <footer className="bg-[#091A2B] text-white">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:px-8 md:grid-cols-[1.4fr_1fr_1fr]">
         <div><Link to="/" aria-label={`${companyProfile.company_name} — retourner à l'accueil`} className="inline-flex rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#72D9F2] focus-visible:ring-offset-4 focus-visible:ring-offset-[#091A2B]">{companyProfile.public_logo_url ? <img src={companyProfile.public_logo_url} alt={companyProfile.company_name} className="mb-5 h-12 max-w-44 object-contain brightness-0 invert"/> : <span className="mb-5 flex items-center gap-2 text-xl font-bold"><Snowflake/>{companyProfile.company_name}</span>}</Link><p className="max-w-sm text-sm leading-7 text-slate-300">{companyProfile.public_description || companyProfile.public_tagline || "Présentation de l’entreprise et de ses prestations."}</p></div>
