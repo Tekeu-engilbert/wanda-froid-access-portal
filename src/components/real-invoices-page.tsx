@@ -111,7 +111,7 @@ export function RealInvoicesPage() {
   const businessToday = new Intl.DateTimeFormat("sv-SE", { timeZone: getBusinessTimeZone(), year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const horizon = new Date(businessToday + "T12:00:00");
   horizon.setDate(horizon.getDate() + 7);
-  const horizonDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(horizon);
+  const horizonDate = new Intl.DateTimeFormat("sv-SE", { timeZone: getBusinessTimeZone(), year: "numeric", month: "2-digit", day: "2-digit" }).format(horizon);
   const activeDrafts = (invoices.data ?? []).filter((invoice: any) => !invoice.archived_at && invoice.status === "brouillon");
   const draftDueOverdue = activeDrafts.filter((invoice: any) => !!invoice.due_date && invoice.due_date < businessToday);
   const draftDueSoon = activeDrafts.filter((invoice: any) => !!invoice.due_date && invoice.due_date >= businessToday && invoice.due_date <= horizonDate);
