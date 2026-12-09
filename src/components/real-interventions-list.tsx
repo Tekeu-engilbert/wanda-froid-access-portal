@@ -12,7 +12,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Tables, TablesInsert } from "@/integrations/supabase/types";
-import { businessDateTimeToUtc } from "@/lib/business-time";
+import { businessDateTimeToUtc, getBusinessTimeZone } from "@/lib/business-time";
+import { useCompanyTimezone } from "@/lib/use-company-timezone";
 import {
   calculateTechnicianCapacityHours,
   type TechnicianAbsenceInterval,
@@ -36,14 +37,14 @@ const typeLabels: Record<string, string> = {
   depannage: "Dépannage", diagnostic: "Diagnostic", maintenance_preventive: "Maintenance préventive",
   installation: "Installation", controle: "Contrôle", autre: "Autre",
 };
-const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: getBusinessTimeZone(), year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 const addBusinessDays = (date: string, offset: number) => {
   const [year, month, day] = date.split("-").map(Number) as [number, number, number];
   return new Date(Date.UTC(year, month - 1, day + offset)).toISOString().slice(0, 10);
 };
 const technicianName = (t: TechnicianOption) => [t.prenom, t.nom].filter(Boolean).join(" ") || "Technicien";
 
-export function RealInterventionsList() {
+export function RealInterventionsList() {\n  useCompanyTimezone();
   const { roles } = useRole();
   const canCreate = canManageBusinessRecords(roles);
   const canViewWorkload = roles.some((role) => role === "admin" || role === "secretaire");
