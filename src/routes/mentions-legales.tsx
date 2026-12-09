@@ -3,10 +3,10 @@ import { LegalNoticePage, PublicLayout } from "@/components/public-site";
 
 export const Route = createFileRoute("/mentions-legales")({
   head: () => ({ meta: [
-    { title: "Mentions légales | WANDA FROID" },
-    { name: "description", content: "Informations légales relatives au site WANDA FROID." },
-    { property: "og:title", content: "Mentions légales | WANDA FROID" },
-    { property: "og:description", content: "Informations sur l’éditeur, l’hébergement et les conditions de publication du site WANDA FROID." },
+    { title: "Mentions légales | Entreprise" },
+    { name: "description", content: "Informations légales relatives à l’éditeur du site." },
+    { property: "og:title", content: "Mentions légales | Entreprise" },
+    { property: "og:description", content: "Informations sur l’éditeur, l’hébergement et les conditions de publication du site." },
   ]}),
   component: () => <PublicLayout><LegalNoticePage /></PublicLayout>,
 });
