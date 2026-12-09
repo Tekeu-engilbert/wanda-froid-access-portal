@@ -50,7 +50,7 @@ function LoginPage() {
         await supabase.auth.signOut();
         setError(profileError
           ? "Impossible de vérifier les autorisations de ce compte. Réessayez dans quelques instants."
-          : "Ce compte n'est pas encore activé. Contactez l'administrateur WANDA FROID.");
+          : "Ce compte n'est pas encore activé. Contactez l’administrateur de votre entreprise.");
         return;
       }
 
@@ -62,7 +62,7 @@ function LoginPage() {
         await supabase.auth.signOut();
         setError(rolesError
           ? "Impossible de charger les rôles de ce compte. Réessayez ultérieurement."
-          : "Aucun rôle n'est attribué à ce compte. Contactez l'administrateur WANDA FROID.");
+          : "Aucun rôle n'est attribué à ce compte. Contactez l’administrateur de votre entreprise.");
         return;
       }
 
