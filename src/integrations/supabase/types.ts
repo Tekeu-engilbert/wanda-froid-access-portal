@@ -2886,6 +2886,10 @@ export type Database = {
         Args: { p_create_client?: boolean; p_existing_client_id?: string | null; p_request_id: string }
         Returns: Json
       }
+      create_site_from_public_intake_request: {
+        Args: { p_address: string; p_city: string; p_request_id: string; p_site_name: string }
+        Returns: Json
+      }
       consume_public_intake_rate_limit: {
         Args: { _ip_hash: string }
         Returns: boolean
