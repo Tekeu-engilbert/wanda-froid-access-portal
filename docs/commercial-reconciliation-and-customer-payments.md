@@ -91,3 +91,22 @@ Ces contrôles ne modifient aucun document et ne rendent pas l'émission disponi
 Lorsque toutes les lignes d'un projet de facture possèdent un taux confirmé, l'écran Factures et le PDF affichent maintenant le récapitulatif par taux : base HT et montant de TVA pour chaque taux distinct, puis total TVA et total TTC indicatifs. Les lignes sans taux continuent de bloquer le calcul global TTC ; aucun taux implicite n'est appliqué.
 
 Ces montants sont des aides de préparation issues du devis accepté, pas une validation fiscale ni une émission.
+
+
+## Audit de sécurité du cycle de brouillon — 9 décembre 2026
+
+Un contrôle direct des privilèges PostgreSQL, politiques RLS et déclencheurs a été réalisé sur `invoices`, `invoice_items`, `commercial_document_versions` et `audit_log`.
+
+Constats vérifiés sur le projet Supabase :
+- `invoices` est protégée par RLS ; les profils authentifiés ne disposent pas de suppression directe et leurs seuls champs modifiables directement sont `archived_at` et `archived_by`, avec horodatage et acteur imposés par le déclencheur serveur ;
+- la création d'un projet de facture passe par la RPC contrôlée qui vérifie le devis accepté, non archivé, le client source et l'absence de projet déjà lié ;
+- les champs d'identité du projet (devis source, client, devise, statut, dates et référence interne) ne sont pas directement modifiables par le client applicatif ;
+- les écritures directes authentifiées sur `invoice_items` sont révoquées ; les lignes sont créées par le chemin contrôlé côté serveur et les politiques RLS ne permettent pas de modifier les lignes d'un document non brouillon ;
+- `commercial_document_versions` est lisible par les profils actifs admin/secrétariat, mais aucune permission INSERT/UPDATE/DELETE n'est accordée aux rôles authentifiés ; les snapshots sont produits par le déclencheur privé `private.snapshot_commercial_document()` ;
+- `audit_log` reste en lecture admin seulement. Il n'existe pas encore de journal d'émission de facture client, ce qui confirme que le workflow fiscal ne doit pas être activé.
+
+Le contrôle des avis de sécurité Supabase n'a relevé qu'un avertissement déjà connu : la protection Auth contre les mots de passe compromis est désactivée. Aucun nouvel avertissement de sécurité lié aux factures n'a été détecté.
+
+### Limites maintenues volontairement
+
+Les snapshots de versions conservent l'évolution des brouillons ; ils ne remplacent pas un futur événement d'émission immuable. Aucun numéro fiscal, statut émis, PDF fiscal figé, encaissement client ou avoir client n'est créé. L'étape d'émission reste bloquée jusqu'à validation des informations juridiques manquantes et livraison du workflow complet.
