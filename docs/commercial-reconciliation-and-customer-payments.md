@@ -135,3 +135,23 @@ Les politiques RLS actuelles de `invoices`, `invoice_items` et `commercial_docum
 La table `invoices` comporte une politique d'insertion réservée à l'équipe, mais les privilèges SQL directs d'insertion et de modification des champs métier sont révoqués pour `authenticated`. La politique RLS ne suffit donc pas à autoriser une écriture sans privilège SQL. Les seules colonnes de facture modifiables directement par ce rôle sont les champs d'archivage, eux-mêmes contrôlés par le déclencheur serveur.
 
 Cette séparation doit être conservée lors de la future mise en place des factures émises : le portail client devra disposer d'une projection dédiée, qui ne publiera que les factures réellement émises et les données strictement nécessaires, jamais les brouillons internes.
+
+
+## Contrôles du rapprochement opérationnel — 9 décembre 2026
+
+Le panneau de rentabilité inclut maintenant des contrôles de cohérence du parcours opérationnel et commercial, en lecture seule :
+
+- intervention terminée (détection par `completed_at` renseigné) sans rapport d'intervention validé ;
+- rapport validé sans devis source associé via `quotes.source_intervention_report_id` ;
+- devis accepté non archivé sans intervention liée ;
+- devis accepté sans projet de facture associé ;
+- devis accepté dont le projet de facture associé est archivé ;
+- facture dont le client ou la devise ne correspond pas au devis source.
+
+Les lectures sont paginées par lots de 500 lignes pour éviter la limite de réponse standard. Les contrôles n'effectuent aucune correction automatique et ne modifient aucune donnée. Les anomalies sont présentées comme des éléments à examiner, sans créer artificiellement un lien ni réactiver un document archivé.
+
+### État de la base au moment du contrôle
+
+Sur le projet Supabase `teko-test`, les tables `quotes`, `interventions`, `intervention_reports` et `invoices` contenaient chacune zéro ligne au moment de la vérification. Les compteurs d'anomalies à zéro sont donc uniquement un état initial vide ; ils ne prouvent pas que le cycle complet a été testé avec des données réelles. Un test métier de bout en bout restera nécessaire après création de données de recette représentatives.
+
+Les statuts financiers restent inchangés : aucune facture client émise, aucun encaissement client, aucun impayé et aucun chiffre d'affaires facturé ne sont calculés par ce panneau.
