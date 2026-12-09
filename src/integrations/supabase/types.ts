@@ -2890,6 +2890,32 @@ export type Database = {
       }
     }
     Functions: {
+      get_public_company_profile: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          company_name: string
+          country: string
+          activity_code: string
+          siren: string
+          siret: string
+          vat_number: string
+          legal_form: string
+          registration_details: string
+          legal_mentions: string
+          contact_phone: string
+          contact_email: string
+          website: string
+          registered_address: string
+          postal_code: string
+          city: string
+          public_tagline: string
+          public_description: string
+          public_logo_url: string
+          brand_primary: string
+          brand_accent: string
+          brand_background: string
+        }[]
+      }
       cancel_intervention_part_usage: {
         Args: { p_reason: string; p_usage_id: string }
         Returns: undefined
