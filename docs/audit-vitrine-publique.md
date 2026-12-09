@@ -606,3 +606,19 @@ Fichiers modifiés :
 - src/components/public-contact-page.tsx
 
 La vérification porte sur le texte blanc des boutons principaux. Les états désactivés et les autres composants nécessitent encore une mesure sur l'interface rendue.
+
+
+## 28. Transparence de la galerie et sémantique des filtres — 9 décembre 2026
+
+### Corrections appliquées
+- [x] Le titre de la page Réalisations a été reformulé : « Des environnements au cœur de nos métiers ». Il ne suggère plus que la galerie actuelle prouve un savoir-faire déjà exécuté sur des chantiers WANDA FROID. Le texte d'introduction et les cartes continuent d'indiquer explicitement que les visuels sont des illustrations.
+- [x] Le conteneur des filtres de la page Conseils expose désormais un groupe nommé (role="group" et aria-label) afin que l'intitulé du filtre soit correctement associé aux boutons pour les technologies d'assistance. Les boutons conservent leur état aria-pressed et l'annonce du nombre de résultats.
+
+Fichier modifié : src/components/public-site.tsx.
+
+### Contrôles restant à effectuer
+- [ ] Vérifier la navigation clavier dans les filtres, notamment la lisibilité de l'état sélectionné.
+- [ ] Tester le rendu des pages Réalisations et Conseils sur petits écrans et avec un lecteur d'écran.
+- [ ] Remplacer les visuels génériques par des photos de chantiers authentiques uniquement après vérification et autorisation.
+
+Ces corrections améliorent la précision éditoriale et la sémantique accessible. Elles ne constituent ni une validation juridique des pages légales ni une recette visuelle sur appareils réels.
