@@ -24,7 +24,7 @@ export function PublicSitePagesAdmin() {
   const [feedback,setFeedback] = useState("");
   async function load() {
     setLoading(true);
-    const {data,error} = await (supabase as any).from("public_site_pages").select("*").order("display_order").order("slug");
+    const {data,error} = await supabase.from("public_site_pages").select("*").order("display_order").order("slug");
     if(error) setFeedback("Impossible de charger les pages. Vérifiez vos droits administrateur.");
     else setPages((data ?? []) as Page[]);
     setLoading(false);
@@ -44,9 +44,9 @@ export function PublicSitePagesAdmin() {
       setFeedback("Le libellé, le titre principal et le titre SEO sont obligatoires."); return;
     }
     setSaving(true);setFeedback("");
-    const payload={navigation_label:form.navigation_label.trim(),eyebrow:form.eyebrow.trim(),hero_title:form.hero_title.trim(),hero_text:form.hero_text.trim(),meta_title:form.meta_title.trim(),meta_description:form.meta_description.trim(),content_blocks:blocks,is_published:form.is_published,display_order:Number(form.display_order),updated_at:new Date().toISOString()};
+    const payload={navigation_label:form.navigation_label.trim(),eyebrow:form.eyebrow.trim(),hero_title:form.hero_title.trim(),hero_text:form.hero_text.trim(),meta_title:form.meta_title.trim(),meta_description:form.meta_description.trim(),content_blocks:blocks as import("@/integrations/supabase/types").Json,is_published:form.is_published,display_order:Number(form.display_order),updated_at:new Date().toISOString()};
     const result=editingId
-      ? await (supabase as any).from("public_site_pages").update(payload).eq("id",editingId)
+      ? await supabase.from("public_site_pages").update(payload).eq("id",editingId)
       : await (supabase as any).from("public_site_pages").upsert({...payload,slug:form.slug},{onConflict:"slug"});
     if(result.error)setFeedback("Enregistrement impossible : vérifiez les champs et vos droits.");
     else {setFeedback("Page enregistrée.");reset();await load();}
