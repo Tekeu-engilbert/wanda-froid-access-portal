@@ -28,7 +28,7 @@ export function RealQuotesList() {
  const [showReminders,setShowReminders] = useState(false);
  const [showForm,setShowForm] = useState(false);
  const [form,setForm] = useState({client_id:"",intervention_id:"",subject:"",description:"",valid_until:"",currency:"",payment_terms:"",delivery_terms:""});
- const companyCurrency = useQuery({queryKey:["company","document-profile","quote-currency"],queryFn:async()=>{const {data,error}=await (supabase as any).from("company_document_profile").select("currency").maybeSingle();if(error)throw error;return data?.currency?.trim()?.toUpperCase() || ""; }});
+ const companyCurrency = useQuery({queryKey:["company","document-profile","quote-currency"],queryFn:async()=>{const {data,error}=await supabase.from("company_document_profile").select("currency").maybeSingle();if(error)throw error;return data?.currency?.trim()?.toUpperCase() || ""; }});
  useEffect(()=>{if(companyCurrency.data && !form.currency)setForm(current=>({...current,currency:companyCurrency.data}));},[companyCurrency.data,form.currency]);
 
  const clients = useQuery({queryKey:["business","quotes","clients"],queryFn:async()=>{const {data,error}=await supabase.from("clients").select("id,display_name").eq("status","actif").order("display_name");if(error)throw error;return data as Pick<Client,"id"|"display_name">[]}});
