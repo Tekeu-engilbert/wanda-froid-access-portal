@@ -30,11 +30,11 @@ export function CommercialReconciliationPanel() {
     queryFn: async () => {
       const [quotes, invoices, items, quoteItems, interventions, clients] = await Promise.all([
         allRows<Quote>(() => supabase.from("quotes").select("id,reference,client_id,intervention_id,subject,currency,issue_date").eq("status", "accepte").is("archived_at", null).order("issue_date", { ascending: false }) as unknown as RowQuery<Quote>),
-        allRows<Invoice>(() => (supabase as any).from("invoices").select("id,source_quote_id,internal_reference,status,archived_at,issue_date,currency")),
-        allRows<InvoiceItem>(() => (supabase as any).from("invoice_items").select("invoice_id,line_total_ht")),
-        allRows<QuoteItem>(() => (supabase as any).from("quote_items").select("quote_id,line_total_ht,quantity,unit_price,discount_percent")),
-        allRows<Intervention>(() => (supabase as any).from("interventions").select("id,reference")),
-        allRows<Client>(() => (supabase as any).from("clients").select("id,display_name")),
+        allRows<Invoice>(() => supabase.from("invoices").select("id,source_quote_id,internal_reference,status,archived_at,issue_date,currency") as unknown as RowQuery<Invoice>),
+        allRows<InvoiceItem>(() => supabase.from("invoice_items").select("invoice_id,line_total_ht") as unknown as RowQuery<InvoiceItem>),
+        allRows<QuoteItem>(() => supabase.from("quote_items").select("quote_id,line_total_ht,quantity,unit_price,discount_percent") as unknown as RowQuery<QuoteItem>),
+        allRows<Intervention>(() => supabase.from("interventions").select("id,reference") as unknown as RowQuery<Intervention>),
+        allRows<Client>(() => supabase.from("clients").select("id,display_name") as unknown as RowQuery<Client>),
       ]);
       return { quotes, invoices, items, quoteItems, interventions, clients };
     },
