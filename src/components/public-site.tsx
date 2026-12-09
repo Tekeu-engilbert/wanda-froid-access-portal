@@ -65,7 +65,16 @@ export function PublicLayout({ children }: { children: ReactNode }) {
       const { data, error } = await (supabase as any).rpc("get_public_company_profile");
       if (!active || error) return;
       const row = Array.isArray(data) ? data[0] : data;
-      if (row) setCompanyProfile({ ...defaultPublicCompany, ...row });
+      if (row) setCompanyProfile({
+        ...defaultPublicCompany,
+        ...row,
+        company_name: typeof row.company_name === "string" && row.company_name.trim() ? row.company_name.trim() : defaultPublicCompany.company_name,
+        public_tagline: typeof row.public_tagline === "string" && row.public_tagline.trim() ? row.public_tagline.trim() : defaultPublicCompany.public_tagline,
+        brand_primary: /^#[0-9a-fA-F]{6}$/.test(row.brand_primary ?? "") ? row.brand_primary : defaultPublicCompany.brand_primary,
+        brand_accent: /^#[0-9a-fA-F]{6}$/.test(row.brand_accent ?? "") ? row.brand_accent : defaultPublicCompany.brand_accent,
+        brand_background: /^#[0-9a-fA-F]{6}$/.test(row.brand_background ?? "") ? row.brand_background : defaultPublicCompany.brand_background,
+        public_logo_url: typeof row.public_logo_url === "string" && /^https:\/\//i.test(row.public_logo_url) ? row.public_logo_url : "",
+      });
     })();
     return () => { active = false; };
   }, []);
