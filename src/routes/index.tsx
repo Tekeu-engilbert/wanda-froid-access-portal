@@ -4,9 +4,9 @@ import { HomePage, PublicLayout } from "@/components/public-site";
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
     { title: "WANDA FROID | Froid commercial, climatisation & maintenance" },
-    { name: "description", content: "Installation, maintenance et dépannage frigorifique et climatisation pour les professionnels et les particuliers." },
-    { property: "og:title", content: "WANDA FROID — Le froid maîtrisé, votre confort assuré" },
-    { property: "og:description", content: "Des solutions de réfrigération et de climatisation pour les professionnels et les particuliers." },
+    { name: "description", content: "Présentation des prestations de froid commercial, climatisation, maintenance et dépannage pour les professionnels et les particuliers." },
+    { property: "og:title", content: "WANDA FROID — Froid, climatisation et maintenance" },
+    { property: "og:description", content: "Froid et climatisation : découvrez les prestations présentées par WANDA FROID et préparez votre demande." },
     { property: "og:type", content: "website" },
   ]}),
   component: () => <PublicLayout><HomePage /></PublicLayout>,
