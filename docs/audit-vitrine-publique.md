@@ -674,6 +674,7 @@ Le répertoire `src/test` contient des tests unitaires et de routage, mais aucun
 - La boîte charge les demandes du site depuis public_intake_requests et les demandes des clients connectés depuis client_service_requests.
 - Les demandes publiques peuvent être qualifiées avec une étape et une note interne ; les événements sont conservés dans une table d'historique distincte.
 - L'équipe peut rattacher une demande à un client actif existant ou créer une fiche client préremplie.
+- Après rattachement du client, l'équipe peut saisir le nom, l'adresse précise et la ville pour créer un site ERP lié au client.
 - Pour une demande de type devis, un devis brouillon est créé et lié au client.
 - Les opérations sont réservées aux profils actifs Administrateur et Secrétaire via RLS, privilèges SQL et une fonction SECURITY INVOKER.
 
@@ -683,7 +684,7 @@ Le répertoire `src/test` contient des tests unitaires et de routage, mais aucun
 
 | Priorité | Rupture | Conséquence |
 |---|---|---|
-| P0 | La création/rattachement du client est disponible, mais le site n'est pas encore créé depuis la demande. | Il faut recueillir une adresse précise avant de poursuivre vers une intervention. |
+| P0 | La création/rattachement du client et la création d'un site avec adresse vérifiée sont désormais disponibles depuis la demande. | **Partiellement résolu** : le site est créé après saisie humaine de son adresse ; l'équipement et la planification d'intervention restent à compléter. |
 | P0 | Le devis brouillon est généré uniquement pour le motif « devis » ; il n'est pas chiffré ni envoyé. | Un membre habilité doit vérifier, compléter les lignes et valider le document. |
 | P0 | Aucun parcours de création/préparation d'intervention depuis la demande. | Le site, le matériel éventuel, le créneau et l'affectation doivent être qualifiés avant planification. |
 | P1 | La note interne et l'historique sont disponibles ; l'affectation à un responsable n'est pas encore proposée dans l'interface. | La responsabilité de traitement reste à organiser. |
@@ -729,7 +730,7 @@ Points à surveiller :
 
 ### 31.7 Conclusion de l'audit
 
-La vitrine et l'ERP partagent une infrastructure de réception Supabase et une boîte interne protégée. **La préqualification, le rattachement/création contrôlée du client et la création d'un devis brouillon sont maintenant implémentés dans le code et le schéma Supabase.** Le raccordement métier reste incomplet pour les sites, équipements, interventions, contrats, affectations et notifications. La validation de bout en bout avec un compte Administrateur/Secrétaire et une demande réelle reste nécessaire avant de déclarer le parcours opérationnel en production.
+La vitrine et l'ERP partagent une infrastructure de réception Supabase et une boîte interne protégée. **La préqualification, le rattachement/création contrôlée du client, la création d'un site avec adresse vérifiée et la création d'un devis brouillon sont maintenant implémentés dans le code et le schéma Supabase.** Le raccordement métier reste incomplet pour les sites, équipements, interventions, contrats, affectations et notifications. La validation de bout en bout avec un compte Administrateur/Secrétaire et une demande réelle reste nécessaire avant de déclarer le parcours opérationnel en production.
 
 ### 31.8 Limites de vérification
 
