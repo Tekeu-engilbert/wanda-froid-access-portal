@@ -1,15 +1,15 @@
--- WANDA FROID — paramètres généraux de l’entreprise
+-- Paramètres généraux de l'entreprise pour une installation autonome
 -- Configuration modifiable uniquement par un administrateur actif.
 -- Les coordonnées bancaires ne sont jamais recopiées dans le journal d’audit.
 
 create table if not exists public.company_settings (
   id smallint primary key default 1 check (id = 1),
-  company_name text not null default 'WANDA FROID',
-  country text not null default 'France',
-  activity_code text not null default '43.22B',
-  siren text not null default '130953920',
-  siret text not null default '13095392000019',
-  vat_number text not null default 'FR35130953920',
+  company_name text not null default '',
+  country text not null default '',
+  activity_code text not null default '',
+  siren text not null default '',
+  siret text not null default '',
+  vat_number text not null default '',
   registered_address text,
   postal_code text,
   city text,
@@ -27,7 +27,7 @@ create table if not exists public.company_settings (
   bic text,
   payment_terms text,
   legal_mentions text,
-  timezone text not null default 'Europe/Paris',
+  timezone text not null default 'UTC',
   currency text not null default 'EUR',
   profile_completed boolean not null default false,
   fiscal_information_confirmed boolean not null default false,
