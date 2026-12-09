@@ -190,7 +190,7 @@ export function AdminSettingsPage() {
       <div className="mt-4 space-y-1.5"><Label htmlFor="legal_mentions">Mentions légales complémentaires</Label><Textarea id="legal_mentions" rows={4} value={form.legal_mentions} onChange={(e) => update("legal_mentions", e.target.value)} placeholder="Mentions obligatoires applicables, autorisations, assurances, médiation…" /></div>
     </Section>
 
-    <Section icon={FileText} title="Fiscalité et TVA" description="Ne confirmez cette section qu’après vérification du régime applicable à WANDA FROID.">
+    <Section icon={FileText} title="Fiscalité et TVA" description="Ne confirmez cette section qu’après vérification du régime applicable à votre entreprise.">
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label="N° de TVA intracommunautaire" name="vat_number" value={form.vat_number} onChange={update} />
         <FormField label="Régime fiscal / régime de TVA" name="tax_regime" value={form.tax_regime} onChange={update} placeholder="À confirmer selon justificatif" />
