@@ -11,7 +11,7 @@ import { Inbox, RefreshCw } from "lucide-react";
 type IntakeStatus = "nouvelle" | "en_cours" | "traitee" | "archivee";
 type ClientRequestStatus = "nouvelle" | "en_cours" | "en_attente" | "traitee" | "archivee";
 type ClientServiceRequest = { id: string; requester_id: string; client_id: string; request_type: string; subject: string; message: string; urgency: string; status: ClientRequestStatus; created_at: string; updated_at: string };
-type IntakeRequest = {
+type IntakeWorkflow = { request_id: string; qualification_status: string; internal_note: string | null; assigned_to: string | null; matched_client_id: string | null; matched_site_id: string | null; created_quote_id: string | null; created_intervention_id: string | null; updated_at: string };\ntype IntakeRequest = {
   id: string;
   client_type: string;
   contact_name: string;
@@ -34,7 +34,7 @@ const statusLabels: Record<IntakeStatus, string> = {
   archivee: "Archivée",
 };
 
-const requestTypeLabels: Record<string, string> = {
+const qualificationLabels: Record<string, string> = { a_qualifier: "À qualifier", qualifiee: "Qualifiée", en_attente_client: "En attente du client", convertie: "Convertie", sans_suite: "Sans suite" };\n\nconst requestTypeLabels: Record<string, string> = {
   devis: "Demande de devis",
   depannage: "Dépannage",
   installation: "Installation",
@@ -57,7 +57,7 @@ function formatDate(value: string) {
 
 export function PublicIntakeInbox() {
   const [requests, setRequests] = useState<IntakeRequest[]>([]);
-  const [clientRequests, setClientRequests] = useState<ClientServiceRequest[]>([]);
+  const [clientRequests, setClientRequests] = useState<ClientServiceRequest[]>([]);\n  const [workflows, setWorkflows] = useState<Record<string, IntakeWorkflow>>({});\n  const [savingWorkflowId, setSavingWorkflowId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -68,17 +68,17 @@ export function PublicIntakeInbox() {
     setLoading(true);
     setLoadError(false);
     try {
-      const [publicResult, clientResult] = await Promise.all([
+      const [publicResult, clientResult, workflowResult] = await Promise.all([
         supabase.from("public_intake_requests").select("*").order("created_at", { ascending: false }).limit(100),
-        supabase.from("client_service_requests").select("id,requester_id,client_id,request_type,subject,message,urgency,status,created_at,updated_at").order("created_at", { ascending: false }).limit(100),
+        supabase.from("client_service_requests").select("id,requester_id,client_id,request_type,subject,message,urgency,status,created_at,updated_at").order("created_at", { ascending: false }).limit(100),\n        supabase.from("public_intake_workflows").select("request_id,qualification_status,internal_note,assigned_to,matched_client_id,matched_site_id,created_quote_id,created_intervention_id,updated_at"),
       ]);
       if (publicResult.error) throw publicResult.error;
-      if (clientResult.error) throw clientResult.error;
+      if (clientResult.error) throw clientResult.error;\n      if (workflowResult.error) throw workflowResult.error;
       setRequests((publicResult.data ?? []) as IntakeRequest[]);
-      setClientRequests((clientResult.data ?? []) as ClientServiceRequest[]);
+      setClientRequests((clientResult.data ?? []) as ClientServiceRequest[]);\n      setWorkflows(Object.fromEntries(((workflowResult.data ?? []) as IntakeWorkflow[]).map((item) => [item.request_id, item])));
     } catch {
       setRequests([]);
-      setClientRequests([]);
+      setClientRequests([]);\n      setWorkflows({});
       setLoadError(true);
     } finally {
       setLoading(false);
@@ -126,6 +126,57 @@ export function PublicIntakeInbox() {
       toast.error("Impossible de joindre le serveur. Le statut n'a pas été modifié.");
     } finally {
       setUpdatingId(null);
+    }
+  }
+
+  function editWorkflow(requestId: string, patch: Partial<IntakeWorkflow>) {
+    setWorkflows((current) => ({
+      ...current,
+      [requestId]: {
+        request_id: requestId,
+        qualification_status: "a_qualifier",
+        internal_note: null,
+        assigned_to: null,
+        matched_client_id: null,
+        matched_site_id: null,
+        created_quote_id: null,
+        created_intervention_id: null,
+        updated_at: new Date().toISOString(),
+        ...current[requestId],
+        ...patch,
+      },
+    }));
+  }
+
+  async function saveWorkflow(requestId: string) {
+    const workflow = workflows[requestId] ?? {
+      request_id: requestId, qualification_status: "a_qualifier", internal_note: null,
+      assigned_to: null, matched_client_id: null, matched_site_id: null,
+      created_quote_id: null, created_intervention_id: null, updated_at: new Date().toISOString(),
+    };
+    setSavingWorkflowId(requestId);
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData.user) throw new Error("Session absente");
+      const { error } = await supabase.from("public_intake_workflows").upsert({
+        request_id: requestId,
+        qualification_status: workflow.qualification_status,
+        internal_note: workflow.internal_note?.trim() || null,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "request_id" });
+      if (error) throw error;
+      const { error: eventError } = await supabase.from("public_intake_workflow_events").insert({
+        request_id: requestId, actor_id: authData.user.id,
+        event_type: "qualification_mise_a_jour",
+        details: { qualification_status: workflow.qualification_status, note_updated: true },
+      });
+      if (eventError) throw eventError;
+      toast.success("Qualification enregistrée.");
+      await loadRequests();
+    } catch {
+      toast.error("Impossible d'enregistrer la qualification. Vérifiez vos droits et réessayez.");
+    } finally {
+      setSavingWorkflowId(null);
     }
   }
 
@@ -257,6 +308,37 @@ export function PublicIntakeInbox() {
                         <SelectItem value="archivee">Archivée</SelectItem>
                       </SelectContent>
                     </Select>
+                  </div>
+                  <div className="space-y-3 rounded-lg border border-primary/15 bg-primary/[0.03] p-4">
+                    <div>
+                      <p className="text-sm font-semibold text-navy">Qualification ERP</p>
+                      <p className="text-xs text-muted-foreground">Cette étape prépare la reprise dans l’ERP sans créer automatiquement de client, devis ou intervention.</p>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+                      <div className="space-y-1">
+                        <label className="text-xs font-medium" htmlFor={`qualification-${request.id}`}>Étape de qualification</label>
+                        <Select value={workflows[request.id]?.qualification_status ?? "a_qualifier"} onValueChange={(value) => editWorkflow(request.id, { qualification_status: value })}>
+                          <SelectTrigger id={`qualification-${request.id}`}><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="a_qualifier">À qualifier</SelectItem>
+                            <SelectItem value="qualifiee">Qualifiée</SelectItem>
+                            <SelectItem value="en_attente_client">En attente du client</SelectItem>
+                            <SelectItem value="convertie">Convertie</SelectItem>
+                            <SelectItem value="sans_suite">Sans suite</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-xs font-medium" htmlFor={`internal-note-${request.id}`}>Note interne (non visible par le demandeur)</label>
+                        <Input id={`internal-note-${request.id}`} value={workflows[request.id]?.internal_note ?? ""} maxLength={4000} placeholder="Précisions, vérifications à faire, rappel à effectuer…" onChange={(event) => editWorkflow(request.id, { internal_note: event.target.value })} />
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs text-muted-foreground">{workflows[request.id]?.matched_client_id ? "Client déjà rattaché" : "Aucun client ERP rattaché"} · {workflows[request.id]?.created_quote_id ? "Devis créé" : "Aucun devis créé"} · {workflows[request.id]?.created_intervention_id ? "Intervention créée" : "Aucune intervention créée"}</span>
+                      <Button size="sm" onClick={() => void saveWorkflow(request.id)} disabled={savingWorkflowId === request.id}>
+                        {savingWorkflowId === request.id ? "Enregistrement…" : "Enregistrer la qualification"}
+                      </Button>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
