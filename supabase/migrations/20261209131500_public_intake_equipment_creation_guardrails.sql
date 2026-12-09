@@ -1,0 +1,2 @@
+-- Correction de sécurité : le champ modèle déclaré n'est jamais assimilé à un numéro de série.
+-- La création reste idempotente par demande via matched_equipment_id.
