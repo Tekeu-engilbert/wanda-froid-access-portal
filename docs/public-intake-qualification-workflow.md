@@ -37,7 +37,7 @@ La conversion passe par la fonction SQL `convert_public_intake_request`, exécut
 - La création d'équipement passe par `create_equipment_from_public_intake_request` (SECURITY INVOKER). Elle exige un profil actif Administrateur ou Secrétaire, un client et un site actif appartenant à ce client, refuse les demandes classées sans suite et rattache l'équipement à la demande de façon idempotente.
 - Le modèle déclaré reste dans le champ `model` : il n'est jamais interprété comme un numéro de série. Aucun numéro de série n'est inventé.
 - Le rattachement d'un équipement existant passe par `link_equipment_to_public_intake_request` (SECURITY INVOKER). La fonction vérifie que l'équipement appartient exactement au client et au site liés à la demande et refuse les équipements retirés. Le sélecteur ERP ne propose que les équipements du site concerné.
-- Aucune intervention n'est planifiée automatiquement : le schéma intervention exige un site valide, un créneau de début/fin et des contrôles d'affectation. L'adresse précise du site et le créneau doivent être confirmés avant cette étape.
+- La fonction `create_public_intake_intervention_draft` prépare un brouillon distinct, sans insérer dans `interventions`. Elle exige un client et un site actif, conserve l'équipement éventuellement lié, les symptômes, le message, l'urgence et le créneau souhaité. Les demandes de devis sont exclues de ce parcours ; les demandes classées sans suite sont refusées. La création est idempotente et historisée.\n- Le brouillon ne comporte ni date/heure planifiée ni technicien affecté. Aucune intervention réelle, réservation de créneau, notification ou ordre de travail n'est créé. Le contrôle des disponibilités et absences des techniciens devra précéder la planification effective.
 - Aucun e-mail ou SMS n'est envoyé au client lors de la conversion.
 - Les demandes publiques et les demandes envoyées depuis l'espace client restent deux flux distincts.
 
@@ -50,10 +50,10 @@ La conversion passe par la fonction SQL `convert_public_intake_request`, exécut
 
 ## Contrôles effectués
 
-- Les migrations de workflow, de conversion, de création de site, de données structurées et de création et de rattachement contrôlés d'équipement ont été appliquées au projet Supabase `teko-test`.
+- Les migrations de workflow, de conversion, de création de site, de données structurées, de création/rattachement contrôlés d'équipement et de brouillon d'intervention ont été appliquées au projet Supabase `teko-test`.
 - Les fonctions `create_equipment_from_public_intake_request` et `link_equipment_to_public_intake_request` sont SECURITY INVOKER ; leur exécution est refusée à `anon` et autorisée à `authenticated`, avec contrôle du rôle actif dans chaque fonction.
 - La fonction Edge `public-intake` a été redéployée en version 21 (JWT non requis, conformément au formulaire public) pour enregistrer les nouveaux champs.
-- RLS est activée sur les deux tables de suivi.
+- RLS est activée sur les tables de suivi et sur `public_intake_intervention_drafts`. La RPC de brouillon est SECURITY INVOKER, inaccessible à `anon` et exécutable par `authenticated` avec contrôle de rôle actif.
 - La fonction de conversion est SECURITY INVOKER, avec `search_path` fixé et EXECUTE réservé à `authenticated`.
 - Aucune donnée de test client ou demande artificielle n'a été créée.
-- La validation GitHub Actions de la nouvelle interface de création d'équipement doit encore être terminée ; le formulaire public et l'ERP doivent être vérifiés de bout en bout avec une demande réelle. La conversion n'a pas encore été testée avec un compte Administrateur/Secrétaire.
+- La validation GitHub Actions de l'interface de préparation du brouillon est en cours. Le formulaire public, le rattachement et le brouillon doivent encore être vérifiés de bout en bout avec une demande réelle et un compte Administrateur/Secrétaire.
