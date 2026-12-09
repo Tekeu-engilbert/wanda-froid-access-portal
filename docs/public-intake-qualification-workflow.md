@@ -6,7 +6,7 @@ Le formulaire public écrit uniquement dans `public_intake_requests`. Il ne cré
 
 ## Fonctionnalités livrées
 
-Les migrations `20261209090000_public_intake_qualification_workflow.sql`, `20261209100000_public_intake_conversion_rpc.sql`, `20261209101500_fix_public_intake_conversion_insert_policy.sql`, `20261209110000_public_intake_site_creation_rpc.sql` et les correctifs de contrainte/déduplication ajoutent :
+Les migrations `20261209090000_public_intake_qualification_workflow.sql`, `20261209100000_public_intake_conversion_rpc.sql`, `20261209101500_fix_public_intake_conversion_insert_policy.sql`, `20261209110000_public_intake_site_creation_rpc.sql`, les correctifs de contrainte/déduplication et `20261209120000_public_intake_structured_equipment_details.sql` complètent le flux :
 
 - `public_intake_workflows` : fiche interne de qualification unique par demande ;
 - `public_intake_workflow_events` : historique des opérations ;
@@ -30,7 +30,7 @@ La conversion passe par la fonction SQL `convert_public_intake_request`, exécut
 - Une fiche client déjà existante doit être sélectionnée ; la création est refusée si le téléphone ou l'e-mail correspond à un client actif.
 - Le devis créé automatiquement reste **brouillon**. Il doit être contrôlé, chiffré et complété avant envoi.
 - Le site est créé uniquement après saisie et validation manuelle d'un nom, d'une adresse précise et d'une ville. Une contrainte composite garantit qu'il appartient au client lié ; une recherche par adresse et ville évite de créer un doublon pour le même client.
-- Aucun équipement n'est créé à partir du seul libellé libre reçu du formulaire.
+- Le formulaire transmet séparément le libellé d'équipement, l'adresse/quartier du site, la marque, le modèle, les symptômes déclarés et la période ou fréquence souhaitée. Ces champs sont enregistrés dans des colonnes dédiées de `public_intake_requests` et affichés séparément dans l'ERP ; le message libre reste intact.\n- La marque, le modèle et les symptômes sont des déclarations du demandeur, pas des données techniques vérifiées. Aucun équipement n'est créé à partir de ces informations sans contrôle humain et rapprochement avec le site/client.
 - Aucune intervention n'est planifiée automatiquement : le schéma intervention exige un site valide, un créneau de début/fin et des contrôles d'affectation. L'adresse précise du site et le créneau doivent être confirmés avant cette étape.
 - Aucun e-mail ou SMS n'est envoyé au client lors de la conversion.
 - Les demandes publiques et les demandes envoyées depuis l'espace client restent deux flux distincts.
@@ -44,8 +44,8 @@ La conversion passe par la fonction SQL `convert_public_intake_request`, exécut
 
 ## Contrôles effectués
 
-- Les migrations de workflow et de conversion ont été appliquées au projet Supabase `teko-test`.
+- Les migrations de workflow, de conversion, de création de site et de données structurées ont été appliquées au projet Supabase `teko-test`.\n- La fonction Edge `public-intake` a été redéployée en version 21 (JWT non requis, conformément au formulaire public) pour enregistrer les nouveaux champs.
 - RLS est activée sur les deux tables de suivi.
 - La fonction de conversion est SECURITY INVOKER, avec `search_path` fixé et EXECUTE réservé à `authenticated`.
 - Aucune donnée de test client ou demande artificielle n'a été créée.
-- La validation GitHub Actions de l'interface mise à jour est en cours ; la conversion n'a pas encore été testée de bout en bout avec un compte Administrateur/Secrétaire sur une demande réelle.
+- La validation GitHub Actions du commit de saisie structurée est en cours ; le formulaire public et l'ERP doivent encore être vérifiés de bout en bout avec une demande réelle. La conversion n'a pas encore été testée avec un compte Administrateur/Secrétaire.
