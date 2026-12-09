@@ -93,6 +93,13 @@ export function AdminSettingsPage() {
   async function save() {
     setSaving(true);
     setError("");
+    try {
+      new Intl.DateTimeFormat("en", { timeZone: form.timezone.trim() || "UTC" }).format(new Date());
+    } catch {
+      setError("Le fuseau horaire doit être un identifiant IANA valide, par exemple Europe/Paris ou Africa/Douala.");
+      setSaving(false);
+      return;
+    }
     if (form.public_logo_url && !/^https:\/\//i.test(form.public_logo_url)) {
       setError("Le logo public doit utiliser une adresse HTTPS.");
       setSaving(false);
