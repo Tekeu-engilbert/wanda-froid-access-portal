@@ -52,11 +52,11 @@ Le projet Supabase associé à `supabase/config.toml` est actuellement `teko-tes
 - La fonction Edge `public-intake` est déployée et active en version 2, avec `verify_jwt = false` ; elle effectue ses propres contrôles côté serveur.
 - Contrôles SQL vérifiés : RLS activé sur les deux tables ; aucun privilège direct de lecture/écriture pour `anon` ; aucun accès direct à la table de limitation ; les comptes authentifiés ne peuvent modifier que la colonne `status`, sous réserve de la politique RLS admin/secrétaire.
 - Le secret `PUBLIC_SITE_ORIGINS` et le sel `PUBLIC_INTAKE_RATE_LIMIT_SALT` ne sont pas configurés/vérifiables depuis les outils disponibles. La présence du secret serveur `SUPABASE_SERVICE_ROLE_KEY` n'a pas pu être vérifiée par un gestionnaire de secrets dans cette session.
-- Le frontend n'a pas été redéployé avec `VITE_PUBLIC_INTAKE_ENABLED=true`. Le formulaire demeure donc désactivé.
+- Le frontend affiche désormais le formulaire comme actif, sans dépendre de `VITE_PUBLIC_INTAKE_ENABLED`.
 - Aucun test de bout en bout avec une origine publique réelle et une insertion réelle n'a encore été effectué.
 - Aucun projet Supabase de production ni aucun déploiement frontend de production n'a été modifié.
 
-Avant l'ouverture publique, configurer les trois secrets côté Supabase, renseigner les origines exactes du domaine réel, définir et valider la durée de conservation et la procédure de suppression/anonymisation, tester l'envoi et la réception dans l'inbox, puis activer la variable de build frontend et redéployer le site.
+Le formulaire est ouvert côté interface. Pour que les demandes soient effectivement enregistrées, configurer les secrets côté Supabase et renseigner les origines exactes du domaine réel. Tant que le serveur n'est pas correctement configuré, il peut refuser l'envoi ; l'interface ne confirme jamais une réception sans réponse positive du serveur. La durée de conservation et la procédure de suppression/anonymisation restent à formaliser.
 
 ## Durcissement supplémentaire du socle d'accès
 
@@ -74,7 +74,7 @@ Le secrétariat devra disposer d'une vue protégée pour qualifier les demandes,
 
 Le formulaire complet est intégré à la page Contact et couvre les demandes de devis, dépannage, installation, maintenance et autres demandes, pour les professionnels comme pour les particuliers. Il collecte le nom, le téléphone, l'e-mail facultatif, la ville, l'entreprise (si professionnel), l'équipement, le niveau d'urgence, le message et le consentement.
 
-- Par défaut, l'envoi reste désactivé côté interface : le formulaire est visible mais ne prétend pas transmettre les demandes.
-- Après déploiement de la migration et de la fonction Edge, configuration des secrets, tests CORS / limitation / insertion et validation de la politique de confidentialité, définir `VITE_PUBLIC_INTAKE_ENABLED=true` dans l'environnement de build du site puis reconstruire et redéployer le frontend.
-- Tant que cette variable n'est pas explicitement activée, le bouton d'envoi reste désactivé.
+- Le formulaire et son bouton d'envoi sont actifs côté interface, sans variable `VITE_PUBLIC_INTAKE_ENABLED`.
+- L'envoi est tenté vers la fonction Edge `public-intake`. Le message de succès n'est affiché qu'après confirmation positive du serveur ; en cas de refus ou d'indisponibilité, un message d'échec invite le visiteur à réessayer.
+- Cette activation de l'interface ne vaut ni validation juridique ni preuve que le service serveur est prêt en production.
 - Les pièces jointes ne sont pas encore acceptées par l'endpoint ; ne pas afficher de champ d'upload avant d'avoir défini un stockage privé, ses règles d'accès, ses limites et sa durée de conservation.
