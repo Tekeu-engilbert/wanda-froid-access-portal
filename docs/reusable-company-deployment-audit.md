@@ -106,3 +106,20 @@ Les constats ci-dessus proviennent de fichiers effectivement consultés sur la b
 **Important :** la migration est préparée dans le dépôt mais n'a pas été appliquée au projet Supabase connecté. Aucune donnée existante n'a été modifiée. Le site de l'installation actuelle ne pourra utiliser ces nouveaux champs qu'après application contrôlée de cette migration.
 - La vitrine comporte encore des textes de présentation métier et des couleurs de composants à généraliser. Le logo est actuellement configurable par URL HTTPS ; un véritable téléversement sécurisé dans Supabase Storage reste à réaliser.
 - La portabilité complète n'est pas encore validée : il reste notamment à rendre le fuseau horaire réellement dynamique dans tous les parcours et à effectuer un déploiement propre sur une seconde instance isolée.
+
+
+## 9. Audit ciblé — propagation du fuseau horaire (9 décembre 2026)
+
+Le dernier pipeline CI du commit `b0c2e24ba2f097022b1510f11f041e0f73d5d2c2` est terminé avec succès : Edge Functions, ESLint, tests unitaires, build et tests navigateur multi-rôles.
+
+L'inspection des usages de `src/lib/business-time.ts` confirme que le fuseau `Europe/Paris` reste codé en dur dans plusieurs couches :
+- `src/lib/business-time.ts` : conversion date/heure locale vers UTC, formatage et calcul du jour de semaine.
+- `src/components/real-planning.tsx` : grille calendrier, libellés et conversion des créneaux.
+- `src/components/real-interventions-list.tsx` : date du jour, création et prévisualisation de rendez-vous.
+- `src/components/real-intervention-detail.tsx` : modification d'un rendez-vous, affichage de l'historique et messages de fuseau.
+- `src/components/real-intervention-report.tsx` : date de visite et dates affichées sur le rapport.
+- `src/lib/technician-capacity.ts` : conversion des horaires hebdomadaires et calcul de capacité.
+
+**Décision technique :** ne pas remplacer globalement le fuseau par UTC et ne pas changer la valeur par défaut tant que le paramètre d'entreprise n'est pas propagé dans tous ces consommateurs. Une modification isolée ferait diverger l'affichage, la conversion UTC, les contrôles de disponibilité et les rapports. La prochaine modification doit fournir une source de configuration unique, validée avec `Intl.DateTimeFormat`, puis transmettre explicitement le fuseau à ces fonctions et composants. Les tests doivent couvrir au minimum `Europe/Paris`, `Africa/Douala` et les transitions d'heure d'été/hiver.
+
+Aucun changement de fuseau ni aucune migration Supabase n'a été appliqué pendant cet audit. Les paramètres actuels de WANDA FROID restent donc inchangés.
