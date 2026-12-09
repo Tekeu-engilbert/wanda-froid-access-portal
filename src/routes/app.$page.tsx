@@ -21,7 +21,7 @@ export const Route = createFileRoute("/app/$page")({
     return { title: p.title };
   },
   head: ({ loaderData }) => ({
-    meta: [{ title: loaderData ? `${loaderData.title} — Wanda Froid` : "Wanda Froid" }],
+    meta: [{ title: loaderData ? `${loaderData.title} — Application` : "Application" }],
   }),
   component: PageView,
   notFoundComponent: () => <p className="text-muted-foreground">Page introuvable.</p>,
