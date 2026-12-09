@@ -2909,6 +2909,10 @@ export type Database = {
         Args: { p_category: string; p_designation: string; p_request_id: string }
         Returns: Json
       }
+      link_equipment_to_public_intake_request: {
+        Args: { p_equipment_id: string; p_request_id: string }
+        Returns: Json
+      }
       consume_public_intake_rate_limit: {
         Args: { _ip_hash: string }
         Returns: boolean
