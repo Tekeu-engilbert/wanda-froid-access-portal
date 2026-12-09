@@ -23,7 +23,7 @@ const emptySettings: Settings = {
   company_name: "", country: "", country_code: "", activity_code: "", siren: "",
   siret: "", registration_number_label: "", registration_number: "", vat_number: "", registered_address: "", postal_code: "", city: "",
   legal_form: "", share_capital: "", registration_details: "", tax_regime: "", vat_status: "a_confirmer",
-  vat_rate_default: "", contact_phone: "", contact_email: "", website: "", public_tagline: "", public_description: "", public_logo_url: "", brand_primary: "#0B2545", brand_accent: "#38C6E8", brand_background: "#EAF4FB", bank_name: "", iban: "", bic: "",
+  vat_rate_default: "", contact_phone: "", contact_email: "", website: "", public_tagline: "", public_description: "", public_logo_url: "", brand_primary: "#174A6E", brand_accent: "#20A4A8", brand_background: "#F1F6F8", bank_name: "", iban: "", bic: "",
   payment_terms: "", legal_mentions: "", timezone: "UTC", currency: "",
   fiscal_information_confirmed: false,
 };
