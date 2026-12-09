@@ -1,0 +1,95 @@
+# Audit — rendre le logiciel réutilisable par une autre entreprise
+
+Date : 9 décembre 2026  
+Périmètre : dépôt `Tekeu-engilbert/wanda-froid-access-portal`, branche `main`.
+
+## 1. Cible de déploiement retenue
+
+Le besoin est une **installation indépendante par entreprise** : chaque entreprise reçoit le même code source, crée/utilise son propre projet Supabase, déploie l'application sur son propre hébergement et configure son identité depuis son espace administrateur.
+
+Ce n'est pas, à ce stade, un SaaS multi-entreprises partageant une seule base. Il ne faut donc pas ajouter artificiellement un `organization_id` à toutes les tables. L'isolation est obtenue par une instance applicative et une base Supabase distinctes par entreprise. Cette approche est plus simple et correspond au besoin exprimé.
+
+## 2. Éléments déjà présents et réutilisables
+
+- `public.company_settings` existe comme profil unique par installation (clé `id = 1`).
+- La page `src/components/admin-settings-page.tsx` permet déjà à l'administrateur de modifier des champs d'identité, d'adresse, juridiques, fiscaux, de contact, bancaires, de paiement, de fuseau horaire et de devise.
+- Les accès à ces paramètres sont limités par RLS aux administrateurs actifs.
+- Les exports PDF commerciaux et rapports d'intervention lisent les données de `company_settings`.
+- Les secrets de service des Edge Functions sont lus depuis les variables d'environnement Supabase, pas depuis le navigateur.
+
+## 3. Éléments encore liés à WANDA FROID ou à une installation précise
+
+### Configuration d'entreprise
+- `src/lib/company.ts` contient des valeurs WANDA FROID en dur (nom, pays, NAF, SIREN, SIRET, TVA, devise) et des champs fiscaux incomplets.
+- `supabase/migrations/20261208180000_company_settings_admin_configuration.sql` crée la ligne initiale avec des valeurs par défaut WANDA FROID. Une nouvelle installation hériterait donc de ces valeurs si on ne neutralise pas ce seed.
+- `src/components/admin-settings-page.tsx` initialise également le formulaire avec les valeurs WANDA FROID. Le formulaire devrait être alimenté par les paramètres de l'installation et utiliser des valeurs neutres lors d'une installation vierge.
+- Les exports PDF utilisent encore parfois « WANDA FROID » comme valeur de repli. Une installation vierge ne doit jamais afficher le nom d'une autre entreprise.
+
+### Connexion à Supabase et déploiement
+- `src/integrations/supabase/client.ts` contient l'URL du projet Supabase actuel et sa clé publishable en constantes.
+- `src/lib/commercial-pdf.ts` reconstruit directement l'URL Edge Function et transmet la clé publishable du projet actuel.
+- Les Edge Functions sont déjà conçues pour lire `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` depuis l'environnement, ce qui est le bon modèle.
+- Il manque donc une procédure standardisée pour fournir les variables publiques au build de chaque déploiement, vérifier leur présence et éviter qu'un nouveau client reste connecté au projet Supabase de WANDA FROID.
+
+### Identité visuelle et site public
+- `public/logo-wanda-froid.svg` est un actif de marque propre à WANDA FROID.
+- `src/components/public-site.tsx` contient le nom, les textes, les couleurs, les offres, les publics cibles et les mentions descriptives de WANDA FROID directement dans le composant.
+- `src/routes/mentions-legales.tsx` contient des titres et métadonnées SEO nommés WANDA FROID.
+- Les coordonnées et contenus des pages publiques doivent être alimentés par une configuration éditoriale de l'installation, avec des pages légales personnalisables. Le contenu métier générique (ex. froid commercial, climatisation) peut rester comme modèle de départ modifiable.
+
+### Règles métier et paramètres sectoriels
+- `src/lib/business-time.ts` fixe le fuseau à `Europe/Paris`. Le fuseau doit provenir de la configuration de l'entreprise.
+- `src/lib/fgas.ts` contient une table de fluides/PRG et des seuils/périodicités réglementaires codés en dur. Il faut séparer les références réglementaires communes et versionnées des paramètres opérationnels de l'entreprise. Ne pas laisser un administrateur modifier librement une valeur réglementaire sans traçabilité.
+- Les valeurs comme les devises, taux de TVA, numérotation documentaire, horaires, durées, coûts et marges doivent être configurables lorsque leur variation dépend de l'entreprise ou de son pays.
+
+## 4. Architecture cible — installation autonome
+
+1. **Code commun** : aucune donnée d'identité WANDA FROID ne doit être nécessaire au fonctionnement du produit.
+2. **Configuration d'installation** : une ligne de paramètres d'entreprise par base, créée vide ou avec des valeurs neutres et un assistant de première configuration.
+3. **Configuration chargée depuis la base** : interface, en-têtes, pied de page, PDF, rapports, vitrine, SEO, e-mails et fuseau horaire utilisent la même source de configuration.
+4. **Variables de déploiement** : URL Supabase et clé publishable injectées au build via variables d'environnement ; URL de fonctions construite depuis le client Supabase plutôt que copiée dans chaque module.
+5. **Secrets serveur** : clés service-role, SMTP et autres secrets restent dans les secrets de l'hébergement/Supabase Edge Functions ; jamais dans le code client ni dans les paramètres ordinaires affichables.
+6. **Assistant de démarrage administrateur** : tant que l'identité, les coordonnées et les paramètres indispensables ne sont pas configurés, afficher un état de configuration et empêcher seulement les opérations qui nécessitent réellement ces données (par exemple l'émission fiscale), sans bloquer l'utilisation des autres modules.
+7. **Modèles modifiables** : le site vitrine, les textes, les logos, les couleurs, les documents et les mentions légales sont personnalisables par l'entreprise.
+8. **Données de référence** : catalogues sectoriels et règles réglementaires sont fournis comme références versionnées, avec possibilité de gérer les catalogues propres à l'entreprise sans altérer les règles légales.
+
+## 5. Plan de réalisation proposé
+
+### Phase A — Découplage de l'identité
+- Créer un service central de lecture de la configuration d'entreprise.
+- Remplacer les imports de `company.ts` par les données chargées depuis `company_settings`.
+- Supprimer les valeurs de repli « WANDA FROID » dans les écrans et documents.
+- Ajouter logo, identité visuelle et informations de contact dans la configuration.
+- Rendre les pages publiques, les métadonnées SEO et les mentions légales personnalisables.
+
+### Phase B — Déploiement reproductible
+- Remplacer les constantes de connexion Supabase par les variables d'environnement supportées par le build.
+- Utiliser le client Supabase configuré pour invoquer les Edge Functions.
+- Ajouter un fichier modèle d'environnement sans secret et un guide d'installation sur un nouveau projet Supabase.
+- Documenter migrations, secrets, domaine, DNS, stockage, sauvegardes et premier compte administrateur.
+
+### Phase C — Paramètres métier
+- Rendre le fuseau horaire dynamique et le propager aux contrôles de planning et aux exports.
+- Séparer les paramètres d'entreprise des références réglementaires F-Gas.
+- Rendre configurables les catalogues, tarifs, TVA, coûts, horaires, numérotation et modèles documentaires.
+- Vérifier les e-mails, notifications, QR codes et pièces jointes.
+
+### Phase D — Tests de portabilité
+- Déployer une copie propre sur un projet Supabase de test distinct.
+- Vérifier qu'aucun nom, logo, identifiant, URL, adresse ou secret WANDA FROID n'apparaît.
+- Configurer une entreprise fictive de test uniquement dans cette instance séparée.
+- Tester les parcours admin, secrétaire, technicien, employé, client, site public, PDF et Edge Functions.
+- Vérifier que les données de la nouvelle installation ne peuvent pas être lues dans l'instance WANDA FROID.
+
+## 6. Garde-fous
+
+- Ne pas supprimer ni réinitialiser le projet Supabase actuel.
+- Ne pas modifier les données métier WANDA FROID pendant le découplage.
+- Ne pas migrer vers un modèle multi-tenant partagé tant que le besoin reste une base et un hébergement par entreprise.
+- Ne jamais mettre une clé `service_role`, un mot de passe ou un secret d'envoi dans le navigateur.
+- Ne jamais inventer les informations légales d'une entreprise.
+- Ne pas annoncer le logiciel comme portable tant qu'une installation indépendante propre n'a pas passé les tests.
+
+## 7. État de cet audit
+
+Les constats ci-dessus proviennent de fichiers effectivement consultés sur la branche `main`. Il s'agit d'un audit initial ciblé, pas encore d'une recherche exhaustive de toutes les chaînes et constantes du dépôt. La prochaine étape technique est l'inventaire complet des références à la marque, aux URLs de projet, aux valeurs d'entreprise, aux paramètres réglementaires et aux textes publics avant de modifier les modules.
