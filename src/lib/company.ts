@@ -1,16 +1,16 @@
-// Informations d'entreprise communiquées par le dirigeant de WANDA FROID.
-// Les coordonnées du siège, la forme juridique, le capital et le régime TVA
-// restent à compléter/valider avant toute émission fiscale.
+// Valeurs neutres de compatibilité uniquement.
+// L'identité réelle de l'entreprise doit être chargée depuis company_settings.
+// Ne jamais ajouter ici les coordonnées d'une entreprise cliente.
 export const company = {
-  name: "WANDA FROID",
-  currency: "EUR" as const,
-  currencyLabel: "EUR (€)",
-  country: "France",
-  activityCode: "43.22B",
-  siren: "130953920",
-  siret: "13095392000019",
-  vatNumber: "FR35130953920",
-  taxRegime: "à confirmer" as const,
+  name: "",
+  currency: "",
+  currencyLabel: "",
+  country: "",
+  activityCode: "",
+  siren: "",
+  siret: "",
+  vatNumber: "",
+  taxRegime: "",
   taxConfigured: false,
   address: "",
   city: "",
@@ -18,8 +18,8 @@ export const company = {
   email: "",
   legal: "",
   registrationNumber: "",
-  taxNumber: "FR35130953920",
+  taxNumber: "",
   bank: "",
   iban: "",
   bic: "",
-};
+} as const;
