@@ -5,9 +5,9 @@ Périmètre : navigation visible sur la capture fournie et implémentation des p
 
 ## 1. Synthèse
 
-La vitrine dispose déjà d'une structure cohérente : huit rubriques publiques, un parcours distinct professionnels / particuliers, des appels à l'action vers le contact, un pied de page, des pages légales, un formulaire préparé mais désactivé et une navigation mobile dédiée.
+La vitrine dispose déjà d'une structure cohérente : huit rubriques publiques, un parcours distinct professionnels / particuliers, des appels à l'action vers le contact, un pied de page, des pages légales, un formulaire public actif côté interface et relié à une fonction de réception Supabase et une navigation mobile dédiée.
 
-**Conclusion : vitrine bien structurée, mais pas encore prête pour une ouverture commerciale publique.** Les principaux blocages sont les coordonnées et mentions légales non finalisées, le formulaire qui n'envoie pas encore de demandes, l'absence de preuves de réalisations réelles et les contrôles de recette qui restent à exécuter sur un site déployé.
+**Conclusion : vitrine structurée et formulaire désormais actif côté interface, mais liaison métier incomplète.** Le formulaire transmet les demandes à une table d'entrée sécurisée et celles-ci sont consultables dans l'ERP par l'administration et le secrétariat. En revanche, la conversion d'une demande en fiche client, devis ou intervention n'est pas encore disponible. Les coordonnées et mentions légales restent incomplètes, les visuels de réalisations sont illustratifs et la recette réelle du site et de la réception reste à effectuer.
 
 Cet audit est une revue du code et de la capture, pas une recette navigateur en production. Les comportements responsive, les performances réelles et les scores Lighthouse ne sont donc pas déclarés comme testés.
 
@@ -48,7 +48,7 @@ Cet audit est une revue du code et de la capture, pas une recette navigateur en 
 | Réalisations | Galerie explicitement présentée comme illustrations métier provisoires. | Remplacer progressivement les illustrations par des chantiers authentiques, légendés et publiés avec autorisation. Ne jamais présenter une image générique comme une réalisation de l'entreprise. |
 | Conseils | Quatre conseils statiques sur climatisation, froid commercial, chambre froide et dépannage. | Construire une bibliothèque d'articles datés, relus techniquement, catégorisés et reliés aux prestations. |
 | À propos | Présentation de la démarche et des principes de travail. | Ajouter l'histoire, l'équipe, les compétences, les certifications et les assurances uniquement après vérification documentaire. |
-| Contact | Formulaire détaillé adapté aux professionnels et particuliers. | Le formulaire est désactivé par configuration ; il ne peut pas encore recevoir de demandes. Activation uniquement après validation technique, juridique et opérationnelle. |
+| Contact | Formulaire détaillé adapté aux professionnels et particuliers, actif côté interface et relié à `public-intake`. | Vérifier la configuration réelle des secrets/origines et l'enregistrement effectif. La demande arrive dans une boîte d'entrée ERP, mais sa conversion en client/devis/intervention n'est pas encore intégrée. |
 
 ## 4. Blocages avant ouverture publique
 
@@ -56,7 +56,7 @@ Cet audit est une revue du code et de la capture, pas une recette navigateur en 
 - Les coordonnées du pied de page sont encore des textes provisoires : téléphone, e-mail et adresse à confirmer.
 - Les mentions légales contiennent des champs entre crochets : forme juridique, adresse du siège, immatriculation, directeur de publication, coordonnées et hébergeur.
 - La politique de confidentialité indique que le responsable de traitement, les durées de conservation, les destinataires et le canal d'exercice des droits restent à confirmer.
-- Le formulaire public est volontairement désactivé par `VITE_PUBLIC_INTAKE_ENABLED`. Il faut garder cette protection jusqu'à la validation du backend, des origines autorisées, des secrets, de la conservation et des tests.
+- Le formulaire est actif côté interface. La fonction Edge peut toutefois refuser l'envoi si `PUBLIC_SITE_ORIGINS`, `PUBLIC_INTAKE_RATE_LIMIT_SALT` ou les paramètres Supabase ne sont pas configurés. La réception effective n'est pas certifiée par le seul affichage du formulaire.
 - Les informations d'entreprise doivent être consolidées avant de remplacer les champs provisoires. Les informations déjà communiquées par le dirigeant ne remplacent pas les autres mentions obligatoires manquantes.
 
 ### P1 — À traiter pour une vitrine commerciale crédible
@@ -85,18 +85,18 @@ Cet audit est une revue du code et de la capture, pas une recette navigateur en 
 
 ## 6. Formulaire de contact : contrôle fonctionnel
 
-### Déjà prévu
+### Déjà présent dans le code
 - Choix professionnel / particulier.
 - Nom, téléphone, ville, type de demande et description.
 - Informations conditionnelles selon le type de demande.
 - Niveau d'urgence, consentement et lien vers la politique de confidentialité.
 - Limites de longueur et validation HTML côté navigateur.
-- Message explicite indiquant que le formulaire est en préparation lorsqu'il est désactivé.
+- Le formulaire tente l'envoi vers la fonction Edge `public-intake` ; l'interface n'affiche un succès qu'après une réponse sans erreur du serveur.
 
-### À compléter avant activation
-- Recette complète de l'envoi vers la fonction sécurisée et contrôle des erreurs réseau.
-- Vérification du refus des demandes invalides, de l'origine non autorisée et du contrôle de débit.
-- Vérification de la réception par les seuls profils habilités.
+### À compléter pour fiabiliser l'exploitation
+- Recette complète de l'envoi vers la fonction sécurisée et contrôle des erreurs réseau, avec une demande fictive suivie jusqu'à la boîte ERP.
+- Vérification du refus des demandes invalides, de l'origine non autorisée, du honeypot et du contrôle de débit.
+- Vérification de la réception par les seuls profils habilités et du comportement en cas de configuration serveur manquante.
 - Politique de conservation, suppression/anonymisation et procédure de réponse aux demandes relatives aux données.
 - Test réel sur téléphone et ordinateur avec données fictives.
 
@@ -648,3 +648,90 @@ Le menu mobile est un menu de navigation de type divulgation (bouton qui affiche
 
 ### Lacune de tests automatisés
 Le répertoire `src/test` contient des tests unitaires et de routage, mais aucun test ciblé du composant de navigation publique n'a été identifié lors de cette revue. La suite CI ne suffit donc pas à prouver le bon fonctionnement clavier du menu. Ajouter un test de composant pour vérifier l'ouverture, `aria-expanded`, la fermeture avec Échap et la restitution du focus est une amélioration à prévoir.
+
+
+## 31. Audit de liaison vitrine → ERP / logiciel métier — 9 décembre 2026
+
+### Verdict exécutif
+
+**La liaison technique de réception existe ; la liaison métier de bout en bout n'est pas terminée.** La vitrine n'est donc plus isolée de l'ERP, mais une demande entrante ne devient pas encore automatiquement un prospect qualifié, un client, un devis ou une intervention.
+
+### 31.1 Parcours public constaté
+
+1. Le visiteur arrive sur `/contact` depuis les boutons « Devis / dépannage », les pages Services, Professionnels ou Particuliers.
+2. `PublicContactPage` collecte le profil, le nom, le téléphone, l'e-mail facultatif, la ville, l'entreprise éventuelle, le type de demande, l'urgence, l'équipement et les précisions.
+3. Le navigateur appelle `supabase.functions.invoke("public-intake")`.
+4. La fonction Edge contrôle l'origine, la méthode, la taille du corps, les champs, le consentement, le honeypot et la fréquence des demandes.
+5. La fonction utilise la clé service role côté serveur et insère la demande dans `public_intake_requests`.
+6. L'interface n'affiche la confirmation qu'après une réponse sans erreur de la fonction.
+
+**État :** liaison formulaire → fonction Edge → table de réception présente dans le code. La configuration des secrets et l'enregistrement réel sur le domaine public restent à confirmer par un test de bout en bout.
+
+### 31.2 Parcours interne ERP constaté
+
+- La rubrique `Demandes` est présente dans les menus Administrateur et Secrétaire.
+- La route `/app/demandes` affiche `PublicIntakeInbox`.
+- La boîte charge les demandes du site depuis `public_intake_requests` et les demandes des clients connectés depuis `client_service_requests`.
+- Les rôles autorisés à consulter et modifier le statut des demandes publiques sont l'administrateur et le secrétaire ; les règles RLS et les privilèges SQL limitent les accès.
+- Les statuts des demandes publiques sont Nouvelle, En cours, Traitée et Archivée.
+
+**État :** réception visible et suivi de statut disponibles dans l'ERP. Le traitement opérationnel reste limité à la consultation et au changement de statut.
+
+### 31.3 Ruptures de liaison métier identifiées
+
+| Priorité | Rupture | Conséquence |
+|---|---|---|
+| P0 | Aucune action de conversion d'une demande publique en prospect/fiche client. | L'équipe doit ressaisir les informations dans le module Clients ; risque de doublon et de perte de contexte. |
+| P0 | Aucun bouton de création d'un devis ou d'une intervention depuis la demande. | Le type « devis », « dépannage », « installation » ou « maintenance » ne déclenche pas le bon processus métier. |
+| P1 | Aucune affectation à un secrétaire, commercial ou responsable de traitement, ni note interne structurée. | Pas de responsable clairement identifié ni d'historique de qualification dans la boîte. |
+| P1 | Aucun événement de notification visible dans le composant de boîte ; actualisation manuelle. | Une nouvelle demande peut rester sans traitement si l'équipe ne consulte pas régulièrement la rubrique. |
+| P1 | Les demandes publiques et les demandes de clients connectés sont affichées dans la même boîte, mais restent dans deux tables distinctes et deux parcours de traitement. | Le secrétariat doit comprendre la provenance et traiter deux modèles de données différents. |
+| P1 | Adresse du site, marque, modèle, symptômes et délai/fréquence sont concaténés dans le texte du message avant enregistrement. | Les données sont lisibles, mais difficilement filtrables, réutilisables pour l'équipement ou transférables sans ressaisie. |
+| P1 | Pas de champs de rapprochement client, de doublon potentiel, de client créé ou de date de conversion dans `public_intake_requests`. | Impossible de suivre nativement la transformation d'une demande publique en dossier client. |
+| P2 | Aucun accusé de réception e-mail/SMS au demandeur n'est déclenché par le parcours public constaté. | Le visiteur voit une confirmation dans le navigateur, mais ne reçoit pas de référence durable de suivi par e-mail/SMS. |
+
+### 31.4 Liaison déjà disponible avec les modules métier
+
+- **Clients :** le référentiel clients permet de créer des fiches professionnelles ou particulières, mais aucune action ne préremplit cette fiche depuis une demande publique.
+- **Devis :** la table des devis exige un `client_id` existant et peut être liée à une intervention ; une demande publique ne fournit pas encore ce rattachement.
+- **Interventions :** la création exige un client et un site valides, et peut rattacher un équipement et un technicien actif ; la demande publique n'est pas convertie en intervention.
+- **Équipements / sites :** les données de marque, modèle et adresse du formulaire ne créent pas de site ni d'équipement dans le référentiel.
+- **Espace client :** un compte connecté doit avoir un profil actif lié à une fiche client. Il peut envoyer une demande dans `client_service_requests`, qui apparaît également dans la boîte ERP. Les pages client disposent de suivis réels pour appareils, interventions, devis et contrats via les requêtes/RPC du portail.
+- **Notifications :** la base du système possède des notifications pour d'autres événements métier, mais le parcours public ne montre pas de déclenchement de notification à la création d'une demande publique.
+
+### 31.5 Sécurité et qualité des données
+
+Points positifs constatés :
+- Aucun accès SQL direct anonyme à la table de demandes publiques ; insertion réservée à la fonction serveur.
+- Accès de lecture réservé aux profils internes habilités, avec RLS.
+- Clé service role utilisée côté fonction Edge, jamais dans le composant navigateur.
+- Validation des types de demande, niveaux d'urgence, téléphone, e-mail, consentement et longueur du corps.
+- Honeypot et limitation de fréquence avec empreinte IP salée.
+
+Points à surveiller :
+- La fonction dépend de `PUBLIC_SITE_ORIGINS`, `PUBLIC_INTAKE_RATE_LIMIT_SALT`, `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY`. Leur disponibilité doit être vérifiée dans l'environnement réellement utilisé.
+- Le honeypot est la seule protection anti-robot explicitement visible dans le formulaire ; aucune vérification CAPTCHA n'a été constatée.
+- Les données de limitation de fréquence et les demandes ont besoin de durées de conservation et de procédures de purge documentées.
+- La page Confidentialité contient encore des mentions « à valider avant activation » alors que le formulaire est désormais actif côté interface : le texte public doit être rendu cohérent et les informations juridiques manquantes doivent être complétées.
+- Les champs structurés de la demande doivent être séparés du texte libre pour éviter la perte de capacité de recherche et de conversion.
+
+### 31.6 Parcours cible recommandé dans le logiciel métier
+
+1. **Nouvelle demande** : enregistrer la demande publique avec son identifiant, sa source, sa date, son consentement et toutes ses données structurées.
+2. **Qualification** : le secrétariat vérifie les coordonnées, le besoin, l'urgence, le secteur et les doublons ; il ajoute une note interne et s'attribue la demande.
+3. **Rapprochement client** : proposer les fiches existantes correspondantes (téléphone/e-mail/nom) ; permettre de rattacher un client ou de créer une nouvelle fiche sans doublon.
+4. **Conversion métier selon le motif :**
+   - Devis / installation : créer ou rattacher le client et le site, puis ouvrir un brouillon de devis prérempli.
+   - Dépannage : créer ou rattacher le client, le site et l'équipement si connu, puis préparer une intervention à planifier.
+   - Maintenance : proposer un devis de contrat ou une étude de contrat, sans créer automatiquement un contrat actif.
+   - Autre : conserver la demande et créer une tâche de rappel.
+5. **Suivi** : conserver le lien entre la demande initiale et le client, le devis, l'intervention ou le contrat créés ; journaliser l'auteur, la date et les changements.
+6. **Retour visiteur/client** : envoyer un accusé de réception fiable puis, après qualification, donner accès au suivi dans l'espace client si un compte actif est créé et rattaché.
+
+### 31.7 Conclusion de l'audit
+
+La vitrine et l'ERP partagent bien une infrastructure de réception Supabase et une boîte interne protégée. **Le raccordement technique est partiel et le raccordement métier reste à développer.** Le prochain chantier prioritaire n'est donc pas de refaire le formulaire : c'est de construire le workflow de qualification et de conversion depuis `Demandes`, sans création automatique de client ou d'intervention à la simple soumission publique.
+
+### 31.8 Limites de vérification
+
+Cet audit repose sur le code du dépôt, les migrations et la documentation de déploiement disponibles. Il ne prouve pas que le site actuellement servi sur le domaine public utilise ce dernier commit, ni que les secrets et origines sont correctement configurés. L'ouverture directe du domaine public n'a pas pu être vérifiée dans cette session. Aucun test navigateur réel, envoi de production, mesure Lighthouse ou test sur téléphone n'est déclaré comme effectué.
