@@ -166,6 +166,7 @@ export function PublicIntakeInbox() {
         assigned_to: null,
         matched_client_id: null,
         matched_site_id: null,
+        matched_equipment_id: null,
         created_quote_id: null,
         created_intervention_id: null,
         updated_at: new Date().toISOString(),
@@ -178,7 +179,7 @@ export function PublicIntakeInbox() {
   async function saveWorkflow(requestId: string) {
     const workflow = workflows[requestId] ?? {
       request_id: requestId, qualification_status: "a_qualifier", internal_note: null,
-      assigned_to: null, matched_client_id: null, matched_site_id: null,
+      assigned_to: null, matched_client_id: null, matched_site_id: null, matched_equipment_id: null,
       created_quote_id: null, created_intervention_id: null, updated_at: new Date().toISOString(),
     };
     setSavingWorkflowId(requestId);
