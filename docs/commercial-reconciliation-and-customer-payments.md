@@ -84,3 +84,10 @@ La migration `20261209201500_harden_customer_invoice_issue_preview.sql` ajoute d
 Le contrôle vérifie aussi que le client est actif et que son adresse de facturation est renseignée. La vue `company_document_profile` a été vérifiée en `security_invoker=true`, avec lecture autorisée aux profils authentifiés actifs et refusée à `anon`. Le RPC reste `SECURITY INVOKER` et ne renvoie aucun champ bancaire ou détail privé du profil.
 
 Ces contrôles ne modifient aucun document et ne rendent pas l'émission disponible.
+
+
+## Récapitulatif de TVA par taux sur les projets
+
+Lorsque toutes les lignes d'un projet de facture possèdent un taux confirmé, l'écran Factures et le PDF affichent maintenant le récapitulatif par taux : base HT et montant de TVA pour chaque taux distinct, puis total TVA et total TTC indicatifs. Les lignes sans taux continuent de bloquer le calcul global TTC ; aucun taux implicite n'est appliqué.
+
+Ces montants sont des aides de préparation issues du devis accepté, pas une validation fiscale ni une émission.
