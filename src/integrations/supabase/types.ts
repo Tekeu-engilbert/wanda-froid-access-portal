@@ -3004,6 +3004,10 @@ export type Database = {
           prenom: string
         }[]
       }
+      check_technician_assignment_availability: {
+        Args: { p_planned_end: string; p_planned_start: string; p_technician_id: string }
+        Returns: Json
+      }
       list_employee_planning_interventions: {
         Args: { p_ends_at: string; p_starts_at: string }
         Returns: {
