@@ -1151,6 +1151,9 @@ export type Database = {
           invoice_id: string
           item_type: string
           line_total_ht: number | null
+          line_tax_amount: number | null
+          line_total_ttc: number | null
+          tax_rate: number | null
           position: number
           quantity: number
           source_usage_id: string | null
@@ -1168,6 +1171,9 @@ export type Database = {
           invoice_id: string
           item_type: string
           line_total_ht?: never
+          line_tax_amount?: never
+          line_total_ttc?: never
+          tax_rate?: number | null
           position: number
           quantity: number
           source_usage_id?: string | null
@@ -1184,6 +1190,9 @@ export type Database = {
           invoice_id?: string
           item_type?: string
           line_total_ht?: never
+          line_tax_amount?: never
+          line_total_ttc?: never
+          tax_rate?: number | null
           position?: number
           quantity?: number
           source_usage_id?: string | null
