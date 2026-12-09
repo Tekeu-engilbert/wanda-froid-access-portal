@@ -442,3 +442,48 @@ Contrôles exécutés en lecture seule sur le projet Supabase actif :
 Point de vigilance Supabase : depuis le 30 octobre 2026, les nouvelles tables publiques ne sont plus automatiquement exposées à la Data API. Les droits SQL ci-dessus ont été vérifiés, mais l'exposition effective du schéma doit aussi être contrôlée dans les paramètres Data API avant la recette client.
 
 Aucune suppression de table, de migration, de compte, de bucket ou de fichier n'a été exécutée. Le nettoyage demandé n'est pas nécessaire : les données métier contrôlées sont déjà absentes. Le socle existant doit être conservé.
+
+
+## 21. Revue complémentaire — Réalisations, Conseils, À propos et Contact — 9 décembre 2026
+
+### Réalisations
+- [x] Vérification du texte du héros et de la galerie : les visuels sont identifiés comme des illustrations métier, pas comme des chantiers WANDA FROID.
+- [x] La page précise que les projets authentiques ne seront publiés qu'avec des informations vérifiées et les autorisations nécessaires.
+- [x] Les cartes disposent d'un accès vers Contact et la page ne fabrique ni références clients, ni résultats de travaux.
+- [ ] Ajouter les premières réalisations réelles uniquement après collecte des photos, descriptions techniques et autorisations écrites.
+- [ ] Vérifier les droits d'utilisation et le chargement des images externes sur le domaine de préproduction.
+
+### Conseils
+- [x] Vérification des quatre conseils disponibles : climatisation, froid commercial, chambre froide et préparation d'une demande de dépannage.
+- [x] Le filtre de catégorie utilise des boutons avec état sélectionné aria-pressed et une annonce du nombre de résultats.
+- [x] Les conseils renvoient vers Contact et rappellent les limites des gestes accessibles au public.
+- [x] Le bloc sécurité déconseille l'ouverture des circuits frigorifiques et le démontage des composants électriques ; les conseils sont explicitement présentés comme généraux.
+- [ ] Faire relire les conseils par le responsable technique avant publication commerciale.
+- [ ] Enrichir la bibliothèque avec des articles datés, une source ou un auteur identifié et une date de révision, sans publier de consigne technique non validée.
+
+### À propos
+- [x] La page présente une démarche en quatre étapes et distingue les parcours professionnels et particuliers.
+- [x] Les références, certifications, assurances, effectifs, ancienneté et zones de couverture ne sont pas inventés ; un avertissement indique qu'ils restent à documenter.
+- [ ] Compléter l'histoire et les preuves de crédibilité seulement après validation par l'entreprise.
+
+### Contact et formulaire
+- [x] Le formulaire est organisé en trois sections, distingue professionnels et particuliers et adapte certains champs au motif de la demande.
+- [x] Le téléphone est obligatoire et contrôlé côté navigateur ; l'adresse e-mail reste facultative. Le formulaire comporte une validation de consentement, des limites de longueur et un champ honeypot.
+- [x] Le niveau d'urgence précise qu'il ne garantit ni intervention immédiate ni délai de prise en charge.
+- [x] Lorsque la configuration désactive le formulaire, un message visible explique que les données saisies ne sont ni transmises ni enregistrées et le bouton d'envoi est désactivé.
+- [ ] Ne pas activer le formulaire avant validation des origines autorisées, secrets serveur, règles de conservation, réception par les seuls profils habilités et essai réel de bout en bout.
+- [ ] Faire valider la base juridique et les mentions de consentement/confidentialité par le responsable compétent ; ne pas assimiler le simple contrôle CI à une validation juridique.
+
+### Mentions légales et confidentialité
+- [x] Les identifiants d'entreprise connus sont présentés comme des informations communiquées, avec demande de rapprochement à un justificatif officiel.
+- [x] Les champs inconnus (forme juridique, adresse, directeur de publication, contact, hébergeur) restent explicitement à compléter.
+- [x] La politique de confidentialité décrit les catégories de données du formulaire et signale les durées de conservation, prestataires, transferts et modalités d'exercice des droits qui restent à confirmer.
+- [ ] Compléter les informations officielles et faire valider l'ensemble avant toute ouverture publique.
+- [ ] Confirmer les informations juridiques et opérationnelles sur les prestataires, l'hébergement et les éventuels transferts de données.
+
+### Validation technique
+- Le workflow GitHub Actions 48248024032 associé au commit 07138c1e835005991c229ab3a3946a9500af358d est terminé avec succès.
+- Ce résultat valide les contrôles automatisés exécutés dans ce workflow ; il ne constitue pas une recette visuelle sur téléphone, un test Lighthouse, une validation juridique ni une preuve de réception réelle du formulaire.
+
+### Décision
+Les pages Réalisations, Conseils, À propos et Contact présentent un contenu prudent et des parcours cohérents dans le code examiné. Les principaux blocages avant ouverture restent inchangés : informations officielles et légales à compléter, validation technique/juridique du formulaire et recette réelle sur appareils. **Le site vitrine ne doit toujours pas être annoncé comme prêt pour une ouverture commerciale publique.**
