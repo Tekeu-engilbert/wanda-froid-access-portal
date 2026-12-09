@@ -164,6 +164,7 @@ export function AdminSettingsPage() {
   if (loading) return <div className="flex min-h-64 items-center justify-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" />Chargement des paramètres de l’entreprise…</div>;
 
   const missing = [
+    ["Pays", form.country], [isFrenchCompany ? "SIREN" : "Identifiant d’immatriculation", hasRegistrationIdentity ? "ok" : ""],
     ["Adresse officielle", form.registered_address], ["Code postal", form.postal_code], ["Ville", form.city],
     ["Forme juridique", form.legal_form], ["Régime fiscal confirmé", fiscalReady ? "ok" : ""],
     ["Téléphone", form.contact_phone], ["E-mail", form.contact_email],
