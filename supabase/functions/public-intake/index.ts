@@ -115,6 +115,7 @@ Deno.serve(async (request) => {
   const email = clean(body.email, 254).toLowerCase();
   const phone = clean(body.phone, 40);
   const phoneDigitCount = phone.replace(/\D/g, "").length;
+  const validPhoneFormat = /^[0-9+().\s-]{6,40}$/.test(phone);
   const company = clean(body.company, 160);
   const city = clean(body.city, 120);
   const equipment = clean(body.equipment, 160);
@@ -126,6 +127,7 @@ Deno.serve(async (request) => {
   if (
     !allowedClientTypes.has(clientType) ||
     !contactName ||
+    !validPhoneFormat ||
     phoneDigitCount < 6 ||
     phoneDigitCount > 18 ||
     !allowedRequestTypes.has(requestType) ||
