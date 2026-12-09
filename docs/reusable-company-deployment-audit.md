@@ -136,3 +136,20 @@ Le module de rentabilité utilisait auparavant EUR de manière fixe dans le form
 Une migration additive `20261209210000_company_currency_for_labor_costs.sql` retire la contrainte qui limitait ces deux tables à EUR. Les anciennes lignes restent libellées dans leur devise enregistrée ; aucun montant n'est converti automatiquement lors d'un changement de devise. Les anciennes lignes EUR restent donc EUR.
 
 **Non appliqué :** cette migration est uniquement dans le dépôt. Elle n'a pas été exécutée sur le projet Supabase actuel. Le changement ne rend pas encore tous les écrans et tous les documents multi-devises : d'autres composants de facturation, devis et rentabilité doivent encore être audités avant de considérer la devise comme généralisée.
+
+
+## Avancement — fuseau horaire métier configurable
+
+- Les conversions entre dates/heures locales et UTC utilisent désormais le fuseau horaire chargé depuis `company_settings.timezone`.
+- Le planning, la saisie des interventions, le détail d’intervention, les rapports terrain et les calculs de capacité technicien utilisent le même fuseau configuré.
+- Les libellés de planning ne supposent plus que toutes les entreprises travaillent en heure de Paris.
+- Le paramètre est validé avec l’API IANA/Intl avant enregistrement ; un identifiant invalide est refusé.
+- Les tests couvrent explicitement `Europe/Paris`, le changement d’heure et `Africa/Douala`.
+- Le fuseau horaire par défaut d’une installation neutre reste `UTC`. Une entreprise configure son fuseau dans l’espace administrateur ; WANDA FROID conserve sa valeur existante `Europe/Paris`.
+- Aucun changement de données Supabase n’a été appliqué. Le code lit la valeur existante et n’écrit rien en base hors de l’action normale de sauvegarde des paramètres par l’administrateur.
+
+### Vérifications restant à effectuer
+
+- Attendre la CI sur cette série de commits.
+- Vérifier manuellement dans un environnement de test une journée de planning, une absence et une affectation sous `Africa/Douala`, puis sous `Europe/Paris` autour des changements d’heure.
+- Vérifier les autres écrans et fonctions Edge qui affichent encore des dates afin d’éliminer les derniers fuseaux codés en dur.
