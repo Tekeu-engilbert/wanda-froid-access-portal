@@ -1390,6 +1390,11 @@ export type Database = {
           created_at: string
           email: string | null
           equipment: string | null
+          equipment_brand: string | null
+          equipment_model: string | null
+          installation_address: string | null
+          preferred_timing: string | null
+          symptoms: string | null
           id: string
           message: string
           phone: string
@@ -1407,6 +1412,11 @@ export type Database = {
           created_at?: string
           email?: string | null
           equipment?: string | null
+          equipment_brand?: string | null
+          equipment_model?: string | null
+          installation_address?: string | null
+          preferred_timing?: string | null
+          symptoms?: string | null
           id?: string
           message: string
           phone: string
@@ -1423,6 +1433,11 @@ export type Database = {
           created_at?: string
           email?: string | null
           equipment?: string | null
+          equipment_brand?: string | null
+          equipment_model?: string | null
+          installation_address?: string | null
+          preferred_timing?: string | null
+          symptoms?: string | null
           id?: string
           message?: string
           phone?: string
