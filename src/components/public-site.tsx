@@ -1,8 +1,22 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { ArrowRight, Snowflake, Wrench, Settings, Wind, ShieldCheck, Clock3, Building2, House, CheckCircle2, Phone, Mail, MapPin, Menu, X, ChevronRight, ThermometerSnowflake, ClipboardList } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { PublicContactPage } from "@/components/public-contact-page";
 
+type PublicCompanyProfile = {
+  company_name: string; contact_phone: string; contact_email: string; website: string;
+  registered_address: string; postal_code: string; city: string; public_tagline: string;
+  public_description: string; public_logo_url: string; brand_primary: string;
+  brand_accent: string; brand_background: string;
+};
+const defaultPublicCompany: PublicCompanyProfile = {
+  company_name: "Votre entreprise", contact_phone: "", contact_email: "", website: "",
+  registered_address: "", postal_code: "", city: "", public_tagline: "Froid & climatisation",
+  public_description: "", public_logo_url: "", brand_primary: "#0B2545",
+  brand_accent: "#38C6E8", brand_background: "#EAF4FB",
+};
+const PublicCompanyContext = createContext<PublicCompanyProfile>(defaultPublicCompany);
 const navy = "#0B1F36";
 const cyan = "#159FCB";
 const services = [
@@ -43,6 +57,17 @@ function useScrollReveal(pathname: string) {
 
 export function PublicLayout({ children }: { children: ReactNode }) {
   const [open,setOpen] = useState(false);
+  const [companyProfile, setCompanyProfile] = useState<PublicCompanyProfile>(defaultPublicCompany);
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const { data, error } = await (supabase as any).rpc("get_public_company_profile");
+      if (!active || error) return;
+      const row = Array.isArray(data) ? data[0] : data;
+      if (row) setCompanyProfile({ ...defaultPublicCompany, ...row });
+    })();
+    return () => { active = false; };
+  }, []);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const navRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -62,12 +87,12 @@ export function PublicLayout({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("resize", update);
   }, [pathname, hovered]);
   const nav = [{to:"/",label:"Accueil"},{to:"/professionnels",label:"Professionnels"},{to:"/particuliers",label:"Particuliers"},{to:"/services",label:"Services"},{to:"/realisations",label:"Réalisations"},{to:"/conseils",label:"Conseils"},{to:"/a-propos",label:"À propos"},{to:"/contact",label:"Contact"}];
-  return <div className="min-h-screen bg-white text-[#172B40]">
+  return <PublicCompanyContext.Provider value={companyProfile}><div className="min-h-screen bg-white text-[#172B40]" style={{ "--company-primary": companyProfile.brand_primary, "--company-accent": companyProfile.brand_accent, "--company-background": companyProfile.brand_background } as React.CSSProperties}>
     <a href="#contenu-principal" className="sr-only z-[60] rounded-md bg-white px-4 py-3 text-sm font-bold text-[#0B1F36] focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#159FCB]">Aller au contenu principal</a>
     <div className="bg-[#0B1F36] text-white"><div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-5 py-2 text-xs sm:px-8"><span className="flex items-center gap-2 text-white/80"><Snowflake size={14} className="shrink-0 text-[#42C5E8]"/> Professionnels & particuliers · Froid et climatisation</span><Link to="/connexion" className="shrink-0 font-semibold text-[#72D9F2] transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#72D9F2]">Espace client <ArrowRight className="ml-1 inline" size={13}/></Link></div></div>
     <header onKeyDown={(event) => { if (event.key === "Escape" && open) { setOpen(false); menuButtonRef.current?.focus(); } }} className="sticky top-0 z-40 border-b border-slate-100 bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
-        <Link to="/" aria-label="WANDA FROID — accueil" className="flex items-center gap-3 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB] focus-visible:ring-offset-4"><img src="/logo-wanda-froid.svg" alt="WANDA FROID" className="h-11 w-auto"/><span className="hidden border-l border-slate-200 pl-3 text-[10px] font-semibold uppercase tracking-[.2em] text-slate-500 sm:block">Froid & climatisation</span></Link>
+        <Link to="/" aria-label={`${companyProfile.company_name} — accueil`} className="flex items-center gap-3 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB] focus-visible:ring-offset-4">{companyProfile.public_logo_url ? <img src={companyProfile.public_logo_url} alt={companyProfile.company_name} className="h-11 max-w-40 object-contain"/> : <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-50 text-[#087FA8]"><Snowflake size={26}/></span>}<span className="hidden border-l border-slate-200 pl-3 text-[10px] font-semibold uppercase tracking-[.2em] text-slate-500 sm:block">{companyProfile.public_tagline || "Froid & climatisation"}</span></Link>
         <nav ref={navRef} onMouseLeave={()=>setHovered(null)} aria-label="Navigation principale" className="relative hidden items-center gap-4 xl:flex"><span aria-hidden="true" className="pointer-events-none absolute bottom-0 h-0.5 rounded-full bg-[#38C6E8] transition-all duration-300 ease-[cubic-bezier(.34,1.4,.64,1)] motion-reduce:transition-none" style={{ left: bar?.left ?? 0, width: bar?.width ?? 0, opacity: bar ? 1 : 0 }}/>{nav.map(n=>{const active=pathname===n.to||(n.to!=="/"&&pathname.startsWith(`${n.to}/`));return <Link key={n.to} data-nav={n.to} onMouseEnter={()=>setHovered(n.to)} onFocus={()=>setHovered(n.to)} onBlur={()=>setHovered(null)} to={n.to as never} aria-current={active?"page":undefined} className={`rounded-md px-1 py-2 text-sm font-medium transition hover:text-[#076B8D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB] focus-visible:ring-offset-4 ${active?"text-[#087FA8]":"text-slate-600"}`}>{n.label}</Link>;})}</nav>
         <div className="hidden xl:block"><ButtonLink to="/contact">Devis / dépannage</ButtonLink></div>
         <button ref={menuButtonRef} type="button" onClick={()=>setOpen(!open)} aria-label={open?"Fermer le menu":"Ouvrir le menu"} aria-expanded={open} aria-controls="public-mobile-navigation" className="rounded-lg border border-slate-200 p-2 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB] xl:hidden">{open?<X/>:<Menu/>}</button>
@@ -77,13 +102,13 @@ export function PublicLayout({ children }: { children: ReactNode }) {
     <main id="contenu-principal" tabIndex={-1}><div key={pathname} className="animate-in fade-in slide-in-from-bottom-[10px] duration-[250ms] motion-reduce:animate-none">{children}</div></main>
     <footer className="bg-[#091A2B] text-white">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:px-8 md:grid-cols-[1.4fr_1fr_1fr]">
-        <div><Link to="/" aria-label="WANDA FROID — retourner à l'accueil" className="inline-flex rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#72D9F2] focus-visible:ring-offset-4 focus-visible:ring-offset-[#091A2B]"><img src="/logo-wanda-froid.svg" alt="WANDA FROID" className="mb-5 h-12 w-auto brightness-0 invert"/></Link><p className="max-w-sm text-sm leading-7 text-slate-300">Le froid et la climatisation au service de vos besoins. WANDA FROID accompagne les professionnels et les particuliers dans leurs projets de réfrigération et de climatisation.</p><p className="mt-3 max-w-sm text-xs leading-5 text-slate-400">Les photographies du site sont des illustrations et ne constituent pas des références de chantiers réalisés par WANDA FROID.</p></div>
+        <div><Link to="/" aria-label={`${companyProfile.company_name} — retourner à l'accueil`} className="inline-flex rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#72D9F2] focus-visible:ring-offset-4 focus-visible:ring-offset-[#091A2B]">{companyProfile.public_logo_url ? <img src={companyProfile.public_logo_url} alt={companyProfile.company_name} className="mb-5 h-12 max-w-44 object-contain brightness-0 invert"/> : <span className="mb-5 flex items-center gap-2 text-xl font-bold"><Snowflake/>{companyProfile.company_name}</span>}</Link><p className="max-w-sm text-sm leading-7 text-slate-300">{companyProfile.public_description || companyProfile.public_tagline || "Présentation de l’entreprise et de ses prestations."}</p></div>
         <div><h3 className="mb-4 text-sm font-bold">Explorer</h3><nav aria-label="Navigation de pied de page" className="grid gap-3 text-sm text-slate-300"><Link to="/professionnels" className="rounded-sm hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#72D9F2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#091A2B]">Professionnels</Link><Link to="/particuliers" className="rounded-sm hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#72D9F2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#091A2B]">Particuliers</Link><Link to="/services" className="rounded-sm hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#72D9F2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#091A2B]">Nos services</Link><Link to="/realisations" className="rounded-sm hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#72D9F2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#091A2B]">Réalisations</Link><Link to="/conseils" className="rounded-sm hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#72D9F2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#091A2B]">Conseils</Link><Link to="/a-propos" className="rounded-sm hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#72D9F2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#091A2B]">À propos</Link><Link to="/contact" className="rounded-sm hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#72D9F2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#091A2B]">Contact</Link></nav></div>
-        <div><h3 className="mb-4 text-sm font-bold">Nous contacter</h3><div className="grid gap-3 text-sm text-slate-300"><p className="flex items-center gap-2"><Phone size={16} className="text-[#42C5E8]"/> Coordonnées à confirmer</p><p className="flex items-center gap-2"><Mail size={16} className="text-[#42C5E8]"/> Adresse e-mail à confirmer</p><p className="flex items-center gap-2"><MapPin size={16} className="text-[#42C5E8]"/> Adresse à confirmer</p><Link to="/contact" className="mt-2 rounded-sm font-semibold text-[#72D9F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#72D9F2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#091A2B]">Accéder au formulaire de contact <ArrowRight className="inline" size={14}/></Link></div></div>
+        <div><h3 className="mb-4 text-sm font-bold">Nous contacter</h3><div className="grid gap-3 text-sm text-slate-300">{companyProfile.contact_phone && <p className="flex items-center gap-2"><Phone size={16} className="text-[#42C5E8]"/> {companyProfile.contact_phone}</p>}{companyProfile.contact_email && <p className="flex items-center gap-2"><Mail size={16} className="text-[#42C5E8]"/> {companyProfile.contact_email}</p>}{(companyProfile.registered_address || companyProfile.city) && <p className="flex items-center gap-2"><MapPin size={16} className="text-[#42C5E8]"/> {[companyProfile.registered_address, companyProfile.postal_code, companyProfile.city].filter(Boolean).join(", ")}</p>}<Link to="/contact" className="mt-2 rounded-sm font-semibold text-[#72D9F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#72D9F2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#091A2B]">Accéder au formulaire de contact <ArrowRight className="inline" size={14}/></Link></div></div>
       </div>
-      <div className="border-t border-white/10"><div className="mx-auto flex max-w-7xl flex-col gap-3 px-5 py-5 text-xs text-slate-400 sm:px-8 md:flex-row md:items-center md:justify-between"><span>© {new Date().getFullYear()} WANDA FROID. Tous droits réservés.</span><div className="flex flex-wrap gap-x-5 gap-y-2"><Link to="/mentions-legales" className="rounded-sm hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#72D9F2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#091A2B]">Mentions légales</Link><Link to="/confidentialite" className="rounded-sm hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#72D9F2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#091A2B]">Confidentialité</Link><span>Informations de l’entreprise à confirmer avant publication définitive.</span></div></div></div>
+      <div className="border-t border-white/10"><div className="mx-auto flex max-w-7xl flex-col gap-3 px-5 py-5 text-xs text-slate-400 sm:px-8 md:flex-row md:items-center md:justify-between"><span>© {new Date().getFullYear()} {companyProfile.company_name}. Tous droits réservés.</span><div className="flex flex-wrap gap-x-5 gap-y-2"><Link to="/mentions-legales" className="rounded-sm hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#72D9F2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#091A2B]">Mentions légales</Link><Link to="/confidentialite" className="rounded-sm hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#72D9F2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#091A2B]">Confidentialité</Link><span>Informations de l’entreprise à confirmer avant publication définitive.</span></div></div></div>
     </footer>
-  </div>;
+  </div></PublicCompanyContext.Provider>;
 }
 
 function Hero({ eyebrow, title, text, image, audience }: { eyebrow:string; title:string; text:string; image:string; audience?:boolean }) {
