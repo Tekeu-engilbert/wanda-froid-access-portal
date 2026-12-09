@@ -1,6 +1,6 @@
-# WANDA FROID — Portail de gestion
+# Logiciel de gestion métier — Froid & climatisation
 
-Application web de gestion opérationnelle pour WANDA FROID, entreprise de froid et de climatisation. Interface en français, adaptée aux ordinateurs et téléphones.
+Application web réutilisable de gestion opérationnelle pour les entreprises de froid et de climatisation. Chaque entreprise déploie sa propre instance, utilise son propre projet Supabase et configure son identité depuis l’espace administrateur. Interface en français, adaptée aux ordinateurs et téléphones.
 
 ## Architecture
 
@@ -8,7 +8,7 @@ Application web de gestion opérationnelle pour WANDA FROID, entreprise de froid
 - TanStack Router et React Query.
 - Supabase Auth, PostgreSQL et Row Level Security (RLS).
 - Edge Functions Supabase pour les opérations administratives et certains documents.
-- Fuseau métier : `Europe/Paris`.
+- Fuseau métier : configuré par entreprise dans `company_settings.timezone` (UTC par défaut sur une installation vierge).
 - Dépôt : `Tekeu-engilbert/wanda-froid-access-portal`, branche `main`.
 
 Le client Supabase est configuré par les variables de build `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY`. Copier `.env.example` vers `.env.local` en développement, ou renseigner ces variables dans l'environnement de build/hébergement de chaque installation. Chaque entreprise doit utiliser son propre projet Supabase. La clé publishable peut être présente dans le navigateur ; **ne jamais intégrer une clé `service_role`, une clé secrète ou un mot de passe dans le code client**.
@@ -59,7 +59,7 @@ Les rubriques qui ne sont pas encore entièrement raccordées doivent rester sig
 - **Notifications automatiques :** ne pas annoncer un envoi automatique tant qu'un service d'envoi réel et sa configuration n'ont pas été mis en place et testés.
 - **Paramètres de l'entreprise :** l'administrateur peut modifier l'identité, les coordonnées et les paramètres régionaux de l'installation. Les informations fiscales non confirmées ne permettent pas l'émission fiscale définitive.
 
-Les valeurs propres à l'entreprise sont stockées dans `public.company_settings` et chargées par l'espace administrateur. `src/lib/company.ts` ne doit contenir aucune identité d'entreprise : il ne conserve que des valeurs neutres de compatibilité. Les données historiques WANDA FROID restent dans la base de son installation et ne doivent pas être copiées dans une nouvelle instance.
+Les valeurs propres à l'entreprise sont stockées dans `public.company_settings` et chargées par l'espace administrateur. `src/lib/company.ts` ne doit contenir aucune identité d'entreprise : il ne conserve que des valeurs neutres de compatibilité. Les données d’une installation restent dans sa propre base et ne doivent jamais être copiées automatiquement dans une autre instance.
 
 ## Développement local
 
