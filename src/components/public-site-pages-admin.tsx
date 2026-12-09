@@ -47,7 +47,7 @@ export function PublicSitePagesAdmin() {
     const payload={navigation_label:form.navigation_label.trim(),eyebrow:form.eyebrow.trim(),hero_title:form.hero_title.trim(),hero_text:form.hero_text.trim(),meta_title:form.meta_title.trim(),meta_description:form.meta_description.trim(),content_blocks:blocks,is_published:form.is_published,display_order:Number(form.display_order),updated_at:new Date().toISOString()};
     const result=editingId
       ? await (supabase as any).from("public_site_pages").update(payload).eq("id",editingId)
-      : await (supabase as any).from("public_site_pages").insert({...payload,slug:form.slug});
+      : await (supabase as any).from("public_site_pages").upsert({...payload,slug:form.slug},{onConflict:"slug"});
     if(result.error)setFeedback("Enregistrement impossible : vérifiez les champs et vos droits.");
     else {setFeedback("Page enregistrée.");reset();await load();}
     setSaving(false);
