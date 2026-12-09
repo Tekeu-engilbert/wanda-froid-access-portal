@@ -187,3 +187,18 @@ Une migration additive `20261209210000_company_currency_for_labor_costs.sql` ret
 - Migration préparée, non appliquée : `20261209233000_company_operational_cost_currency.sql`.
 
 **Limite restante importante :** le tableau de rentabilité opérationnelle conserve encore des indicateurs de contribution réservés aux devis en EUR. Les coûts de pièces et plusieurs agrégats doivent être généralisés et rendus cohérents par devise avant d’activer une analyse de marge multi-devises. En attendant, ne pas interpréter les indicateurs EUR comme une rentabilité XAF ou d’une autre devise.
+
+## 11. Devise des coûts de pièces détachées — migration préparée
+
+L’audit du module de rentabilité a confirmé un défaut structurel : le coût des pièces consommées était stocké sans devise, puis affiché comme EUR. Cela aurait faussé les résultats d’une installation configurée en XAF ou dans une autre devise.
+
+Une migration additive `20261209234000_spare_part_cost_currency.sql` est maintenant préparée :
+- le catalogue des pièces porte une devise ISO 4217 pour son coût unitaire ;
+- chaque consommation conserve un instantané de la devise de la pièce au moment de l’utilisation ;
+- les consommations historiques sont associées à la devise déjà configurée dans le catalogue, sans conversion ;
+- la migration s’arrête si elle ne peut pas établir une devise fiable ; elle ne devine jamais EUR ;
+- les nouveaux coûts du catalogue exigent une devise valide et les consommations héritent de la devise du coût catalogue.
+
+**Non appliquée :** cette migration n’a pas été exécutée sur Supabase. Le code de l’écran de stock et de la rentabilité doit encore être adapté pour saisir, lire et regrouper ces devises avant d’utiliser ces nouvelles colonnes en production.
+
+Le calcul de contribution reste actuellement limité à EUR et certains agrégats de coûts sont encore affichés avec cette hypothèse. Il ne faut donc pas interpréter les contributions comme des marges multi-devises. La prochaine étape est de propager la devise des pièces, des taux horaires et des frais opérationnels jusque dans les rapports et exports, puis de n’agréger que des montants de même devise.
