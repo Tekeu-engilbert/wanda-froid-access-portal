@@ -4,12 +4,18 @@ import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 import { brokeredPreviewStorage } from './previewAuthStorage';
 
-const isTestEnvironment = import.meta.env.MODE === 'test';
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL ?? (isTestEnvironment ? 'http://127.0.0.1:54321' : '');
-const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? (isTestEnvironment ? 'test-publishable-key' : '');
+const configuredUrl = import.meta.env.VITE_SUPABASE_URL;
+const configuredKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const hasSupabaseConfiguration = Boolean(configuredUrl && configuredKey);
 
-if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
-  throw new Error(
+// A missing configuration must not crash SSR or the public preview at import time.
+// The app can render its setup/help screens; authenticated data calls will fail
+// until the installer supplies this deployment's own public Supabase values.
+const SUPABASE_URL = configuredUrl || 'http://127.0.0.1:54321';
+const SUPABASE_PUBLISHABLE_KEY = configuredKey || 'missing-deployment-key';
+
+if (!hasSupabaseConfiguration && import.meta.env.DEV) {
+  console.warn(
     'Configuration Supabase absente. Définissez VITE_SUPABASE_URL et VITE_SUPABASE_PUBLISHABLE_KEY pour cette installation.',
   );
 }
