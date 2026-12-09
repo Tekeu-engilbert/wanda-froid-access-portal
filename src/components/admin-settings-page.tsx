@@ -199,7 +199,7 @@ export function AdminSettingsPage() {
         <FormField label="Adresse officielle du siège" name="registered_address" value={form.registered_address} onChange={update} required />
         <FormField label="Code postal" name="postal_code" value={form.postal_code} onChange={update} required />
         <FormField label="Ville" name="city" value={form.city} onChange={update} required />
-        <FormField label="Code NAF / APE" name="activity_code" value={form.activity_code} onChange={update} />
+        <FormField label={isFrenchCompany ? "Code NAF / APE" : "Code d’activité / secteur"} name="activity_code" value={form.activity_code} onChange={update} />
         {isFrenchCompany ? <>
           <FormField label="SIREN" name="siren" value={form.siren} onChange={update} required />
           <FormField label="SIRET" name="siret" value={form.siret} onChange={update} required />
@@ -214,7 +214,7 @@ export function AdminSettingsPage() {
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label="Forme juridique" name="legal_form" value={form.legal_form} onChange={update} placeholder="Ex. SAS, SARL, entreprise individuelle…" required />
         <FormField label="Capital social" name="share_capital" value={form.share_capital} onChange={update} placeholder="Montant et devise, si applicable" />
-        <FormField label="RCS / RM / numéro d’immatriculation complémentaire" name="registration_details" value={form.registration_details} onChange={update} />
+        <FormField label="Autres informations d’immatriculation (si applicable)" name="registration_details" value={form.registration_details} onChange={update} />
       </div>
       <div className="mt-4 space-y-1.5"><Label htmlFor="legal_mentions">Mentions légales complémentaires</Label><Textarea id="legal_mentions" rows={4} value={form.legal_mentions} onChange={(e) => update("legal_mentions", e.target.value)} placeholder="Mentions obligatoires applicables, autorisations, assurances, médiation…" /></div>
     </Section>
