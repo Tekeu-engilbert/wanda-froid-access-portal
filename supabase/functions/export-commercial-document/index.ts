@@ -109,14 +109,14 @@ Deno.serve(async (request: Request) => {
   const invoiceTaxComplete = kind === "invoice" && items.length > 0 && items.every((item) => item.tax_rate !== null && item.tax_rate !== undefined && item.line_tax_amount !== null && item.line_total_ttc !== null);
   const totalVat = invoiceTaxComplete ? items.reduce((sum, item) => sum + Number(item.line_tax_amount), 0) : null;
   const totalTtc = invoiceTaxComplete ? total + Number(totalVat) : null;
-  const vatBreakdown = invoiceTaxComplete ? Object.values(items.reduce((groups, item) => {
+  const vatBreakdown: Array<{ rate: number; base: number; vat: number }> = invoiceTaxComplete ? (Object.values(items.reduce((groups: Record<number, { rate: number; base: number; vat: number }>, item) => {
     const rate = Number(item.tax_rate);
     const group = groups[rate] ?? { rate, base: 0, vat: 0 };
     group.base += Number(item.line_total_ht ?? 0);
     group.vat += Number(item.line_tax_amount ?? 0);
     groups[rate] = group;
     return groups;
-  }, {} as Record<number, { rate: number; base: number; vat: number }>)).sort((a, b) => a.rate - b.rate) : [];
+  }, {})).sort((a, b) => a.rate - b.rate) as Array<{ rate: number; base: number; vat: number }>) : [];
 
   const companyName = safe(companySettings.company_name, "WANDA FROID");
   page.drawText(companyName, { x: margin, y, size: 20, font: bold, color: rgb(0.04, 0.16, 0.3) });
