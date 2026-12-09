@@ -16,10 +16,12 @@ type Report = Tables<"intervention_reports"> & { break_minutes?: number; overtim
 type Measurements = Record<string, string>;
 type ChecklistItem = { id: string; label: string; required: boolean; checked: boolean; comment?: string };
 const emptyMeasurements: Measurements = {
+  refrigerant_code: "",
   high_pressure: "", low_pressure: "", room_temperature: "",
   supply_temperature: "", compressor_amps: "", other: "",
 };
 const measurementLabels: Record<string, string> = {
+  refrigerant_code: "Fluide frigorigène (code, ex. R-410A)",
   high_pressure: "Haute pression (bar)", low_pressure: "Basse pression (bar)",
   room_temperature: "Température chambre (°C)", supply_temperature: "Température soufflage (°C)",
   compressor_amps: "Intensité compresseur (A)", other: "Autres mesures",
