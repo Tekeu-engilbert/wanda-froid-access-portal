@@ -30,6 +30,18 @@ export function PublicSitePagesAdmin() {
     setLoading(false);
   }
   useEffect(()=>{void load();},[]);
+  function addContentBlock(type:"heading"|"paragraph"|"list"|"callout"|"image"){
+    let blocks:unknown[]=[];
+    try { const parsed=JSON.parse(form.content_blocks); if(Array.isArray(parsed)) blocks=parsed; } catch { setFeedback("Corrigez le JSON actuel avant d’ajouter un bloc."); return; }
+    const templates:Record<typeof type,unknown> = {
+      heading:{type:"heading",title:"Nouveau titre de section",text:""},
+      paragraph:{type:"paragraph",text:"Votre texte de présentation."},
+      list:{type:"list",title:"Points importants",items:["Premier point","Deuxième point"]},
+      callout:{type:"callout",title:"Un besoin particulier ?",text:"Présentez votre demande à notre équipe.",link_label:"Nous contacter",link_url:"/contact"},
+      image:{type:"image",image_url:"https://",image_alt:"Description de l’image",caption:""}
+    };
+    setForm({...form,content_blocks:JSON.stringify([...blocks,templates[type]],null,2)});
+  }
   function reset(){setEditingId(null);setForm({...empty});}
   function edit(page:Page){
     setEditingId(page.id);
@@ -65,7 +77,7 @@ export function PublicSitePagesAdmin() {
           <div className="space-y-1"><Label>Texte principal</Label><Textarea rows={4} value={form.hero_text} onChange={e=>setForm({...form,hero_text:e.target.value})}/></div>
           <div className="space-y-1"><Label>Titre SEO</Label><Input required value={form.meta_title} onChange={e=>setForm({...form,meta_title:e.target.value})}/></div>
           <div className="space-y-1"><Label>Description SEO</Label><Textarea rows={3} maxLength={320} value={form.meta_description} onChange={e=>setForm({...form,meta_description:e.target.value})}/></div>
-          <div className="space-y-1"><Label>Blocs de contenu supplémentaires (JSON)</Label><Textarea rows={5} className="font-mono text-xs" value={form.content_blocks} onChange={e=>setForm({...form,content_blocks:e.target.value})}/></div>
+          <div className="space-y-2"><Label>Sections complémentaires de la page</Label><p className="text-xs text-muted-foreground">Ajoutez des sections prêtes à remplir : titre, paragraphe, liste, encadré d’appel ou image. Vous pouvez aussi ajuster leur contenu dans le JSON.</p><div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant="outline" onClick={()=>addContentBlock("heading")}>+ Titre</Button><Button type="button" size="sm" variant="outline" onClick={()=>addContentBlock("paragraph")}>+ Texte</Button><Button type="button" size="sm" variant="outline" onClick={()=>addContentBlock("list")}>+ Liste</Button><Button type="button" size="sm" variant="outline" onClick={()=>addContentBlock("callout")}>+ Encadré</Button><Button type="button" size="sm" variant="outline" onClick={()=>addContentBlock("image")}>+ Image</Button></div><Textarea rows={8} className="font-mono text-xs" value={form.content_blocks} onChange={e=>setForm({...form,content_blocks:e.target.value})}/></div>
           <div className="grid grid-cols-2 gap-3"><div className="space-y-1"><Label>Ordre d’affichage</Label><Input type="number" value={form.display_order} onChange={e=>setForm({...form,display_order:Number(e.target.value)})}/></div><label className="flex items-center gap-2 pt-7 text-sm"><input type="checkbox" checked={form.is_published} onChange={e=>setForm({...form,is_published:e.target.checked})}/>Page publiée</label></div>
           <div className="flex gap-2"><Button type="submit" disabled={saving}>{saving?"Enregistrement…":editingId?"Enregistrer":"Enregistrer la page"}</Button>{editingId&&<Button type="button" variant="outline" onClick={reset}>Annuler</Button>}</div>
         </form>
