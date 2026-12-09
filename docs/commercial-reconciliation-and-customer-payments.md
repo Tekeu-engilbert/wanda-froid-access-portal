@@ -73,3 +73,14 @@ Le RPC `preview_customer_invoice_issue(uuid)` est réservé aux profils actifs a
 Il renvoie séparément les blocages de préparation propres au document, les avertissements complémentaires et les blocages structurels qui empêchent encore toute émission dans cette version.
 
 La page Factures permet de lancer cette vérification sur le projet sélectionné. Elle n'attribue aucun numéro fiscal, ne change aucun statut, ne fige pas le document et ne crée aucun paiement. Même si les contrôles de préparation passent, `issuance_enabled` reste explicitement à `false` tant que le workflow officiel n'est pas livré.
+
+
+## Durcissement du contrôle de préparation — cohérence devis/client
+
+La migration `20261209201500_harden_customer_invoice_issue_preview.sql` ajoute deux contrôles côté serveur :
+- le client du projet de facture doit rester identique au client du devis accepté ;
+- le profil documentaire doit confirmer le pays France et la devise EUR.
+
+Le contrôle vérifie aussi que le client est actif et que son adresse de facturation est renseignée. La vue `company_document_profile` a été vérifiée en `security_invoker=true`, avec lecture autorisée aux profils authentifiés actifs et refusée à `anon`. Le RPC reste `SECURITY INVOKER` et ne renvoie aucun champ bancaire ou détail privé du profil.
+
+Ces contrôles ne modifient aucun document et ne rendent pas l'émission disponible.
