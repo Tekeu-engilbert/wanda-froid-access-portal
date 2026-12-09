@@ -7,7 +7,7 @@ Ce document prépare la recette fonctionnelle et visuelle avant ouverture publiq
 - [ ] Déployer une version de préproduction représentative de la production.
 - [ ] Vérifier le domaine final, le certificat HTTPS et les redirections HTTP vers HTTPS.
 - [ ] Utiliser des données de test, jamais les coordonnées ou demandes réelles d'un client.
-- [ ] Confirmer que le formulaire public reste désactivé tant que la fonction backend, les secrets, les origines autorisées, la politique de conservation et les tests de sécurité ne sont pas validés.
+- [ ] Vérifier que le formulaire public est visible et actif côté interface ; tester avec des données fictives et confirmer l'enregistrement réel dans la boîte ERP. Ne jamais utiliser de données clients réelles pendant la recette.
 - [ ] Vérifier que les coordonnées et mentions légales affichées correspondent aux informations officielles validées par l'entreprise.
 
 ## 2. Parcours à tester sur ordinateur
@@ -20,7 +20,7 @@ Résolutions de référence : 1366 × 768 et 1920 × 1080, avec Chrome, Firefox 
 - [ ] Vérifier tous les liens internes, les CTA et le retour à l'accueil.
 - [ ] Vérifier l'absence de débordement horizontal, de texte tronqué et d'images déformées.
 - [ ] Vérifier les états de survol, le focus clavier et le lien « Aller au contenu principal ».
-- [ ] Parcourir les formulaires désactivés : aucun envoi ne doit être possible et le message d'information doit être explicite.
+- [ ] Envoyer une demande fictive depuis la page Contact ; vérifier le message de succès uniquement après confirmation serveur et le message d'erreur en cas de refus ou d'indisponibilité.
 
 ## 3. Parcours à tester sur téléphone
 
@@ -51,14 +51,14 @@ Résolutions de référence : 360 × 800, 390 × 844 et 430 × 932, sur Android 
 - [ ] Vérifier les réponses HTTP, les pages 404 et l'absence de pages de démonstration ou privées indexables.
 - [ ] Ajouter un sitemap uniquement après confirmation du domaine et de la liste définitive des routes publiques.
 
-## 6. Recette du formulaire public (à effectuer uniquement après autorisation)
+## 6. Recette du formulaire public actif et de sa liaison ERP
 
-- [ ] Configurer les variables et secrets côté serveur, l'origine publique autorisée et le contrôle de débit.
+- [ ] Vérifier les variables et secrets côté serveur, notamment les origines publiques autorisées et le sel de limitation de débit.
 - [ ] Appliquer les migrations sur l'environnement prévu et déployer la fonction Edge.
 - [ ] Vérifier le refus des champs invalides, du consentement absent, du honeypot rempli et des origines non autorisées.
 - [ ] Vérifier le contrôle de débit, les erreurs réseau et l'absence d'exposition de la clé service_role.
-- [ ] Envoyer une demande de test et confirmer sa réception dans la boîte réservée aux profils habilités.
-- [ ] Vérifier qu'aucun client, devis, facture, intervention, e-mail ou SMS n'est créé automatiquement.
+- [ ] Envoyer une demande fictive depuis la vitrine et confirmer sa réception dans `/app/demandes` avec un compte administrateur puis secrétaire.
+- [ ] Vérifier qu'aucun client, devis, facture ou intervention n'est créé automatiquement à la soumission ; la conversion doit rester une action métier explicite.
 - [ ] Valider les durées de conservation, la suppression/anonymisation et les informations de confidentialité avant activation publique.
 
 ## 7. Compte rendu de recette
@@ -68,3 +68,16 @@ Pour chaque anomalie, consigner : page, appareil, navigateur et version, résolu
 Statut de chaque test : À faire / Conforme / À corriger / Non applicable.
 
 **État initial :** préparation documentaire uniquement. Aucun test physique sur téléphone, aucune mesure Lighthouse en production et aucune validation de l'envoi réel ne sont déclarés comme effectués par ce document.
+
+
+## 8. Recette de la liaison ERP
+
+- [ ] Vérifier qu'une demande publique est visible par un administrateur et un secrétaire actifs.
+- [ ] Vérifier qu'un technicien, un employé et un client ne peuvent pas consulter la boîte des demandes publiques.
+- [ ] Vérifier les statuts Nouvelle, En cours, Traitée et Archivée.
+- [ ] Vérifier que les demandes des clients connectés apparaissent dans la section dédiée et restent distinctes des demandes anonymes du site.
+- [ ] Vérifier la recherche et les filtres sur les deux catégories de demandes.
+- [ ] Confirmer que la demande publique n'est pas encore convertissable depuis la boîte ERP ; documenter la ressaisie manuelle actuelle.
+- [ ] Après développement du workflow de conversion, tester le rapprochement anti-doublon, la création/rattachement du client, du site, de l'équipement, du devis ou de l'intervention et la traçabilité de chaque lien.
+- [ ] Vérifier qu'une demande ne peut pas créer deux fois le même client ou la même intervention lors d'un double clic ou d'une reprise après erreur.
+
