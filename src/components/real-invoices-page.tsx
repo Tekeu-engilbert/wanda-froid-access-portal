@@ -95,7 +95,7 @@ export function RealInvoicesPage() {
   const invoiceTaxComplete = (items.data ?? []).length > 0 && (items.data ?? []).every((item: any) => item.tax_rate != null && item.line_tax_amount != null && item.line_total_ttc != null);
   const totalVat = invoiceTaxComplete ? (items.data ?? []).reduce((sum: number, item: any) => sum + Number(item.line_tax_amount), 0) : null;
   const totalTtc = invoiceTaxComplete ? total + Number(totalVat) : null;
-  const vatBreakdown = invoiceTaxComplete ? Object.values((items.data ?? []).reduce((groups: Record<string, { rate: number; base: number; vat: number }>, item: any) => {
+  const vatBreakdown: Array<{ rate: number; base: number; vat: number }> = invoiceTaxComplete ? (Object.values((items.data ?? []).reduce((groups: Record<string, { rate: number; base: number; vat: number }>, item: any) => {
     const rate = Number(item.tax_rate);
     const key = String(rate);
     const group = groups[key] ?? { rate, base: 0, vat: 0 };
@@ -103,7 +103,7 @@ export function RealInvoicesPage() {
     group.vat += Number(item.line_tax_amount ?? 0);
     groups[key] = group;
     return groups;
-  }, {})).sort((a, b) => a.rate - b.rate) : [];
+  }, {})).sort((a, b) => a.rate - b.rate) as Array<{ rate: number; base: number; vat: number }>) : [];
   const partsMargin = (items.data ?? []).reduce((sum: any, item: any) => item.unit_cost_ht_snapshot == null ? sum : sum + (Number(item.unit_price)-Number(item.unit_cost_ht_snapshot))*Number(item.quantity)*(1-Number(item.discount_percent)/100), 0);
   const parisToday = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const horizon = new Date(parisToday + "T12:00:00");
