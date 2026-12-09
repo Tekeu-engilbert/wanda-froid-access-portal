@@ -137,7 +137,7 @@ export function PublicContactPage() {
                   <input className={inputClass} autoComplete="name" required maxLength={120} value={values.contactName} onChange={(e) => set("contactName", e.target.value)} placeholder="Votre nom complet"/>
                 </label>
                 <label className={labelClass}>Téléphone *
-                  <input className={inputClass} type="tel" autoComplete="tel" required maxLength={40} value={values.phone} onChange={(e) => set("phone", e.target.value)} placeholder="Indicatif pays + numéro"/>
+                  <input className={inputClass} type="tel" autoComplete="tel" inputMode="tel" pattern="[0-9+(). -]{6,40}" title="Saisissez un numéro de téléphone valide avec au moins 6 chiffres." required maxLength={40} value={values.phone} onChange={(e) => set("phone", e.target.value)} placeholder="Indicatif pays + numéro"/>
                 </label>
                 <label className={labelClass}>Adresse e-mail
                   <input className={inputClass} type="email" autoComplete="email" maxLength={254} value={values.email} onChange={(e) => set("email", e.target.value)} placeholder="nom@exemple.com"/>
