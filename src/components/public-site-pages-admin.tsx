@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 
 type Page = {
   id: string; slug: string; navigation_label: string; eyebrow: string; hero_title: string;
-  hero_text: string; meta_title: string; meta_description: string; content_blocks: unknown[];
+  hero_text: string; meta_title: string; meta_description: string; content_blocks: import("@/integrations/supabase/types").Json;
   is_published: boolean; display_order: number;
 };
 const empty = { slug: "accueil", navigation_label: "Accueil", eyebrow: "", hero_title: "", hero_text: "", meta_title: "", meta_description: "", content_blocks: "[]", is_published: true, display_order: 10 };
