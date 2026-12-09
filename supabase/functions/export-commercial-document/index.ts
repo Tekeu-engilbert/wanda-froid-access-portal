@@ -83,7 +83,7 @@ Deno.serve(async (request: Request) => {
 
   const { data: companySettings, error: companySettingsError } = await admin
     .from("company_settings")
-    .select("company_name,country,activity_code,siren,siret,vat_number,registered_address,postal_code,city,legal_form,share_capital,registration_details,contact_phone,contact_email,website,legal_mentions,tax_regime,vat_status,fiscal_information_confirmed,payment_terms")
+    .select("company_name,country,country_code,activity_code,siren,siret,registration_number_label,registration_number,vat_number,registered_address,postal_code,city,legal_form,share_capital,registration_details,contact_phone,contact_email,website,legal_mentions,tax_regime,vat_status,fiscal_information_confirmed,payment_terms")
     .eq("id", 1)
     .maybeSingle();
   if (companySettingsError || !companySettings) return json(503, { error: "Les paramètres de l’entreprise sont indisponibles. Contactez un administrateur." });
@@ -118,17 +118,26 @@ Deno.serve(async (request: Request) => {
     return groups;
   }, {})).sort((a, b) => a.rate - b.rate) as Array<{ rate: number; base: number; vat: number }>) : [];
 
-  const companyName = safe(companySettings.company_name, "WANDA FROID");
+  const companyName = safe(companySettings.company_name, "Entreprise non configurée");
   page.drawText(companyName, { x: margin, y, size: 20, font: bold, color: rgb(0.04, 0.16, 0.3) });
   page.drawText(title, { x: 350, y: y + 3, size: 10, font: bold, color: rgb(0.04, 0.16, 0.3) }); y -= 22;
   const companyAddress = [companySettings.registered_address, companySettings.postal_code, companySettings.city, companySettings.country].filter(Boolean).join(", ");
   if (companyAddress) textLine(companyAddress, { fontSize: 8 });
-  const companyIds = [
-    companySettings.siren ? "SIREN " + safe(companySettings.siren) : "",
-    companySettings.siret ? "SIRET " + safe(companySettings.siret) : "",
-    companySettings.vat_number ? "TVA " + safe(companySettings.vat_number) : "",
-    companySettings.activity_code ? "NAF " + safe(companySettings.activity_code) : "",
-  ].filter(Boolean).join(" · ");
+  const countryCode = String(companySettings.country_code ?? (String(companySettings.country ?? "").toLowerCase() === "france" ? "FR" : "")).toUpperCase();
+  const companyIds = countryCode === "FR"
+    ? [
+        companySettings.siren ? "SIREN " + safe(companySettings.siren) : "",
+        companySettings.siret ? "SIRET " + safe(companySettings.siret) : "",
+        companySettings.vat_number ? "TVA " + safe(companySettings.vat_number) : "",
+        companySettings.activity_code ? "Code activité " + safe(companySettings.activity_code) : "",
+      ].filter(Boolean).join(" · ")
+    : [
+        companySettings.registration_number_label && companySettings.registration_number
+          ? safe(companySettings.registration_number_label) + " " + safe(companySettings.registration_number)
+          : "",
+        companySettings.vat_number ? "Identifiant fiscal / TVA " + safe(companySettings.vat_number) : "",
+        companySettings.activity_code ? "Code activité " + safe(companySettings.activity_code) : "",
+      ].filter(Boolean).join(" · ");
   if (companyIds) textLine(companyIds, { fontSize: 7, color: rgb(0.38, 0.42, 0.46) });
   const companyContacts = [companySettings.contact_phone, companySettings.contact_email, companySettings.website].filter(Boolean).join(" · ");
   if (companyContacts) textLine(companyContacts, { fontSize: 7, color: rgb(0.38, 0.42, 0.46) });
@@ -200,7 +209,7 @@ Deno.serve(async (request: Request) => {
   }
   ensure(32); y -= 10;
   page.drawLine({ start: { x: margin, y }, end: { x: right, y }, thickness: 0.6, color: rgb(0.7, 0.73, 0.76) }); y -= 14;
-  const footerIds = [companySettings.company_name, companySettings.siren ? "SIREN " + companySettings.siren : "", companySettings.siret ? "SIRET " + companySettings.siret : "", companySettings.vat_number ? "TVA " + companySettings.vat_number : "", companySettings.activity_code ? "NAF " + companySettings.activity_code : ""].filter(Boolean).join(" · ");
+  const footerIds = [companySettings.company_name, companySettings.country_code === "FR" || String(companySettings.country ?? "").toLowerCase() === "france" ? (companySettings.siren ? "SIREN " + companySettings.siren : "") : (companySettings.registration_number_label && companySettings.registration_number ? companySettings.registration_number_label + " " + companySettings.registration_number : ""), companySettings.vat_number ? "Identifiant TVA / fiscal " + companySettings.vat_number : "", companySettings.activity_code ? "Code activité " + companySettings.activity_code : ""].filter(Boolean).join(" · ");
   if (footerIds) textLine(safe(footerIds), { fontSize: 7, color: rgb(0.38, 0.42, 0.46) });
   if (companySettings.legal_mentions) textLine(safe(companySettings.legal_mentions), { fontSize: 7, color: rgb(0.38, 0.42, 0.46) });
   textLine(kind === "invoice" ? "RÉFÉRENCE INTERNE — DOCUMENT NON ÉMIS — AUCUNE PREUVE DE PAIEMENT" : "Devis commercial hors taxes — taxes non calculées — régime fiscal à confirmer", { fontSize: 7, color: rgb(0.38, 0.42, 0.46) });
