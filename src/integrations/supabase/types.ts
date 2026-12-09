@@ -2976,6 +2976,9 @@ export type Database = {
           brand_primary: string
           brand_accent: string
           brand_background: string
+          country_code: string
+          registration_number_label: string
+          registration_number: string
         }[]
       }
       cancel_intervention_part_usage: {
