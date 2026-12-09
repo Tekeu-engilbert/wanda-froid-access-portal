@@ -16,6 +16,7 @@ type IntakeClient = { id: string; display_name: string; phone: string; email: st
 type IntakeEquipment = { id: string; client_id: string; site_id: string | null; asset_code: string; category: string; designation: string; brand: string | null; model: string | null; status: string };
 type SiteDraft = { name: string; address: string; city: string };
 type ActiveTechnician = { id: string; nom: string; prenom: string };
+type CreatedIntervention = { id: string; reference: string; title: string; status: string; planned_start: string | null; planned_end: string | null; assigned_technician_id: string | null };
 type DraftSchedule = { date: string; start: string; end: string; technicianId: string };
 type DraftPreview = { available?: boolean; state?: string; reason?: string; is_preview_only?: boolean };
 type IntakeRequest = {
@@ -64,7 +65,7 @@ function formatDate(value: string) {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? "Date inconnue"
-    : new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(date);
+    : new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Paris" }).format(date);
 }
 
 export function PublicIntakeInbox() {
@@ -74,6 +75,7 @@ export function PublicIntakeInbox() {
   const [clients, setClients] = useState<IntakeClient[]>([]);
   const [equipments, setEquipments] = useState<IntakeEquipment[]>([]);
   const [technicians, setTechnicians] = useState<ActiveTechnician[]>([]);
+  const [createdInterventions, setCreatedInterventions] = useState<Record<string, CreatedIntervention>>({});
   const [draftIds, setDraftIds] = useState<Record<string, string>>({});
   const [draftSchedules, setDraftSchedules] = useState<Record<string, DraftSchedule>>({});
   const [draftPreviews, setDraftPreviews] = useState<Record<string, DraftPreview>>({});
@@ -120,7 +122,14 @@ export function PublicIntakeInbox() {
       if (draftsResult.error) throw draftsResult.error;
       setRequests((publicResult.data ?? []) as IntakeRequest[]);
       setClientRequests((clientResult.data ?? []) as ClientServiceRequest[]);
-      setWorkflows(Object.fromEntries(((workflowResult.data ?? []) as IntakeWorkflow[]).map((item) => [item.request_id, item])));
+      const workflowRows = (workflowResult.data ?? []) as IntakeWorkflow[];
+      setWorkflows(Object.fromEntries(workflowRows.map((item) => [item.request_id, item])));
+      const interventionIds = [...new Set(workflowRows.map((item) => item.created_intervention_id).filter((id): id is string => Boolean(id)))];
+      if (interventionIds.length) {
+        const interventionResult = await supabase.from("interventions").select("id,reference,title,status,planned_start,planned_end,assigned_technician_id").in("id", interventionIds);
+        if (interventionResult.error) throw interventionResult.error;
+        setCreatedInterventions(Object.fromEntries(((interventionResult.data ?? []) as CreatedIntervention[]).map((item) => [item.id, item])));
+      } else setCreatedInterventions({});
       setClients((clientsResult.data ?? []) as IntakeClient[]);
       setEquipments((equipmentsResult.data ?? []) as IntakeEquipment[]);
       setTechnicians((techniciansResult.data ?? []) as ActiveTechnician[]);
@@ -129,6 +138,7 @@ export function PublicIntakeInbox() {
       setRequests([]);
       setClientRequests([]);
       setWorkflows({});
+      setCreatedInterventions({});
       setClients([]);
       setEquipments([]);
       setTechnicians([]);
@@ -468,7 +478,7 @@ export function PublicIntakeInbox() {
       </div>
 
       <div role="note" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
-        <strong>Réception et préqualification.</strong> Les demandes du site sont conservées séparément des dossiers ERP. Vous pouvez enregistrer une étape de qualification et une note interne. Le rattachement à un client, la création du devis ou de l’intervention restent des opérations distinctes qui nécessitent une validation dédiée.
+        <strong>Réception et préqualification.</strong> Les demandes du site sont conservées avec leur historique. Vous pouvez les qualifier, les rattacher à un client, un site et un équipement ERP, puis préparer et planifier une intervention après contrôle des disponibilités.
       </div>
 
       <Card>
@@ -705,12 +715,29 @@ export function PublicIntakeInbox() {
                               <p className="mt-1 font-medium text-amber-700">Prévisualisation uniquement : aucun créneau n’est réservé et aucune notification n’est envoyée.</p>
                             </div>
                           )}
-                          {workflows[request.id]?.created_intervention_id ? (
-                            <div role="status" className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900 sm:col-span-2">
-                              <strong>Intervention créée et affectée.</strong>
-                              <p className="mt-1 text-xs">Identifiant interne : {workflows[request.id].created_intervention_id}</p>
-                            </div>
-                          ) : draftPreviews[request.id]?.available ? (
+                          {workflows[request.id]?.created_intervention_id ? (() => {
+                            const interventionId = workflows[request.id].created_intervention_id!;
+                            const intervention = createdInterventions[interventionId];
+                            const technician = intervention?.assigned_technician_id ? technicians.find((item) => item.id === intervention.assigned_technician_id) : undefined;
+                            return (
+                              <div role="status" className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-950 sm:col-span-2">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <strong>Intervention créée et affectée</strong>
+                                  <Badge variant="default">{intervention?.status ?? "Planifiée"}</Badge>
+                                </div>
+                                {intervention ? (
+                                  <div className="mt-2 grid gap-1 text-xs sm:grid-cols-2">
+                                    <p><span className="font-medium">Référence :</span> {intervention.reference}</p>
+                                    <p><span className="font-medium">Intervention :</span> {intervention.title}</p>
+                                    <p><span className="font-medium">Début :</span> {intervention.planned_start ? formatDate(intervention.planned_start) : "Non renseigné"}</p>
+                                    <p><span className="font-medium">Fin :</span> {intervention.planned_end ? formatDate(intervention.planned_end) : "Non renseignée"}</p>
+                                    <p className="sm:col-span-2"><span className="font-medium">Technicien :</span> {technician ? `${technician.prenom} ${technician.nom}` : "Affectation enregistrée"}</p>
+                                  </div>
+                                ) : <p className="mt-1 text-xs">L’intervention est liée au dossier ERP (identifiant : {interventionId}), mais ses détails ne sont pas accessibles depuis cette vue.</p>}
+                                <p className="mt-2 text-xs text-muted-foreground">Le rendez-vous est enregistré dans le planning ERP. Aucune notification automatique n’a été envoyée.</p>
+                              </div>
+                            );
+                          })() : draftPreviews[request.id]?.available ? (
                             <Button size="sm" onClick={() => void confirmDraftAssignment(request.id)} disabled={confirmingDraftId === request.id}>
                               {confirmingDraftId === request.id ? "Confirmation…" : "Confirmer et planifier l’intervention"}
                             </Button>
