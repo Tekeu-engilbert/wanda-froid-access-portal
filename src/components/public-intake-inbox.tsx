@@ -139,9 +139,10 @@ export function PublicIntakeInbox() {
       setWorkflows(Object.fromEntries(workflowRows.map((item) => [item.request_id, item])));
       const interventionIds = [...new Set(workflowRows.map((item) => item.created_intervention_id).filter((id): id is string => Boolean(id)))];
       if (interventionIds.length) {
-        const interventionResult = await supabase.from("interventions").select("id,reference,title,status,planned_start,planned_end,assigned_technician_id").in("id", interventionIds);
-        if (interventionResult.error) throw interventionResult.error;
-        setCreatedInterventions(Object.fromEntries(((interventionResult.data ?? []) as CreatedIntervention[]).map((item) => [item.id, item])));
+        const interventionRows = await fetchAllRows<CreatedIntervention>((from, to) =>
+          supabase.from("interventions").select("id,reference,title,status,planned_start,planned_end,assigned_technician_id")
+            .in("id", interventionIds).order("id", { ascending: true }).range(from, to));
+        setCreatedInterventions(Object.fromEntries(interventionRows.map((item) => [item.id, item])));
       } else setCreatedInterventions({});
       setClients(clientRowsData);
       setEquipments(equipmentRows);
