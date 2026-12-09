@@ -545,3 +545,24 @@ Fichier modifié : src/routes/__root.tsx.
 
 ### Limites de cette passe
 Cette vérification repose sur les routes, métadonnées et liens présents dans le dépôt. Elle ne constitue pas un crawl HTTP du site déployé, un test Search Console, une mesure Lighthouse ou une vérification des aperçus sociaux. Le domaine final restant à confirmer, les canonical, sitemap et données structurées d'entreprise sont volontairement différés.
+
+
+## 24. Accessibilité clavier et mouvement réduit — 9 décembre 2026
+
+### Vérifications et améliorations
+- [x] Le site public possède déjà des indicateurs de focus dédiés sur plusieurs liens et contrôles interactifs.
+- [x] Ajout d'un indicateur de focus clavier global pour les liens, boutons, champs, éléments summary et éléments explicitement tabulables : contour cyan visible avec décalage.
+- [x] Renforcement de la prise en compte de `prefers-reduced-motion: reduce` : les animations et transitions non essentielles sont fortement réduites et le défilement fluide est neutralisé.
+- [x] Les éléments décoratifs de l'image de couverture utilisent un texte alternatif vide ; les images informatives des sections ont un texte alternatif descriptif.
+- [x] Les images de contenu repérées utilisent le chargement différé et le décodage asynchrone ; l'image de couverture principale est prioritaire.
+
+Fichier modifié : src/styles.css.
+
+### Limites et contrôles restant à faire
+- [ ] Vérifier au clavier réel l'ordre de tabulation, l'absence de piège clavier, l'ouverture/fermeture du menu mobile et la visibilité du focus sur tous les fonds.
+- [ ] Mesurer les contrastes effectifs de chaque combinaison de couleurs, notamment les textes cyan sur fond blanc et les textes secondaires.
+- [ ] Vérifier avec un lecteur d'écran les titres, régions, libellés, annonces de filtres et messages d'erreur.
+- [ ] Mesurer les décalages de mise en page (CLS) et les performances réseau sur le site déployé ; aucune valeur Lighthouse n'est affirmée dans cet audit.
+
+### Performance des médias
+Les images du site utilisent plusieurs URL Unsplash externes et des paramètres de taille. Le lazy loading est présent sur les images de contenu observées. Il reste à confirmer les dimensions réellement servies, la stabilité des URL, le cache, le poids transféré et le comportement en réseau mobile. Une migration vers des médias optimisés et maîtrisés par l'entreprise pourra être planifiée lorsque les visuels définitifs seront disponibles.
