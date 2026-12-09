@@ -79,7 +79,8 @@ export function PublicIntakeInbox() {
   const [creatingSiteId, setCreatingSiteId] = useState<string | null>(null);
   const [equipmentCategories, setEquipmentCategories] = useState<Record<string, string>>({});
   const [equipmentDesignations, setEquipmentDesignations] = useState<Record<string, string>>({});
-  const [creatingEquipmentId, setCreatingEquipmentId] = useState<string | null>(null);\n  const [creatingInterventionDraftId, setCreatingInterventionDraftId] = useState<string | null>(null);\n  const [interventionDrafts, setInterventionDrafts] = useState<Record<string, string>>({});
+  const [creatingEquipmentId, setCreatingEquipmentId] = useState<string | null>(null);
+  const [creatingInterventionDraftId, setCreatingInterventionDraftId] = useState<string | null>(null);\n  const [interventionDrafts, setInterventionDrafts] = useState<Record<string, string>>({});
   const [savingWorkflowId, setSavingWorkflowId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
