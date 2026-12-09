@@ -119,6 +119,11 @@ Deno.serve(async (request) => {
   const company = clean(body.company, 160);
   const city = clean(body.city, 120);
   const equipment = clean(body.equipment, 160);
+  const installationAddress = clean(body.installationAddress, 240);
+  const equipmentBrand = clean(body.equipmentBrand, 120);
+  const equipmentModel = clean(body.equipmentModel, 120);
+  const symptoms = clean(body.symptoms, 1000);
+  const preferredTiming = clean(body.preferredTiming, 160);
   const requestType = clean(body.requestType, 24);
   const urgency = clean(body.urgency, 24) || "normale";
   const message = clean(body.message, 4000);
@@ -150,6 +155,11 @@ Deno.serve(async (request) => {
     company: company || null,
     city: city || null,
     equipment: equipment || null,
+    installation_address: installationAddress || null,
+    equipment_brand: equipmentBrand || null,
+    equipment_model: equipmentModel || null,
+    symptoms: symptoms || null,
+    preferred_timing: preferredTiming || null,
     request_type: requestType,
     urgency,
     message,
