@@ -61,7 +61,7 @@ Deno.serve(async (request: Request) => {
     if (error || !data) return json(404, { error: "Devis introuvable." });
     document = data;
     const [{ data: rows, error: itemsError }, { data: customer, error: clientError }] = await Promise.all([
-      admin.from("quote_items").select("position,item_type,description,quantity,unit,unit_price,discount_percent,line_total_ht").eq("quote_id", id).order("position"),
+      admin.from("quote_items").select("position,item_type,description,quantity,unit,unit_price,discount_percent,line_total_ht,tax_rate,line_tax_amount,line_total_ttc").eq("quote_id", id).order("position"),
       admin.from("clients").select("display_name,legal_name,contact_name,email,phone,billing_address,billing_postal_code,billing_city").eq("id", data.client_id).maybeSingle(),
     ]);
     if (itemsError || clientError) return json(503, { error: "Impossible de charger le contenu du devis." });
@@ -106,10 +106,10 @@ Deno.serve(async (request: Request) => {
   const labelValue = (label: string, value: unknown) => textLine(label + " : " + safe(value));
   const money = (value: unknown) => new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value ?? 0)).replace(/[\u202f\u00a0]/g, " ") + " " + safe(document.currency, "");
   const total = items.reduce((sum, item) => sum + Number(item.line_total_ht ?? 0), 0);
-  const invoiceTaxComplete = kind === "invoice" && items.length > 0 && items.every((item) => item.tax_rate !== null && item.tax_rate !== undefined && item.line_tax_amount !== null && item.line_total_ttc !== null);
-  const totalVat = invoiceTaxComplete ? items.reduce((sum, item) => sum + Number(item.line_tax_amount), 0) : null;
-  const totalTtc = invoiceTaxComplete ? total + Number(totalVat) : null;
-  const vatBreakdown: Array<{ rate: number; base: number; vat: number }> = invoiceTaxComplete ? (Object.values(items.reduce((groups: Record<number, { rate: number; base: number; vat: number }>, item) => {
+  const documentTaxComplete = items.length > 0 && items.every((item) => item.tax_rate !== null && item.tax_rate !== undefined && item.line_tax_amount !== null && item.line_total_ttc !== null);
+  const totalVat = documentTaxComplete ? items.reduce((sum, item) => sum + Number(item.line_tax_amount), 0) : null;
+  const totalTtc = documentTaxComplete ? total + Number(totalVat) : null;
+  const vatBreakdown: Array<{ rate: number; base: number; vat: number }> = documentTaxComplete ? (Object.values(items.reduce((groups: Record<number, { rate: number; base: number; vat: number }>, item) => {
     const rate = Number(item.tax_rate);
     const group = groups[rate] ?? { rate, base: 0, vat: 0 };
     group.base += Number(item.line_total_ht ?? 0);
@@ -169,7 +169,7 @@ Deno.serve(async (request: Request) => {
   section("Prestations et fournitures"); drawTableHeader();
   for (const item of items) {
     const descLines = wrap(safe(item.description), regular, 8, widths[0] - 8);
-    const vatLine = kind === "invoice" && item.tax_rate !== null && item.tax_rate !== undefined ? `TVA ${Number(item.tax_rate)}% · ${money(item.line_tax_amount)} · TTC ${money(item.line_total_ttc)}` : kind === "invoice" ? "TVA non renseignée — montant TTC non calculé" : "";
+    const vatLine = item.tax_rate !== null && item.tax_rate !== undefined ? `Taxe ${Number(item.tax_rate)}% · ${money(item.line_tax_amount)} · TTC ${money(item.line_total_ttc)}` : "Taxe non renseignée — montant TTC non calculé";
     const rowHeight = Math.max(20, descLines.length * 10 + (vatLine ? 20 : 8)); ensure(rowHeight + 3);
     if (y < margin + rowHeight + 5) { newPage(); drawTableHeader(); }
     descLines.forEach((line, index) => page.drawText(line, { x: x[0] + 3, y: y - 7 - index * 10, size: 8, font: regular }));
@@ -182,19 +182,19 @@ Deno.serve(async (request: Request) => {
   ensure(70); y -= 8;
   page.drawText("TOTAL HORS TAXES", { x: 340, y, size: 10, font: bold, color: rgb(0.04, 0.16, 0.3) });
   page.drawText(money(total), { x: 465, y, size: 10, font: bold, color: rgb(0.04, 0.16, 0.3) }); y -= 18;
-  if (kind === "invoice" && invoiceTaxComplete) {
-    page.drawText("RÉCAPITULATIF TVA PAR TAUX (BASE HT / TVA)", { x: 300, y, size: 8, font: bold, color: rgb(0.04, 0.16, 0.3) }); y -= 13;
+  if (documentTaxComplete) {
+    page.drawText("RÉCAPITULATIF DES TAXES PAR TAUX (BASE HT / TAXE)", { x: 300, y, size: 8, font: bold, color: rgb(0.04, 0.16, 0.3) }); y -= 13;
     for (const group of vatBreakdown) {
       page.drawText(`${group.rate}% : ${money(group.base)} / ${money(group.vat)}`, { x: 320, y, size: 8, font: regular, color: rgb(0.2, 0.24, 0.28) });
       y -= 11;
     }
-    page.drawText("TOTAL TVA INDICATIVE", { x: 340, y, size: 9, font: bold, color: rgb(0.04, 0.16, 0.3) });
+    page.drawText("TOTAL TAXES INDICATIVES", { x: 340, y, size: 9, font: bold, color: rgb(0.04, 0.16, 0.3) });
     page.drawText(money(totalVat), { x: 465, y, size: 9, font: bold, color: rgb(0.04, 0.16, 0.3) }); y -= 16;
     page.drawText("TOTAL TTC INDICATIF", { x: 340, y, size: 10, font: bold, color: rgb(0.04, 0.16, 0.3) });
     page.drawText(money(totalTtc), { x: 465, y, size: 10, font: bold, color: rgb(0.04, 0.16, 0.3) }); y -= 18;
-    textLine("Taux recopiés du devis accepté. Montants indicatifs ; validation fiscale requise avant émission.", { fontSize: 8 });
+    textLine(kind === "invoice" ? "Taux recopiés du devis accepté. Montants indicatifs ; validation fiscale requise avant émission." : "Taux issus du barème configuré par l’entreprise. Vérifiez leur application au dossier avant transmission.", { fontSize: 8 });
   } else {
-    textLine("TVA non calculable pour toutes les lignes : les taux applicables doivent être confirmés avant toute émission fiscale.", { fontSize: 8 });
+    textLine("Taxes non calculables pour toutes les lignes : aucun taux n’a été supposé. Vérifiez le régime et les taux applicables.", { fontSize: 8 });
   }
   if (kind === "quote") {
     section("Conditions");
@@ -212,7 +212,7 @@ Deno.serve(async (request: Request) => {
   const footerIds = [companySettings.company_name, companySettings.country_code === "FR" || String(companySettings.country ?? "").toLowerCase() === "france" ? (companySettings.siren ? "SIREN " + companySettings.siren : "") : (companySettings.registration_number_label && companySettings.registration_number ? companySettings.registration_number_label + " " + companySettings.registration_number : ""), companySettings.vat_number ? "Identifiant TVA / fiscal " + companySettings.vat_number : "", companySettings.activity_code ? "Code activité " + companySettings.activity_code : ""].filter(Boolean).join(" · ");
   if (footerIds) textLine(safe(footerIds), { fontSize: 7, color: rgb(0.38, 0.42, 0.46) });
   if (companySettings.legal_mentions) textLine(safe(companySettings.legal_mentions), { fontSize: 7, color: rgb(0.38, 0.42, 0.46) });
-  textLine(kind === "invoice" ? "RÉFÉRENCE INTERNE — DOCUMENT NON ÉMIS — AUCUNE PREUVE DE PAIEMENT" : "Devis commercial hors taxes — taxes non calculées — régime fiscal à confirmer", { fontSize: 7, color: rgb(0.38, 0.42, 0.46) });
+  textLine(kind === "invoice" ? "RÉFÉRENCE INTERNE — DOCUMENT NON ÉMIS — AUCUNE PREUVE DE PAIEMENT" : documentTaxComplete ? "Devis commercial — taxes indicatives calculées selon le barème configuré, à vérifier avant transmission" : "Devis commercial hors taxes — aucun taux de taxe supposé — régime fiscal à confirmer", { fontSize: 7, color: rgb(0.38, 0.42, 0.46) });
 
   const bytes = await pdf.save();
   const filename = (kind === "quote" ? "devis-" : "projet-facture-") + String(reference).replace(/[^a-zA-Z0-9_-]/g, "_") + ".pdf";
