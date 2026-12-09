@@ -238,6 +238,8 @@ export function AdminSettingsPage() {
       {!fiscalReady && <p className="mt-2 text-xs text-amber-700">L’émission des factures définitives doit rester désactivée tant que cette section n’est pas complétée et confirmée.</p>}
     </Section>
 
+    <CompanyTaxRatesSettings />
+
     <Section icon={Mail} title="Coordonnées et contacts" description="Coordonnées affichées sur les documents et utilisées pour les échanges avec les clients.">
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label="Téléphone professionnel" name="contact_phone" value={form.contact_phone} onChange={update} type="tel" />
