@@ -4,7 +4,6 @@ import { ArrowRight, Building2, Clock3, House, Send } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
-const enabled = import.meta.env["VITE_PUBLIC_INTAKE_ENABLED"] === "true";
 
 type FormValues = {
   clientType: "professionnel" | "particulier";
@@ -44,7 +43,7 @@ export function PublicContactPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!enabled || sending) return;
+    if (sending) return;
     if (values.message.trim().length < 10) {
       toast.error("Décrivez votre besoin en au moins 10 caractères.");
       return;
@@ -76,7 +75,7 @@ export function PublicContactPage() {
         },
       });
       if (error) {
-        toast.error("Votre demande n'a pas pu être envoyée. Réessayez plus tard.");
+        toast.error("Le serveur n’a pas confirmé la réception de votre demande. Vérifiez votre connexion et réessayez plus tard.");
         return;
       }
       toast.success("Votre demande a bien été transmise à WANDA FROID.");
@@ -114,10 +113,9 @@ export function PublicContactPage() {
             <p className="mt-2 text-sm leading-6 text-slate-600">Les champs marqués d’un astérisque (*) sont obligatoires. Les autres sont facultatifs.</p>
           </div>
 
-          {!enabled && <div id="contact-form-status" role="status" className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900"><strong>Formulaire en préparation.</strong><br/>Vous pouvez consulter et préparer les champs, mais l’envoi est désactivé. Aucune demande saisie ici n’est transmise ni enregistrée.</div>}
           {submitted && <div role="status" aria-live="polite" className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-900"><strong>Demande transmise.</strong><br/>Votre demande a été reçue par WANDA FROID. Cet accusé de réception ne vaut pas confirmation d’un rendez-vous ou d’un délai d’intervention.</div>}
 
-          <form onSubmit={handleSubmit} aria-label="Formulaire de demande de devis ou d'intervention" aria-describedby={!enabled ? "contact-form-status" : undefined} className="space-y-6">
+          <form onSubmit={handleSubmit} aria-label="Formulaire de demande de devis ou d'intervention" className="space-y-6">
             <fieldset disabled={locked} className="space-y-5">
               <section aria-labelledby="contact-profile-heading" className="space-y-4">
               <div>
@@ -225,8 +223,8 @@ export function PublicContactPage() {
                 <label>Ne pas remplir ce champ<input tabIndex={-1} autoComplete="off" value={values.website} onChange={(e) => set("website", e.target.value)}/></label>
               </div>
 
-              <button type="submit" disabled={!enabled || !values.consent || sending} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#087FA8] px-6 py-4 text-sm font-bold text-white shadow-lg shadow-cyan-950/15 transition hover:bg-[#075F7A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B1F36] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
-                {sending ? "Envoi en cours…" : enabled ? "Envoyer ma demande" : "Envoi bientôt disponible"} <Send size={16}/>
+              <button type="submit" disabled={!values.consent || sending} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#087FA8] px-6 py-4 text-sm font-bold text-white shadow-lg shadow-cyan-950/15 transition hover:bg-[#075F7A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B1F36] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
+                {sending ? "Envoi en cours…" : "Envoyer ma demande"} <Send size={16}/>
               </button>
             </fieldset>
             <p className="text-xs leading-5 text-slate-500">Ne transmettez pas de mot de passe, de donnée bancaire ou d'information personnelle sensible. Les photos et documents pourront être demandés séparément par l'équipe. L’envoi d’une demande ne confirme pas automatiquement un rendez-vous, un devis ni une intervention immédiate.</p>
