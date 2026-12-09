@@ -2917,6 +2917,10 @@ export type Database = {
         Args: { p_request_id: string }
         Returns: Json
       }
+      preview_public_intake_draft_assignment: {
+        Args: { p_draft_id: string; p_end_time: string; p_local_date: string; p_start_time: string; p_technician_id: string }
+        Returns: Json
+      }
       consume_public_intake_rate_limit: {
         Args: { _ip_hash: string }
         Returns: boolean
