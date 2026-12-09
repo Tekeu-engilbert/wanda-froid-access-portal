@@ -448,7 +448,7 @@ export function RealInterventionsList() {
         {rows.map((i) => <Link key={i.id} to="/app/interventions/$id" params={{ id: i.id }} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-4 transition-colors hover:bg-muted/60">
           <div className="min-w-0 space-y-1"><div className="flex flex-wrap items-center gap-2"><span className="font-medium text-navy">{i.reference} · {i.title}</span><span className="text-xs text-muted-foreground">{urgencyLabels[i.urgency]}</span></div>
             <p className="truncate text-sm text-muted-foreground">{labelsQuery.data?.clients.get(i.client_id) ?? "Client"} · {labelsQuery.data?.sites.get(i.site_id) ?? "Site"} · {i.equipment_id ? labelsQuery.data?.equipment.get(i.equipment_id) ?? "Équipement" : "Sans équipement"}</p>
-            <p className="text-xs text-muted-foreground">{new Date(i.planned_start).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })} · {labelsQuery.data?.technicians.get(i.assigned_technician_id ?? "") ?? "Non affectée"} · {statusLabels[i.status] ?? i.status}</p>
+            <p className="text-xs text-muted-foreground">{new Date(i.planned_start).toLocaleString("fr-FR", { timeZone: getBusinessTimeZone() })} · {labelsQuery.data?.technicians.get(i.assigned_technician_id ?? "") ?? "Non affectée"} · {statusLabels[i.status] ?? i.status}</p>
           </div><ChevronRight className="h-4 w-4 text-muted-foreground" />
         </Link>)}
       </Card></>}
