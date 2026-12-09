@@ -44,7 +44,7 @@ Les pages privées suivantes utilisent les modules métier raccordés au backend
 - Gestion des utilisateurs et des rôles.
 - Profil personnel du technicien (prénom, nom et téléphone, limité à son propre compte).
 - Registre central des communications et envois consignés sur les devis (consultation secrétariat).
-- Paramètres administrateur : identité d’entreprise communiquée, fuseau horaire et état de complétude du dossier (consultation, sans modification des mentions légales non confirmées).
+- Paramètres administrateur : identité, adresse, données juridiques et fiscales, coordonnées, coordonnées bancaires, conditions de paiement, fuseau horaire et devise (modification réservée aux administrateurs actifs ; les informations fiscales non confirmées ne permettent pas l’émission fiscale).
 - Demandes publiques et demandes du portail client.
 - Projets de factures issus des devis acceptés.
 
