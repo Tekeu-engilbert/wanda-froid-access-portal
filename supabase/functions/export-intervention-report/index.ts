@@ -106,7 +106,7 @@ Deno.serve(async (request: Request) => {
 
   const pdf = await PDFDocument.create();
   pdf.setTitle(`Bon d'intervention ${report.reference ?? intervention.reference ?? ""}`);
-  pdf.setAuthor(companySettings.company_name || "WANDA FROID");
+  pdf.setAuthor(companySettings.company_name || "Entreprise non configurée");
   pdf.setSubject("Rapport technique d'intervention");
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
