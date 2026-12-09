@@ -11,7 +11,7 @@ import { Inbox, RefreshCw } from "lucide-react";
 type IntakeStatus = "nouvelle" | "en_cours" | "traitee" | "archivee";
 type ClientRequestStatus = "nouvelle" | "en_cours" | "en_attente" | "traitee" | "archivee";
 type ClientServiceRequest = { id: string; requester_id: string; client_id: string; request_type: string; subject: string; message: string; urgency: string; status: ClientRequestStatus; created_at: string; updated_at: string };
-type IntakeWorkflow = { request_id: string; qualification_status: string; internal_note: string | null; assigned_to: string | null; matched_client_id: string | null; matched_site_id: string | null; created_quote_id: string | null; created_intervention_id: string | null; updated_at: string };
+type IntakeWorkflow = { request_id: string; qualification_status: string; internal_note: string | null; assigned_to: string | null; matched_client_id: string | null; matched_site_id: string | null; matched_equipment_id: string | null; created_quote_id: string | null; created_intervention_id: string | null; updated_at: string };
 type IntakeClient = { id: string; display_name: string; phone: string; email: string | null; client_type: string; status: string };
 type SiteDraft = { name: string; address: string; city: string };
 type IntakeRequest = {
@@ -73,6 +73,9 @@ export function PublicIntakeInbox() {
   const [convertingId, setConvertingId] = useState<string | null>(null);
   const [siteDrafts, setSiteDrafts] = useState<Record<string, SiteDraft>>({});
   const [creatingSiteId, setCreatingSiteId] = useState<string | null>(null);
+  const [equipmentCategories, setEquipmentCategories] = useState<Record<string, string>>({});
+  const [equipmentDesignations, setEquipmentDesignations] = useState<Record<string, string>>({});
+  const [creatingEquipmentId, setCreatingEquipmentId] = useState<string | null>(null);
   const [savingWorkflowId, setSavingWorkflowId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -87,7 +90,7 @@ export function PublicIntakeInbox() {
       const [publicResult, clientResult, workflowResult, clientsResult] = await Promise.all([
         supabase.from("public_intake_requests").select("*").order("created_at", { ascending: false }).limit(100),
         supabase.from("client_service_requests").select("id,requester_id,client_id,request_type,subject,message,urgency,status,created_at,updated_at").order("created_at", { ascending: false }).limit(100),
-        supabase.from("public_intake_workflows").select("request_id,qualification_status,internal_note,assigned_to,matched_client_id,matched_site_id,created_quote_id,created_intervention_id,updated_at"),
+        supabase.from("public_intake_workflows").select("request_id,qualification_status,internal_note,assigned_to,matched_client_id,matched_site_id,matched_equipment_id,created_quote_id,created_intervention_id,updated_at"),
         supabase.from("clients").select("id,display_name,phone,email,client_type,status").eq("status", "actif").order("display_name").limit(500),
       ]);
       if (publicResult.error) throw publicResult.error;
@@ -264,6 +267,32 @@ export function PublicIntakeInbox() {
       toast.error(error instanceof Error ? error.message : "Impossible de créer le site. Vérifiez les informations saisies.");
     } finally {
       setCreatingSiteId(null);
+    }
+  }
+
+  async function createEquipment(request: IntakeRequest) {
+    const category = equipmentCategories[request.id];
+    const designation = (equipmentDesignations[request.id] ?? request.equipment ?? "").trim();
+    if (!category || designation.length < 2) {
+      toast.error("Confirmez la catégorie et la désignation de l’équipement avant sa création.");
+      return;
+    }
+    setCreatingEquipmentId(request.id);
+    try {
+      const { data, error } = await supabase.rpc("create_equipment_from_public_intake_request", {
+        p_request_id: request.id,
+        p_category: category,
+        p_designation: designation,
+      });
+      if (error) throw error;
+      const result = data as { equipment_id?: string; already_created?: boolean; matched_existing?: boolean } | null;
+      if (!result?.equipment_id) throw new Error("Réponse de création de l’équipement incomplète.");
+      toast.success(result.matched_existing ? "Un équipement existant a été retrouvé et rattaché." : result.already_created ? "Un équipement était déjà rattaché à cette demande." : "Équipement créé et rattaché au site ERP.");
+      await loadRequests();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Impossible de créer l’équipement. Vérifiez le client et le site.");
+    } finally {
+      setCreatingEquipmentId(null);
     }
   }
 
@@ -502,6 +531,35 @@ export function PublicIntakeInbox() {
                           </>
                         )}
                         <p className="text-xs text-muted-foreground">L'adresse doit être vérifiée avec le demandeur. La création du site ne planifie pas encore une intervention.</p>
+                      </div>
+                    )}
+                    {workflows[request.id]?.matched_site_id && (
+                      <div className="space-y-2 border-t pt-3">
+                        <p className="text-xs font-semibold text-navy">Équipement à rattacher au site</p>
+                        {workflows[request.id]?.matched_equipment_id ? (
+                          <p className="text-sm text-muted-foreground">Un équipement ERP est déjà rattaché à cette demande.</p>
+                        ) : (
+                          <>
+                            <p className="text-xs text-muted-foreground">Vérifiez physiquement ou avec le client les informations déclarées avant de créer la fiche. Le modèle déclaré n’est pas considéré comme un numéro de série.</p>
+                            <Input
+                              value={equipmentDesignations[request.id] ?? request.equipment ?? ""}
+                              onChange={(event) => setEquipmentDesignations((current) => ({ ...current, [request.id]: event.target.value }))}
+                              placeholder="Désignation précise de l’équipement"
+                              aria-label="Désignation de l’équipement"
+                              maxLength={180}
+                            />
+                            <Select value={equipmentCategories[request.id] ?? ""} onValueChange={(value) => setEquipmentCategories((current) => ({ ...current, [request.id]: value }))}>
+                              <SelectTrigger aria-label="Catégorie de l’équipement"><SelectValue placeholder="Confirmer la catégorie…" /></SelectTrigger>
+                              <SelectContent>
+                                {["Climatisation","Chambre froide","Vitrine réfrigérée","Groupe frigorifique","Pompe à chaleur","Autre"].map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}
+                              </SelectContent>
+                            </Select>
+                            <Button size="sm" variant="outline" onClick={() => void createEquipment(request)} disabled={creatingEquipmentId === request.id || !(equipmentCategories[request.id]) || (equipmentDesignations[request.id] ?? request.equipment ?? "").trim().length < 2}>
+                              {creatingEquipmentId === request.id ? "Création…" : "Créer et rattacher l’équipement"}
+                            </Button>
+                          </>
+                        )}
+                        <p className="text-xs text-muted-foreground">La fiche reprend la marque et le modèle déclarés. Elle ne crée ni diagnostic ni intervention et reste liée au client et au site vérifiés.</p>
                       </div>
                     )}
                   </div>
