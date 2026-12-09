@@ -151,7 +151,7 @@ export function AdminSettingsPage() {
       <p className="flex items-center gap-2 text-sm text-muted-foreground"><Building2 className="h-4 w-4" />Administration · Configuration officielle</p>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div><h1 className="text-3xl font-bold text-navy">Paramètres généraux de l’entreprise</h1>
-          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">Ces informations alimenteront les devis, factures, bons d’intervention et mentions légales. Seuls les administrateurs peuvent les consulter et les modifier.</p></div>
+          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">Ces informations alimentent les documents et la vitrine. Seuls les administrateurs peuvent les modifier ; seules les données explicitement publiques sont affichées aux visiteurs.</p></div>
         <Badge variant={profileComplete && fiscalReady ? "default" : "secondary"}>{profileComplete && fiscalReady ? "Configuration confirmée" : "Configuration à compléter"}</Badge>
       </div>
     </div>
