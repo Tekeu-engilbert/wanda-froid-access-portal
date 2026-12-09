@@ -229,8 +229,8 @@ export function PurchasesManagementPage() {
       const remaining = Math.max(0, Number(item.received_quantity) - (billedByItem.get(item.id) ?? 0));
       const values = invoiceLineValues[item.id] ?? { quantity: String(remaining), unit_price_ht: String(item.unit_cost_ht_snapshot), vat_rate: "20" };
       return { order_item_id: item.id, description: item.description, quantity: Number(values.quantity), unit_price_ht: Number(values.unit_price_ht), vat_rate: Number(values.vat_rate), remaining };
-    }).filter(line: any => line.quantity > 0);
-    if (!invoiceForm.invoice_number.trim() || !lines.length || lines.some(line: any => !Number.isFinite(line.quantity) || line.quantity <= 0 || line.quantity > line.remaining || !Number.isFinite(line.unit_price_ht) || line.unit_price_ht < 0 || !Number.isFinite(line.vat_rate) || line.vat_rate < 0 || line.vat_rate > 100)) throw new Error("Vérifiez le numéro de facture et les quantités, prix HT et taux de TVA saisis.");
+    }).filter((line: any) => line.quantity > 0);
+    if (!invoiceForm.invoice_number.trim() || !lines.length || lines.some((line: any) => !Number.isFinite(line.quantity) || line.quantity <= 0 || line.quantity > line.remaining || !Number.isFinite(line.unit_price_ht) || line.unit_price_ht < 0 || !Number.isFinite(line.vat_rate) || line.vat_rate < 0 || line.vat_rate > 100)) throw new Error("Vérifiez le numéro de facture et les quantités, prix HT et taux de TVA saisis.");
     const { error } = await db.rpc("register_supplier_invoice", {
       p_supplier_id: (selectedOrder as any).supplier_id,
       p_purchase_order_id: selectedOrderId,
