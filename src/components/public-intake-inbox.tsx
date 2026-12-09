@@ -64,6 +64,7 @@ export function PublicIntakeInbox() {
   const [workflows, setWorkflows] = useState<Record<string, IntakeWorkflow>>({});
   const [clients, setClients] = useState<IntakeClient[]>([]);
   const [selectedClientIds, setSelectedClientIds] = useState<Record<string, string>>({});
+  const [clientSearchByRequest, setClientSearchByRequest] = useState<Record<string, string>>({});
   const [convertingId, setConvertingId] = useState<string | null>(null);
   const [siteDrafts, setSiteDrafts] = useState<Record<string, SiteDraft>>({});
   const [creatingSiteId, setCreatingSiteId] = useState<string | null>(null);
@@ -425,10 +426,19 @@ export function PublicIntakeInbox() {
                         <p className="text-sm text-muted-foreground">Cette demande est déjà liée à un client ERP. La création d'un nouveau client est désactivée pour éviter les doublons.</p>
                       ) : (
                         <>
+                          <Input
+                            value={clientSearchByRequest[request.id] ?? ""}
+                            onChange={(event) => setClientSearchByRequest((current) => ({ ...current, [request.id]: event.target.value }))}
+                            placeholder="Filtrer par nom, téléphone ou e-mail…"
+                            aria-label="Rechercher un client existant"
+                          />
                           <Select value={selectedClientIds[request.id] ?? ""} onValueChange={(value) => setSelectedClientIds((current) => ({ ...current, [request.id]: value }))}>
                             <SelectTrigger aria-label={`Choisir un client existant pour ${request.contact_name}`}><SelectValue placeholder="Choisir un client existant…" /></SelectTrigger>
                             <SelectContent>
-                              {clients.map((client) => <SelectItem key={client.id} value={client.id}>{client.display_name} · {client.phone}</SelectItem>)}
+                              {clients.filter((client) => {
+                                const query = (clientSearchByRequest[request.id] ?? "").trim().toLowerCase();
+                                return !query || [client.display_name, client.phone, client.email].filter(Boolean).join(" ").toLowerCase().includes(query);
+                              }).map((client) => <SelectItem key={client.id} value={client.id}>{client.display_name} · {client.phone}</SelectItem>)}
                             </SelectContent>
                           </Select>
                           <div className="flex flex-wrap gap-2">
