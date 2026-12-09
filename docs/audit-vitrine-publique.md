@@ -575,3 +575,23 @@ Le contrôle du style global a révélé qu'un contour cyan clair seul pouvait m
 Fichier modifié : src/styles.css.
 
 Ce correctif améliore la visibilité du focus, mais ne constitue pas une certification WCAG de l'ensemble du site. Les contrastes de tous les textes, états actifs, placeholders, icônes et composants doivent encore être mesurés sur les pages rendues.
+
+
+## 26. Contraste des textes d'accent et sémantique du choix de profil — 9 décembre 2026
+
+### Corrections appliquées
+- [x] Les textes d'accent cyan/bleu utilisés sur les surfaces claires des pages publiques ont été assombris vers `#076B8D`. Le cyan de marque reste utilisé pour les éléments décoratifs, fonds, contours et accents qui ne portent pas de texte courant.
+- [x] Le même ajustement a été appliqué aux liens et libellés colorés du formulaire de contact.
+- [x] Le choix « Professionnel / Particulier » du formulaire est désormais exposé comme un groupe nommé aux technologies d'assistance (`role="group"`, `aria-label="Type de client"`), tandis que les boutons conservent leur état `aria-pressed`.
+
+### Contraste indicatif
+Le rapport de contraste calculé entre `#076B8D` et le blanc est d'environ 6,0:1, au-dessus du seuil WCAG AA de 4,5:1 pour du texte normal. Cette valeur porte uniquement sur cette paire de couleurs et ne certifie pas toutes les combinaisons présentes sur le site.
+
+Fichiers modifiés :
+- src/components/public-site.tsx
+- src/components/public-contact-page.tsx
+
+### Vérifications restantes
+- [ ] Contrôler visuellement chaque état sur les pages rendues et les fonds réellement utilisés.
+- [ ] Tester les boutons de choix du profil au clavier et avec un lecteur d'écran.
+- [ ] Exécuter une analyse automatisée axe/WAVE et compléter par une recette manuelle.
