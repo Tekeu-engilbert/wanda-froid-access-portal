@@ -25,7 +25,7 @@ function wrap(value: string, font: any, size: number, width: number): string[] {
 function date(value: unknown, timeZone = "UTC") {
   if (!value) return "Non définie";
   const raw = String(value);
-  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(raw)) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
     const [year, month, day] = raw.split("-").map(Number);
     return new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, day)));
   }
@@ -209,7 +209,7 @@ Deno.serve(async (request: Request) => {
   } else {
     section("Informations de traçabilité");
     labelValue("Devis source", sourceQuote?.reference);
-    labelValue("Échéance", date(document.due_date));
+    labelValue("Échéance", date(document.due_date, companySettings.timezone || "UTC"));
     textLine("Ce projet interne ne constitue pas une facture fiscale et ne prouve aucun paiement.", { font: bold, fontSize: 8, color: rgb(0.72, 0.28, 0.08) });
   }
   ensure(32); y -= 10;
