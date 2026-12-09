@@ -11,7 +11,8 @@ import { Inbox, RefreshCw } from "lucide-react";
 type IntakeStatus = "nouvelle" | "en_cours" | "traitee" | "archivee";
 type ClientRequestStatus = "nouvelle" | "en_cours" | "en_attente" | "traitee" | "archivee";
 type ClientServiceRequest = { id: string; requester_id: string; client_id: string; request_type: string; subject: string; message: string; urgency: string; status: ClientRequestStatus; created_at: string; updated_at: string };
-type IntakeWorkflow = { request_id: string; qualification_status: string; internal_note: string | null; assigned_to: string | null; matched_client_id: string | null; matched_site_id: string | null; created_quote_id: string | null; created_intervention_id: string | null; updated_at: string };\ntype IntakeClient = { id: string; display_name: string; phone: string; email: string | null; client_type: string; status: string };
+type IntakeWorkflow = { request_id: string; qualification_status: string; internal_note: string | null; assigned_to: string | null; matched_client_id: string | null; matched_site_id: string | null; created_quote_id: string | null; created_intervention_id: string | null; updated_at: string };
+type IntakeClient = { id: string; display_name: string; phone: string; email: string | null; client_type: string; status: string };
 type IntakeRequest = {
   id: string;
   client_type: string;
