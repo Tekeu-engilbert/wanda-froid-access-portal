@@ -121,16 +121,16 @@ export function PublicIntakeInbox() {
       const [publicResult, clientRows, workflowRows, clientRowsData, equipmentRows, techniciansResult, draftRows] = await Promise.all([
         supabase.from("public_intake_requests").select("*").order("created_at", { ascending: false }).limit(100),
         fetchAllRows<ClientServiceRequest>((from, to) =>
-          supabase.from("client_service_requests").select("id,requester_id,client_id,request_type,subject,message,urgency,status,created_at,updated_at").order("created_at", { ascending: false }).range(from, to)),
+          supabase.from("client_service_requests").select("id,requester_id,client_id,request_type,subject,message,urgency,status,created_at,updated_at").order("created_at", { ascending: false }).order("id", { ascending: true }).range(from, to)),
         fetchAllRows<IntakeWorkflow>((from, to) =>
-          supabase.from("public_intake_workflows").select("request_id,qualification_status,internal_note,assigned_to,matched_client_id,matched_site_id,matched_equipment_id,created_quote_id,created_intervention_id,updated_at").range(from, to)),
+          supabase.from("public_intake_workflows").select("request_id,qualification_status,internal_note,assigned_to,matched_client_id,matched_site_id,matched_equipment_id,created_quote_id,created_intervention_id,updated_at").order("request_id", { ascending: true }).range(from, to)),
         fetchAllRows<IntakeClient>((from, to) =>
-          supabase.from("clients").select("id,display_name,phone,email,client_type,status").eq("status", "actif").order("display_name").range(from, to)),
+          supabase.from("clients").select("id,display_name,phone,email,client_type,status").eq("status", "actif").order("display_name").order("id", { ascending: true }).range(from, to)),
         fetchAllRows<IntakeEquipment>((from, to) =>
-          supabase.from("equipments").select("id,client_id,site_id,asset_code,category,designation,brand,model,status").order("designation").range(from, to)),
+          supabase.from("equipments").select("id,client_id,site_id,asset_code,category,designation,brand,model,status").order("designation").order("id", { ascending: true }).range(from, to)),
         supabase.rpc("list_active_technicians"),
         fetchAllRows<{ id: string; request_id: string; status: string }>((from, to) =>
-          supabase.from("public_intake_intervention_drafts").select("id,request_id,status").range(from, to)),
+          supabase.from("public_intake_intervention_drafts").select("id,request_id,status").order("request_id", { ascending: true }).range(from, to)),
       ]);
       if (publicResult.error) throw publicResult.error;
       if (techniciansResult.error) throw techniciansResult.error;
