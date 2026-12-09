@@ -63,8 +63,13 @@ export function OperationalCostSettings() {
   const overtimeHistory = useQuery({ queryKey:["profitability","technician-overtime-premiums"], queryFn:()=>fetchAllRows<OvertimePremium>(()=>supabase.from("technician_overtime_premium_history").select("id,technician_id,premium_percent,effective_from,effective_to").order("effective_from",{ascending:false})) });
   const interventions = useQuery({ queryKey:["profitability","interventions"], queryFn:()=>fetchAllRows<Intervention>(()=>supabase.from("interventions").select("id,reference,status").order("created_at",{ascending:false})) });
   const savedTravel = useQuery({ queryKey:["profitability","travel-costs"], queryFn:async()=>{
-    const current = await fetchAllRows<TravelCost>(()=>supabase.from("intervention_operational_costs").select("intervention_id,currency,travel_minutes,travel_cost_ht,other_cost_ht,note"));
-    return current;
+    try {
+      return await fetchAllRows<TravelCost>(()=>supabase.from("intervention_operational_costs").select("intervention_id,currency,travel_minutes,travel_cost_ht,other_cost_ht,note"));
+    } catch (error) {
+      const legacyRows = await fetchAllRows<Omit<TravelCost,"currency">>(()=>supabase.from("intervention_operational_costs").select("intervention_id,travel_minutes,travel_cost_ht,other_cost_ht,note"));
+      if (!legacyRows.length && error) return [];
+      return legacyRows.map(row=>({...row,currency:companySettings.data?.currency || ""}));
+    }
   } });
   useEffect(()=>{if(savedRates.data){setRates(Object.fromEntries(savedRates.data.map(r=>[r.technician_id,String(r.hourly_cost_ht)])));setRateDates(Object.fromEntries(savedRates.data.map(r=>[r.technician_id,r.effective_from])));}},[savedRates.data]);
   useEffect(()=>{if(savedTravel.data){setTravel(Object.fromEntries(savedTravel.data.map(r=>[r.intervention_id,{minutes:String(r.travel_minutes),cost:String(r.travel_cost_ht),other:String(r.other_cost_ht),note:r.note??"",currency:r.currency}])));}},[savedTravel.data]);
