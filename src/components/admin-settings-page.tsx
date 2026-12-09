@@ -253,7 +253,7 @@ export function AdminSettingsPage() {
     </Section>
 
     <div className="flex flex-col-reverse justify-between gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center">
-      <div className="text-xs text-muted-foreground">{savedAt ? <>Dernière sauvegarde : {new Date(savedAt).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}</> : "Les paramètres seront enregistrés dans la base de données."}</div>
+      <div className="text-xs text-muted-foreground">{savedAt ? <>Dernière sauvegarde : {new Date(savedAt).toLocaleString("fr-FR", { timeZone: form.timezone || "UTC" })}</> : "Les paramètres seront enregistrés dans la base de données."}</div>
       <Button onClick={() => void save()} disabled={saving} className="gap-2"><Save className="h-4 w-4" />{saving ? "Enregistrement…" : "Enregistrer les paramètres"}</Button>
     </div>
 
@@ -262,7 +262,7 @@ export function AdminSettingsPage() {
         {history.map((entry) => <div key={entry.id} className="flex flex-col gap-1 border-b pb-3 last:border-0 sm:flex-row sm:items-start sm:justify-between">
           <div><p className="text-sm font-medium">{entry.action === "INSERT" ? "Initialisation" : "Paramètres modifiés"}</p>
             <p className="text-xs text-muted-foreground">{(entry.details?.changed_fields ?? []).join(", ") || "Configuration entreprise"}{entry.details?.sensitive_bank_details_changed ? " · coordonnées bancaires modifiées" : ""}</p></div>
-          <span className="text-xs text-muted-foreground">{new Date(entry.created_at).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}</span>
+          <span className="text-xs text-muted-foreground">{new Date(entry.created_at).toLocaleString("fr-FR", { timeZone: form.timezone || "UTC" })}</span>
         </div>)}
       </div>}
       <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground"><CheckCircle2 className="h-4 w-4" />Journal conservé dans Supabase, lecture réservée aux administrateurs.</p>
