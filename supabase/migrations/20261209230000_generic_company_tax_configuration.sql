@@ -1,5 +1,15 @@
 -- Country-neutral company tax configuration.
 -- No statutory rates are seeded: an administrator must verify and configure them.
+alter table public.company_settings alter column currency set default '';
+
+-- Only neutral, untouched installation rows are changed. Existing company data is preserved.
+update public.company_settings
+set currency = ''
+where id = 1
+  and nullif(btrim(company_name), '') is null
+  and nullif(btrim(country), '') is null
+  and currency = 'EUR';
+
 alter table public.company_settings
   add column if not exists country_code text,
   add column if not exists registration_number_label text not null default '',
