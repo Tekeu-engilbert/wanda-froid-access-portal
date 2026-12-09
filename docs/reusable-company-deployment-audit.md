@@ -176,3 +176,14 @@ Une migration additive `20261209210000_company_currency_for_labor_costs.sql` ret
 - Valider le rendu d’un devis avec un taux configurable et un devis avec lignes sans taux.
 - Tester un profil France et un profil Cameroun sur une base de test isolée, sans modifier les données WANDA FROID.
 - Étendre la configuration des taux aux autres modules de documents et de rentabilité, puis vérifier les règles de taxes composées, retenues, exonérations, taxes locales et éventuelles obligations de facturation électronique selon les pays.
+
+
+## Avancement — devise des frais opérationnels
+
+- Les nouveaux coûts horaires ne doivent plus tomber silencieusement sur EUR lorsqu’aucune devise n’est configurée : l’enregistrement est bloqué jusqu’à la configuration de la devise de l’entreprise.
+- Les frais de déplacement et autres frais directs disposent désormais d’un instantané de devise. Une migration additive backfill les anciennes lignes avec la devise de l’entreprise déjà configurée et refuse la migration si des lignes existantes ne peuvent pas être associées à une devise fiable.
+- Les nouvelles lignes de frais prennent la devise de l’entreprise via un trigger sécurisé ; les modifications ultérieures conservent la devise historique au lieu de réinterpréter les montants.
+- L’écran de saisie signale les frais dont la devise historique diffère de la devise actuelle.
+- Migration préparée, non appliquée : `20261209233000_company_operational_cost_currency.sql`.
+
+**Limite restante importante :** le tableau de rentabilité opérationnelle conserve encore des indicateurs de contribution réservés aux devis en EUR. Les coûts de pièces et plusieurs agrégats doivent être généralisés et rendus cohérents par devise avant d’activer une analyse de marge multi-devises. En attendant, ne pas interpréter les indicateurs EUR comme une rentabilité XAF ou d’une autre devise.
