@@ -144,6 +144,7 @@ export function AdminSettingsPage() {
 
     const payload = {
       ...form,
+      currency: form.currency.trim().toUpperCase(),
       vat_rate_default: form.vat_rate_default.trim() ? Number(form.vat_rate_default) : null,
       profile_completed: profileComplete,
       fiscal_information_confirmed: fiscalReady,
