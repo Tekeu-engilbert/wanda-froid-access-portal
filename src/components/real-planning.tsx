@@ -10,7 +10,8 @@ import { useRole } from "@/lib/role-context";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Tables } from "@/integrations/supabase/types";
-import { businessDateTimeToUtc, formatBusinessDateTimeLocal } from "@/lib/business-time";
+import { businessDateTimeToUtc, formatBusinessDateTimeLocal, getBusinessTimeZone } from "@/lib/business-time";
+import { useCompanyTimezone } from "@/lib/use-company-timezone";
 import { calculateTechnicianFreeSlots } from "@/lib/technician-capacity";
 
 type Intervention = Tables<"interventions">;
@@ -39,10 +40,9 @@ const statusStyles: Record<string, string> = {
   terminee: "border-emerald-500 bg-emerald-50",
   annulee: "border-rose-400 bg-rose-50",
 };
-const BUSINESS_TIME_ZONE = "Europe/Paris";
 const toDateKey = (date: Date) => `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
 const calendarDate = (date: Date) => {
-  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: BUSINESS_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date);
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: getBusinessTimeZone(), year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date);
   const values = Object.fromEntries(parts.filter((part) => part.type !== "literal").map((part) => [part.type, part.value]));
   return new Date(Date.UTC(Number(values["year"]), Number(values["month"]) - 1, Number(values["day"]), 12));
 };
@@ -62,9 +62,9 @@ const endOfMonthGrid = (date: Date) => {
   const first = startOfWeek(startOfMonth(date));
   return Array.from({ length: 42 }, (_, index) => addDays(first, index));
 };
-const timeLabel = (value: string) => new Intl.DateTimeFormat("fr-FR", { timeZone: BUSINESS_TIME_ZONE, hour: "2-digit", minute: "2-digit" }).format(new Date(value));
-const dateTimeLabel = (value: string) => new Intl.DateTimeFormat("fr-FR", { timeZone: BUSINESS_TIME_ZONE, dateStyle: "short", timeStyle: "short" }).format(new Date(value));
-const dateLabel = (date: Date, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("fr-FR", { ...options, timeZone: BUSINESS_TIME_ZONE }).format(businessDayStart(date));
+const timeLabel = (value: string) => new Intl.DateTimeFormat("fr-FR", { timeZone: getBusinessTimeZone(), hour: "2-digit", minute: "2-digit" }).format(new Date(value));
+const dateTimeLabel = (value: string) => new Intl.DateTimeFormat("fr-FR", { timeZone: getBusinessTimeZone(), dateStyle: "short", timeStyle: "short" }).format(new Date(value));
+const dateLabel = (date: Date, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("fr-FR", { ...options, timeZone: getBusinessTimeZone() }).format(businessDayStart(date));
 const displayTech = (tech?: Technician) => tech ? [tech.prenom, tech.nom].filter(Boolean).join(" ") || "Technicien" : "Non affecté";
 
 
@@ -260,7 +260,7 @@ function TechnicianAbsencesPanel({ technicians }: { technicians: Technician[] })
   </CardContent></Card>;
 }
 
-export function RealPlanning() {
+export function RealPlanning() {\n  useCompanyTimezone();
   const { role } = useRole();
   const [view, setView] = useState<"jour" | "semaine" | "mois">("semaine");
   const [anchor, setAnchor] = useState(() => calendarDate(new Date()));
@@ -421,7 +421,7 @@ export function RealPlanning() {
   const heading = view === "jour"
     ? dateLabel(anchor, { weekday: "long", day: "numeric", month: "long", year: "numeric" })
     : view === "semaine"
-      ? `Semaine du ${new Intl.DateTimeFormat("fr-FR", { timeZone: BUSINESS_TIME_ZONE, day: "numeric", month: "short" }).format(range.start)} au ${new Intl.DateTimeFormat("fr-FR", { timeZone: BUSINESS_TIME_ZONE, day: "numeric", month: "short", year: "numeric" }).format(new Date(range.end.getTime() - 1000))}`
+      ? `Semaine du ${new Intl.DateTimeFormat("fr-FR", { timeZone: getBusinessTimeZone(), day: "numeric", month: "short" }).format(range.start)} au ${new Intl.DateTimeFormat("fr-FR", { timeZone: getBusinessTimeZone(), day: "numeric", month: "short", year: "numeric" }).format(new Date(range.end.getTime() - 1000))}`
       : dateLabel(anchor, { month: "long", year: "numeric" });
 
   const renderItem = (item: PlanningIntervention) => {
@@ -509,7 +509,7 @@ export function RealPlanning() {
             : techHours.length ? "Aucun jour travaillé configuré" : "Horaires non configurés";
           return <Card key={tech.id}><CardContent className="space-y-3 p-4">
             <div className="flex items-center justify-between gap-2"><h3 className="font-semibold text-navy">{tech.label}</h3><span className="rounded-full bg-muted px-2 py-1 text-xs tabular-nums">{techItems.length} intervention{techItems.length > 1 ? "s" : ""}</span></div>
-            {canViewTeamHours && tech.id !== "non-affecte" && <div className="rounded-md bg-muted/40 p-3"><p className="text-xs font-semibold text-muted-foreground">HORAIRES HABITUELS · HEURE DE PARIS</p><p className="mt-1 text-xs leading-relaxed">{scheduleLabel}</p></div>}
+            {canViewTeamHours && tech.id !== "non-affecte" && <div className="rounded-md bg-muted/40 p-3"><p className="text-xs font-semibold text-muted-foreground">HORAIRES HABITUELS · HEURE LOCALE DE L’ENTREPRISE</p><p className="mt-1 text-xs leading-relaxed">{scheduleLabel}</p></div>}
             {canViewTeamHours && tech.id !== "non-affecte" && <div className="space-y-2 border-t pt-3"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Créneaux libres calculés</p>{view === "mois" ? <p className="text-xs text-muted-foreground">Passez en vue Jour ou Semaine pour consulter les créneaux disponibles.</p> : days.map((date) => {
               const dateKey = toDateKey(date);
               const weekday = date.getUTCDay() === 0 ? 7 : date.getUTCDay();
