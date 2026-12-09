@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 type Settings = {
-  company_name: string; country: string; activity_code: string; siren: string; siret: string; vat_number: string;
+  company_name: string; country: string; country_code: string; activity_code: string; siren: string; siret: string; registration_number_label: string; registration_number: string; vat_number: string;
   registered_address: string; postal_code: string; city: string; legal_form: string; share_capital: string;
   registration_details: string; tax_regime: string; vat_status: string; vat_rate_default: string;
   contact_phone: string; contact_email: string; website: string; public_tagline: string; public_description: string; public_logo_url: string; brand_primary: string; brand_accent: string; brand_background: string; bank_name: string; iban: string; bic: string;
@@ -19,8 +19,8 @@ type Settings = {
 };
 
 const emptySettings: Settings = {
-  company_name: "", country: "", activity_code: "", siren: "",
-  siret: "", vat_number: "", registered_address: "", postal_code: "", city: "",
+  company_name: "", country: "", country_code: "", activity_code: "", siren: "",
+  siret: "", registration_number_label: "", registration_number: "", vat_number: "", registered_address: "", postal_code: "", city: "",
   legal_form: "", share_capital: "", registration_details: "", tax_regime: "", vat_status: "a_confirmer",
   vat_rate_default: "", contact_phone: "", contact_email: "", website: "", public_tagline: "", public_description: "", public_logo_url: "", brand_primary: "#0B2545", brand_accent: "#38C6E8", brand_background: "#EAF4FB", bank_name: "", iban: "", bic: "",
   payment_terms: "", legal_mentions: "", timezone: "UTC", currency: "EUR",
@@ -60,7 +60,7 @@ export function AdminSettingsPage() {
     setError("");
     const db = supabase as any;
     const [{ data, error: settingsError }, { data: bankData, error: bankError }, { data: auditData }] = await Promise.all([
-      db.from("company_settings").select("id,company_name,country,activity_code,siren,siret,vat_number,registered_address,postal_code,city,legal_form,share_capital,registration_details,tax_regime,vat_status,vat_rate_default,contact_phone,contact_email,website,public_tagline,public_description,public_logo_url,brand_primary,brand_accent,brand_background,payment_terms,legal_mentions,timezone,currency,profile_completed,fiscal_information_confirmed,updated_at").eq("id", 1).maybeSingle(),
+      db.from("company_settings").select("id,company_name,country,country_code,registration_number_label,registration_number,activity_code,siren,siret,vat_number,registered_address,postal_code,city,legal_form,share_capital,registration_details,tax_regime,vat_status,vat_rate_default,contact_phone,contact_email,website,public_tagline,public_description,public_logo_url,brand_primary,brand_accent,brand_background,payment_terms,legal_mentions,timezone,currency,profile_completed,fiscal_information_confirmed,updated_at").eq("id", 1).maybeSingle(),
       db.rpc("get_company_bank_details"),
       db.from("audit_log").select("id,action,created_at,details").eq("table_name", "company_settings").order("created_at", { ascending: false }).limit(10),
     ]);
@@ -86,8 +86,12 @@ export function AdminSettingsPage() {
     setForm((current) => ({ ...current, [name]: value }));
   };
 
-  const profileComplete = Boolean(form.company_name.trim() && form.registered_address.trim() && form.postal_code.trim()
-    && form.city.trim() && form.legal_form.trim() && form.siren.trim() && form.siret.trim());
+  const isFrenchCompany = (form.country_code.trim().toUpperCase() || (form.country.trim().toLowerCase() === "france" ? "FR" : "")) === "FR";
+  const hasRegistrationIdentity = isFrenchCompany
+    ? Boolean(form.siren.trim() && form.siret.trim())
+    : Boolean(form.registration_number_label.trim() && form.registration_number.trim());
+  const profileComplete = Boolean(form.company_name.trim() && form.country.trim() && form.registered_address.trim() && form.postal_code.trim()
+    && form.city.trim() && form.legal_form.trim() && hasRegistrationIdentity);
   const fiscalReady = Boolean(profileComplete && form.tax_regime.trim() && form.vat_status !== "a_confirmer" && form.fiscal_information_confirmed);
 
   async function save() {
@@ -179,12 +183,18 @@ export function AdminSettingsPage() {
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label="Dénomination sociale" name="company_name" value={form.company_name} onChange={update} required />
         <FormField label="Pays d’immatriculation" name="country" value={form.country} onChange={update} required />
+        <FormField label="Code pays ISO (2 lettres)" name="country_code" value={form.country_code} onChange={(name, value) => update(name, value.toUpperCase())} placeholder="Ex. FR, CM, BE" help="Utilisé pour appliquer les contrôles d’identité propres au pays." required />
         <FormField label="Adresse officielle du siège" name="registered_address" value={form.registered_address} onChange={update} required />
         <FormField label="Code postal" name="postal_code" value={form.postal_code} onChange={update} required />
         <FormField label="Ville" name="city" value={form.city} onChange={update} required />
         <FormField label="Code NAF / APE" name="activity_code" value={form.activity_code} onChange={update} />
-        <FormField label="SIREN" name="siren" value={form.siren} onChange={update} required />
-        <FormField label="SIRET" name="siret" value={form.siret} onChange={update} required />
+        {isFrenchCompany ? <>
+          <FormField label="SIREN" name="siren" value={form.siren} onChange={update} required />
+          <FormField label="SIRET" name="siret" value={form.siret} onChange={update} required />
+        </> : <>
+          <FormField label="Type d’identifiant d’immatriculation" name="registration_number_label" value={form.registration_number_label} onChange={update} placeholder="Ex. RCCM, registre du commerce" required />
+          <FormField label="Numéro d’immatriculation" name="registration_number" value={form.registration_number} onChange={update} required />
+        </>}
       </div>
     </Section>
 
@@ -199,7 +209,7 @@ export function AdminSettingsPage() {
 
     <Section icon={FileText} title="Fiscalité et TVA" description="Ne confirmez cette section qu’après vérification du régime applicable à votre entreprise.">
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField label="N° de TVA intracommunautaire" name="vat_number" value={form.vat_number} onChange={update} />
+        <FormField label="Identifiant TVA / fiscal (si applicable)" name="vat_number" value={form.vat_number} onChange={update} />
         <FormField label="Régime fiscal / régime de TVA" name="tax_regime" value={form.tax_regime} onChange={update} placeholder="À confirmer selon justificatif" />
         <div className="space-y-1.5"><Label htmlFor="vat_status">Situation au regard de la TVA</Label>
           <select id="vat_status" value={form.vat_status} onChange={(e) => update("vat_status", e.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
