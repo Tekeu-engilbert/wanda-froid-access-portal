@@ -50,7 +50,7 @@ export function CommercialReconciliationPanel() {
   const { quotes, invoices, items, quoteItems, interventions, reports, clients } = query.data;
   const reconciliation = getCommercialReconciliation({ quotes, invoices, interventions, reports });
   const { acceptedQuotes, activeDrafts, completedInterventions, invoiceByQuote, checks, hasBusinessData } = reconciliation;
-  const interventionById = new Map(interventions.map((intervention) => [intervention.id, intervention.reference]));
+  const interventionById = new Map(interventions.map((intervention) => [intervention.id, intervention]));
   const clientById = new Map(clients.map((client) => [client.id, client.display_name]));
   const totalsByInvoice = new Map<string, number>();
   for (const item of items) totalsByInvoice.set(item.invoice_id, (totalsByInvoice.get(item.invoice_id) ?? 0) + Number(item.line_total_ht ?? 0));
