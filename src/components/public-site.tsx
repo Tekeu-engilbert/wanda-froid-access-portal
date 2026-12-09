@@ -17,7 +17,25 @@ const defaultPublicCompany: PublicCompanyProfile = {
   brand_accent: "#20A4A8", brand_background: "#F1F6F8",
 };
 const PublicCompanyContext = createContext<PublicCompanyProfile>(defaultPublicCompany);
-type PublicPageContent = { slug: string; navigation_label: string; eyebrow: string; hero_title: string; hero_text: string; meta_title: string; meta_description: string; content_blocks: unknown[]; display_order: number };
+type PublicContentBlock = {
+ type: "heading" | "paragraph" | "list" | "callout" | "image";
+ title?: string; text?: string; items?: string[]; image_url?: string; image_alt?: string; caption?: string;
+ link_label?: string; link_url?: string;
+};
+type PublicPageContent = { slug: string; navigation_label: string; eyebrow: string; hero_title: string; hero_text: string; meta_title: string; meta_description: string; content_blocks: PublicContentBlock[]; display_order: number };
+function PublicContentBlocks({ blocks }: { blocks: PublicContentBlock[] }) {
+ if (!blocks?.length) return null;
+ return <section className="bg-white px-5 py-16 sm:px-8"><div className="mx-auto grid max-w-5xl gap-5">
+  {blocks.map((block,index)=>{
+   if(block.type==="heading") return <div key={index} className="pt-4"><h2 className="text-2xl font-bold text-[#0B1F36]">{block.title}</h2>{block.text&&<p className="mt-3 leading-8 text-slate-600">{block.text}</p>}</div>;
+   if(block.type==="paragraph") return <p key={index} className="leading-8 text-slate-600">{block.text}</p>;
+   if(block.type==="list") return <div key={index} className="rounded-2xl bg-[#F2F7FA] p-6"><h3 className="font-bold text-[#0B1F36]">{block.title}</h3><ul className="mt-3 grid gap-2">{(block.items??[]).filter(item=>typeof item==="string"&&item.trim()).map((item,i)=><li key={i} className="flex gap-2 text-sm leading-6 text-slate-700"><CheckCircle2 size={18} className="mt-1 shrink-0 text-[#087FA8]"/><span>{item}</span></li>)}</ul></div>;
+   if(block.type==="callout") return <div key={index} className="rounded-2xl bg-[#0B1F36] p-7 text-white"><h3 className="text-xl font-bold">{block.title}</h3>{block.text&&<p className="mt-2 max-w-3xl text-sm leading-7 text-slate-200">{block.text}</p>}{block.link_label&&block.link_url&&<Link to={block.link_url as never} className="mt-5 inline-flex rounded-full bg-white px-5 py-3 text-sm font-semibold text-[#0B1F36]">{block.link_label}</Link>}</div>;
+   if(block.type==="image"&&block.image_url?.startsWith("https://")) return <figure key={index}><img src={block.image_url} alt={block.image_alt||""} loading="lazy" decoding="async" className="max-h-[30rem] w-full rounded-2xl object-cover"/>{block.caption&&<figcaption className="mt-2 text-sm text-slate-500">{block.caption}</figcaption>}</figure>;
+   return null;
+  })}
+ </div></section>;
+}
 type PublicServiceContent = { id: string; slug: string; name: string; category: string; audience: string[]; short_description: string; description: string; is_featured: boolean; display_order: number };
 type PublicSiteContent = { pages: Record<string, PublicPageContent>; services: PublicServiceContent[] };
 const PublicSiteContentContext = createContext<PublicSiteContent>({ pages: {}, services: [] });
@@ -149,7 +167,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
       </div>
       {open&&<nav id="public-mobile-navigation" aria-label="Navigation principale mobile" className="grid gap-1 border-t border-slate-100 bg-white px-5 py-4 animate-in fade-in slide-in-from-top-2 duration-300 motion-reduce:animate-none xl:hidden">{nav.map((n,i)=>{const active=pathname===n.to||(n.to!=="/"&&pathname.startsWith(`${n.to}/`));return <Link onClick={()=>setOpen(false)} style={{ animationDelay: `${i*40}ms`, animationFillMode: "both" }} key={n.to} to={n.to as never} aria-current={active?"page":undefined} className={`rounded-lg px-3 py-3 text-sm font-medium transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB] animate-in fade-in slide-in-from-left-2 duration-300 motion-reduce:animate-none ${active?"bg-cyan-50 text-[#087FA8]":"text-slate-700"}`}>{n.label}</Link>;})}<Link onClick={()=>setOpen(false)} to="/contact" className="mt-2 rounded-full bg-[#087FA8] px-4 py-3 text-center text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B1F36]">Devis / dépannage</Link><Link onClick={()=>setOpen(false)} to="/connexion" className="rounded-lg bg-[#0B1F36] px-3 py-3 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB]">Espace client</Link></nav>}
     </header>
-    <main id="contenu-principal" tabIndex={-1}><div key={pathname} className="animate-in fade-in slide-in-from-bottom-[10px] duration-[250ms] motion-reduce:animate-none">{siteContentLoaded && currentPublicSlug && !currentPublicPage ? <section className="mx-auto max-w-3xl px-5 py-24 text-center"><h1 className="text-2xl font-bold text-[#0B1F36]">Cette page n’est pas disponible.</h1><p className="mt-3 text-sm text-slate-600">Le contenu a été retiré de la publication par l’administrateur de l’entreprise.</p><Link to="/" className="mt-6 inline-flex font-semibold text-[#087FA8]">Retour à l’accueil</Link></section> : children}</div></main>
+    <main id="contenu-principal" tabIndex={-1}><div key={pathname} className="animate-in fade-in slide-in-from-bottom-[10px] duration-[250ms] motion-reduce:animate-none">{siteContentLoaded && currentPublicSlug && !currentPublicPage ? <section className="mx-auto max-w-3xl px-5 py-24 text-center"><h1 className="text-2xl font-bold text-[#0B1F36]">Cette page n’est pas disponible.</h1><p className="mt-3 text-sm text-slate-600">Le contenu a été retiré de la publication par l’administrateur de l’entreprise.</p><Link to="/" className="mt-6 inline-flex font-semibold text-[#087FA8]">Retour à l’accueil</Link></section> : children}{siteContentLoaded && currentPublicPage?.content_blocks?.length ? <PublicContentBlocks blocks={currentPublicPage.content_blocks}/> : null}</div></main>
     <footer className="bg-[#091A2B] text-white">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:px-8 md:grid-cols-[1.4fr_1fr_1fr]">
         <div><Link to="/" aria-label={`${companyProfile.company_name} — retourner à l'accueil`} className="inline-flex rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#72D9F2] focus-visible:ring-offset-4 focus-visible:ring-offset-[#091A2B]">{companyProfile.public_logo_url ? <img src={companyProfile.public_logo_url} alt={companyProfile.company_name} className="mb-5 h-12 max-w-44 object-contain brightness-0 invert"/> : <span className="mb-5 flex items-center gap-2 text-xl font-bold"><Snowflake/>{companyProfile.company_name}</span>}</Link><p className="max-w-sm text-sm leading-7 text-slate-300">{companyProfile.public_description || companyProfile.public_tagline || "Présentation de l’entreprise et de ses prestations."}</p></div>
