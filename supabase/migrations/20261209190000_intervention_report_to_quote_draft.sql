@@ -9,6 +9,43 @@ create unique index quotes_source_intervention_report_id_uidx
   on public.quotes(source_intervention_report_id)
   where source_intervention_report_id is not null;
 
+create or replace function private.guard_quote_report_link()
+returns trigger
+language plpgsql
+security invoker
+set search_path = pg_catalog, public
+as $function$
+begin
+  if tg_op = 'UPDATE'
+     and new.source_intervention_report_id is distinct from old.source_intervention_report_id then
+    raise exception 'Le rapport source associé au devis est immuable.'
+      using errcode = '23514';
+  end if;
+
+  if new.source_intervention_report_id is not null and not exists (
+    select 1
+    from public.intervention_reports r
+    join public.interventions i on i.id = r.intervention_id
+    where r.id = new.source_intervention_report_id
+      and r.status = 'valide'
+      and i.id = new.intervention_id
+      and i.client_id = new.client_id
+  ) then
+    raise exception 'Le rapport source doit être validé et appartenir à la même intervention et au même client.'
+      using errcode = '23514';
+  end if;
+  return new;
+end;
+$function$;
+
+revoke all on function private.guard_quote_report_link() from public;
+revoke all on function private.guard_quote_report_link() from anon;
+revoke all on function private.guard_quote_report_link() from authenticated;
+
+create trigger a_quotes_report_link_guard
+before insert or update on public.quotes
+for each row execute function private.guard_quote_report_link();
+
 create or replace function public.create_quote_draft_from_validated_intervention_report(
   p_report_id uuid
 )
