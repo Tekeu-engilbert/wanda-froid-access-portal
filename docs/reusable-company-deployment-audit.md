@@ -93,3 +93,16 @@ Ce n'est pas, à ce stade, un SaaS multi-entreprises partageant une seule base. 
 ## 7. État de cet audit
 
 Les constats ci-dessus proviennent de fichiers effectivement consultés sur la branche `main`. Il s'agit d'un audit initial ciblé, pas encore d'une recherche exhaustive de toutes les chaînes et constantes du dépôt. La prochaine étape technique est l'inventaire complet des références à la marque, aux URLs de projet, aux valeurs d'entreprise, aux paramètres réglementaires et aux textes publics avant de modifier les modules.
+
+
+## 8. Avancement — identité publique configurable
+
+- La configuration administrateur comporte désormais l'accroche, la présentation publique, l'URL HTTPS du logo et les trois couleurs de marque.
+- Le site public lit une projection limitée via `get_public_company_profile()`. Cette fonction n'expose que les coordonnées et informations légales destinées à être publiques, ainsi que les paramètres visuels. Les données bancaires, fiscales internes et journaux restent exclues.
+- L'en-tête, le pied de page, les coordonnées affichées, le logo, l'accroche et la présentation utilisent cette configuration. Les mentions légales affichent les informations d'identité disponibles au lieu d'inscrire WANDA FROID dans le code.
+- Les métadonnées génériques des pages publiques et plusieurs titres d'écrans ERP ne dépendent plus du nom WANDA FROID.
+- Migration ajoutée au dépôt : `supabase/migrations/20261209203000_public_company_branding.sql`.
+
+**Important :** la migration est préparée dans le dépôt mais n'a pas été appliquée au projet Supabase connecté. Aucune donnée existante n'a été modifiée. Le site de l'installation actuelle ne pourra utiliser ces nouveaux champs qu'après application contrôlée de cette migration.
+- La vitrine comporte encore des textes de présentation métier et des couleurs de composants à généraliser. Le logo est actuellement configurable par URL HTTPS ; un véritable téléversement sécurisé dans Supabase Storage reste à réaliser.
+- La portabilité complète n'est pas encore validée : il reste notamment à rendre le fuseau horaire réellement dynamique dans tous les parcours et à effectuer un déploiement propre sur une seconde instance isolée.
