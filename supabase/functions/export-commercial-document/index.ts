@@ -109,6 +109,14 @@ Deno.serve(async (request: Request) => {
   const invoiceTaxComplete = kind === "invoice" && items.length > 0 && items.every((item) => item.tax_rate !== null && item.tax_rate !== undefined && item.line_tax_amount !== null && item.line_total_ttc !== null);
   const totalVat = invoiceTaxComplete ? items.reduce((sum, item) => sum + Number(item.line_tax_amount), 0) : null;
   const totalTtc = invoiceTaxComplete ? total + Number(totalVat) : null;
+  const vatBreakdown = invoiceTaxComplete ? Object.values(items.reduce((groups, item) => {
+    const rate = Number(item.tax_rate);
+    const group = groups[rate] ?? { rate, base: 0, vat: 0 };
+    group.base += Number(item.line_total_ht ?? 0);
+    group.vat += Number(item.line_tax_amount ?? 0);
+    groups[rate] = group;
+    return groups;
+  }, {} as Record<number, { rate: number; base: number; vat: number }>)).sort((a, b) => a.rate - b.rate) : [];
 
   const companyName = safe(companySettings.company_name, "WANDA FROID");
   page.drawText(companyName, { x: margin, y, size: 20, font: bold, color: rgb(0.04, 0.16, 0.3) });
@@ -166,6 +174,11 @@ Deno.serve(async (request: Request) => {
   page.drawText("TOTAL HORS TAXES", { x: 340, y, size: 10, font: bold, color: rgb(0.04, 0.16, 0.3) });
   page.drawText(money(total), { x: 465, y, size: 10, font: bold, color: rgb(0.04, 0.16, 0.3) }); y -= 18;
   if (kind === "invoice" && invoiceTaxComplete) {
+    page.drawText("RÉCAPITULATIF TVA PAR TAUX (BASE HT / TVA)", { x: 300, y, size: 8, font: bold, color: rgb(0.04, 0.16, 0.3) }); y -= 13;
+    for (const group of vatBreakdown) {
+      page.drawText(`${group.rate}% : ${money(group.base)} / ${money(group.vat)}`, { x: 320, y, size: 8, font: regular, color: rgb(0.2, 0.24, 0.28) });
+      y -= 11;
+    }
     page.drawText("TOTAL TVA INDICATIVE", { x: 340, y, size: 9, font: bold, color: rgb(0.04, 0.16, 0.3) });
     page.drawText(money(totalVat), { x: 465, y, size: 9, font: bold, color: rgb(0.04, 0.16, 0.3) }); y -= 16;
     page.drawText("TOTAL TTC INDICATIF", { x: 340, y, size: 10, font: bold, color: rgb(0.04, 0.16, 0.3) });
