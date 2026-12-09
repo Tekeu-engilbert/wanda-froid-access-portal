@@ -1,3 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AdvicePage, PublicLayout } from "@/components/public-site";
-export const Route = createFileRoute("/conseils")({ head: () => ({meta:[{title:"Conseils froid et climatisation"},{name:"description",content:"Conseils pratiques d'entretien, d'utilisation et de préparation des demandes de dépannage pour vos équipements frigorifiques et climatiseurs."},{property:"og:title",content:"Conseils froid et climatisation"},{property:"og:description",content:"Conseils pratiques pour mieux comprendre et entretenir vos équipements."}]}), component: () => <PublicLayout><AdvicePage /></PublicLayout> });
+import { ManagedAdvicePage } from "@/components/managed-advice-page";
+import { PublicLayout } from "@/components/public-site";
+
+export const Route = createFileRoute("/conseils")({
+  head: () => ({
+    meta: [
+      { title: "Conseils et ressources" },
+      { name: "description", content: "Conseils et ressources pratiques sur le froid, la climatisation et l’entretien des équipements." },
+      { property: "og:title", content: "Conseils et ressources" },
+      { property: "og:description", content: "Conseils et ressources pratiques sur le froid et la climatisation." },
+    ],
+  }),
+  component: () => <PublicLayout><ManagedAdvicePage /></PublicLayout>,
+});
