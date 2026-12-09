@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Printer } from "lucide-react";
+import { Printer, Snowflake } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { company } from "@/lib/company";
@@ -16,9 +16,14 @@ function useCompanyDocumentProfile() {
   return useQuery({
     queryKey: ["company", "document-profile"],
     queryFn: async () => {
-      const { data, error } = await (supabase as any).from("company_document_profile").select("*").maybeSingle();
+      const [{ data, error }, { data: publicData, error: publicError }] = await Promise.all([
+        (supabase as any).from("company_document_profile").select("*").maybeSingle(),
+        supabase.rpc("get_public_company_profile"),
+      ]);
       if (error) throw error;
-      return data as Record<string, any> | null;
+      if (publicError) throw publicError;
+      const publicProfile = publicData?.[0] ?? {};
+      return { ...(data ?? {}), public_logo_url: publicProfile.public_logo_url ?? "" } as Record<string, any>;
     },
     staleTime: 60_000,
   });
@@ -61,7 +66,11 @@ export function CompanyHeader({ docTitle, number, lines }: { docTitle: string; n
   return (
     <header className="flex items-start justify-between gap-6 border-b-2 border-navy pb-3">
       <div>
-        <img src="/logo-wanda-froid.svg" alt={`${name} — L'excellence au service de vos équipements`} className="mb-2 h-auto w-36 object-contain" />
+        {/^https:\/\//i.test(data["public_logo_url"] ?? "") ? (
+          <img src={data["public_logo_url"]} alt={name} className="mb-2 h-auto max-h-16 max-w-36 object-contain" />
+        ) : (
+          <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-lg bg-slate-100 text-slate-700" aria-hidden="true"><Snowflake className="h-7 w-7" /></div>
+        )}
         <p className="font-semibold">{name}</p>
         {address && <p className="mt-1">{address}</p>}
         {(siren || siret) && <p>{siren ? "SIREN : " + siren : ""}{siren && siret ? " · " : ""}{siret ? "SIRET : " + siret : ""}</p>}
