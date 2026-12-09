@@ -60,7 +60,10 @@ function formatDate(value: string) {
 export function PublicIntakeInbox() {
   const [requests, setRequests] = useState<IntakeRequest[]>([]);
   const [clientRequests, setClientRequests] = useState<ClientServiceRequest[]>([]);
-  const [workflows, setWorkflows] = useState<Record<string, IntakeWorkflow>>({});\n  const [clients, setClients] = useState<IntakeClient[]>([]);\n  const [selectedClientIds, setSelectedClientIds] = useState<Record<string, string>>({});\n  const [convertingId, setConvertingId] = useState<string | null>(null);
+  const [workflows, setWorkflows] = useState<Record<string, IntakeWorkflow>>({});
+  const [clients, setClients] = useState<IntakeClient[]>([]);
+  const [selectedClientIds, setSelectedClientIds] = useState<Record<string, string>>({});
+  const [convertingId, setConvertingId] = useState<string | null>(null);
   const [savingWorkflowId, setSavingWorkflowId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -75,18 +78,22 @@ export function PublicIntakeInbox() {
       const [publicResult, clientResult, workflowResult, clientsResult] = await Promise.all([
         supabase.from("public_intake_requests").select("*").order("created_at", { ascending: false }).limit(100),
         supabase.from("client_service_requests").select("id,requester_id,client_id,request_type,subject,message,urgency,status,created_at,updated_at").order("created_at", { ascending: false }).limit(100),
-        supabase.from("public_intake_workflows").select("request_id,qualification_status,internal_note,assigned_to,matched_client_id,matched_site_id,created_quote_id,created_intervention_id,updated_at"),\n        supabase.from("clients").select("id,display_name,phone,email,client_type,status").eq("status", "actif").order("display_name").limit(500),
+        supabase.from("public_intake_workflows").select("request_id,qualification_status,internal_note,assigned_to,matched_client_id,matched_site_id,created_quote_id,created_intervention_id,updated_at"),
+        supabase.from("clients").select("id,display_name,phone,email,client_type,status").eq("status", "actif").order("display_name").limit(500),
       ]);
       if (publicResult.error) throw publicResult.error;
       if (clientResult.error) throw clientResult.error;
-      if (workflowResult.error) throw workflowResult.error;\n      if (clientsResult.error) throw clientsResult.error;
+      if (workflowResult.error) throw workflowResult.error;
+      if (clientsResult.error) throw clientsResult.error;
       setRequests((publicResult.data ?? []) as IntakeRequest[]);
       setClientRequests((clientResult.data ?? []) as ClientServiceRequest[]);
-      setWorkflows(Object.fromEntries(((workflowResult.data ?? []) as IntakeWorkflow[]).map((item) => [item.request_id, item])));\n      setClients((clientsResult.data ?? []) as IntakeClient[]);
+      setWorkflows(Object.fromEntries(((workflowResult.data ?? []) as IntakeWorkflow[]).map((item) => [item.request_id, item])));
+      setClients((clientsResult.data ?? []) as IntakeClient[]);
     } catch {
       setRequests([]);
       setClientRequests([]);
-      setWorkflows({});\n      setClients([]);
+      setWorkflows({});
+      setClients([]);
       setLoadError(true);
     } finally {
       setLoading(false);
