@@ -71,6 +71,7 @@ export function CommercialReconciliationPanel() {
   const completedWithoutReport = completedInterventions.filter((intervention) => !validatedReportsByIntervention.has(intervention.id));
   const validatedReportsWithoutQuote = reports.filter((report) => report.status === "valide" && !quotesByReport.has(report.id));
   const acceptedWithoutInvoice = acceptedQuotes.filter((quote) => !invoiceByQuote.has(quote.id));
+  const acceptedWithArchivedInvoice = acceptedQuotes.filter((quote) => invoiceByQuote.get(quote.id)?.archived_at);
   const acceptedWithoutIntervention = acceptedQuotes.filter((quote) => !quote.intervention_id);
   const invoiceMismatches = invoices.filter((invoice) => {
     const quote = quoteById.get(invoice.source_quote_id);
@@ -84,6 +85,7 @@ export function CommercialReconciliationPanel() {
     { label: "Rapports validés sans devis associé", count: validatedReportsWithoutQuote.length },
     { label: "Devis acceptés sans intervention liée", count: acceptedWithoutIntervention.length },
     { label: "Devis acceptés sans projet de facture", count: acceptedWithoutInvoice.length },
+    { label: "Devis liés à un projet de facture archivé", count: acceptedWithArchivedInvoice.length },
     { label: "Factures avec client ou devise différents du devis", count: invoiceMismatches.length },
   ];
   const hasBusinessData = quotes.length + invoices.length + interventions.length + reports.length > 0;
