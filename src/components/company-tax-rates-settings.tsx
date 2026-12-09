@@ -20,7 +20,6 @@ type TaxRate = {
   valid_until: string | null;
 };
 
-const db = supabase as any;
 
 export function CompanyTaxRatesSettings() {
   const qc = useQueryClient();
@@ -31,7 +30,7 @@ export function CompanyTaxRatesSettings() {
   const rates = useQuery({
     queryKey: ["company", "tax-rates", "admin"],
     queryFn: async () => {
-      const { data, error } = await db.from("company_tax_rates").select("*").order("rate").order("label");
+      const { data, error } = await supabase.from("company_tax_rates").select("*").order("rate").order("label");
       if (error) throw error;
       return data as TaxRate[];
     },
@@ -59,7 +58,7 @@ export function CompanyTaxRatesSettings() {
   });
   const setDefault = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await db.rpc("set_company_tax_rate_default", { p_tax_rate_id: id });
+      const { error } = await supabase.rpc("set_company_tax_rate_default", { p_tax_rate_id: id });
       if (error) throw error;
     },
     onSuccess: async () => {
