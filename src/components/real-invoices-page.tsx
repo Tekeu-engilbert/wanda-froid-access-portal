@@ -74,8 +74,8 @@ export function RealInvoicesPage() {
     await Promise.all([qc.invalidateQueries({ queryKey: ["business", "invoices"] }), qc.invalidateQueries({ queryKey: ["business", "invoices", "accepted-quotes"] })]);
     setSelectedId(id); toast.success("Projet de facture créé à partir du devis accepté.");
   }, onError: (error) => toast.error(error instanceof Error ? error.message : "Création impossible.") });
-  const clientMap = useMemo(() => new Map((clients.data ?? []).map(c: any => [c.id, c])), [clients.data]);
-  const selected = (invoices.data ?? []).find(invoice: any => invoice.id === selectedId);
+  const clientMap = useMemo(() => new Map((clients.data ?? []).map((c: any) => [c.id, c])), [clients.data]);
+  const selected = (invoices.data ?? []).find((invoice: any) => invoice.id === selectedId);
   const selectedClient = selected ? clientMap.get(selected.client_id) : null;
   const total = (items.data ?? []).reduce((sum: any, item: any) => sum + Number(item.line_total_ht ?? 0), 0);
   const partsMargin = (items.data ?? []).reduce((sum: any, item: any) => item.unit_cost_ht_snapshot == null ? sum : sum + (Number(item.unit_price)-Number(item.unit_cost_ht_snapshot))*Number(item.quantity)*(1-Number(item.discount_percent)/100), 0);
