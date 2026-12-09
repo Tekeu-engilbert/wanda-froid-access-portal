@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { CompanyHeader } from "@/components/documents/doc-shell";
 import { downloadCommercialPdf } from "@/lib/commercial-pdf";
 import { CommercialDocumentHistory } from "@/components/commercial-document-history";
+import { getCompanyFiscalReadiness } from "@/lib/company-fiscal-readiness";
 
 const db = supabase as any;
 type InvoiceRow = { id:string; internal_reference:string; source_quote_id:string; client_id:string; subject:string; description:string|null; issue_date:string; due_date:string|null; currency:string; status:string; archived_at:string|null; archived_by:string|null; created_at:string };
@@ -35,24 +36,10 @@ export function RealInvoicesPage() {
     staleTime: 60_000,
   });
   const companyProfile = companyProfileQuery.data ?? {};
-  const requiredCompanyChecks = [
-    { label: "Dénomination sociale", complete: Boolean(companyProfile.company_name?.trim()) },
-    { label: "SIREN", complete: Boolean(companyProfile.siren?.trim()) },
-    { label: "SIRET", complete: Boolean(companyProfile.siret?.trim()) },
-    { label: "Adresse officielle", complete: Boolean(companyProfile.registered_address?.trim()) },
-    { label: "Code postal et ville", complete: Boolean(companyProfile.postal_code?.trim() && companyProfile.city?.trim()) },
-    { label: "Forme juridique", complete: Boolean(companyProfile.legal_form?.trim()) },
-    { label: "Régime fiscal", complete: Boolean(companyProfile.tax_regime?.trim()) },
-    { label: "Situation TVA", complete: Boolean(companyProfile.vat_status && companyProfile.vat_status !== "a_confirmer") },
-    { label: "Confirmation explicite", complete: companyProfile.fiscal_information_confirmed === true },
-  ];
-  const optionalIssuanceChecks = [
-    { label: "N° TVA intracommunautaire", complete: Boolean(companyProfile.vat_number?.trim()) },
-    { label: "Conditions de paiement", complete: Boolean(companyProfile.payment_terms?.trim()) },
-    { label: "Coordonnées de contact", complete: Boolean(companyProfile.contact_phone?.trim() || companyProfile.contact_email?.trim()) },
-    { label: "Mentions juridiques complémentaires", complete: Boolean(companyProfile.legal_mentions?.trim()) },
-  ];
-  const companyFiscalProfileComplete = requiredCompanyChecks.every((item) => item.complete);
+  const fiscalReadiness = getCompanyFiscalReadiness(companyProfile);
+  const requiredCompanyChecks = fiscalReadiness.requiredChecks;
+  const optionalIssuanceChecks = fiscalReadiness.additionalChecks;
+  const companyFiscalProfileComplete = fiscalReadiness.requiredComplete;
   const [dueDate, setDueDate] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [exportingPdf, setExportingPdf] = useState(false);
