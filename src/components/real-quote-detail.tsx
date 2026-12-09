@@ -34,11 +34,12 @@ export function RealQuoteDetail({id}:{id:string}) {
  const serviceCatalogQuery=useQuery({queryKey:["business","service-catalog","published"],queryFn:async()=>{const {data,error}=await supabase.from("service_catalog").select("id,name,category,description,pricing_mode,price_amount,price_unit,currency,is_published").eq("is_published",true).order("display_order").order("name");if(error)throw error;return data??[];}});
  const taxRatesQuery=useQuery({queryKey:["company","tax-rates","active"],queryFn:async()=>{const {data,error}=await supabase.from("company_tax_rates").select("id,label,tax_type,rate,is_default").eq("is_active",true).order("rate");if(error)throw error;return data as Array<{id:string;label:string;tax_type:string;rate:number;is_default:boolean}>;}});
  const defaultTaxRate=taxRatesQuery.data?.find(item=>item.is_default) ?? null;
+ const defaultTaxRateValue=defaultTaxRate?.rate;
  const companyIdentityQuery=useQuery({queryKey:["company","document-profile","quote"],queryFn:async()=>{const {data,error}=await supabase.from("company_document_profile").select("company_name").maybeSingle();if(error)throw error;return data as {company_name:string}|null;}});
  const companyName=companyIdentityQuery.data?.company_name?.trim();
 
  const applyCatalogService=(serviceId:string)=>{setSelectedServiceId(serviceId);const service=serviceCatalogQuery.data?.find(item=>item.id===serviceId);if(!service)return;setLine(current=>({...current,item_type:"prestation",description:service.name+" — "+service.description,unit:service.price_unit||"unité",unit_price:service.pricing_mode==="sur_devis"?"0":service.currency===quote?.currency?String(service.price_amount??0):"0"}));if(service.pricing_mode==="sur_devis")toast.info("Cette prestation est chiffrée sur devis : saisissez le prix convenu.");else if(service.currency!==quote?.currency)toast.info("Le tarif catalogue utilise une autre devise. Saisissez le prix dans la devise de ce devis.");else if(service.pricing_mode==="a_partir_de")toast.info("Le prix catalogue est indicatif (« à partir de ») : ajustez-le selon le dossier.");};
- useEffect(()=>{if(defaultTaxRate && !line.tax_rate)setLine(current=>({...current,tax_rate:String(defaultTaxRate.rate)}));},[defaultTaxRate?.id]);
+ useEffect(()=>{if(defaultTaxRateValue!==undefined)setLine(current=>current.tax_rate?current:{...current,tax_rate:String(defaultTaxRateValue)});},[defaultTaxRateValue]);
  const [followUpDraft,setFollowUpDraft]=useState({date:"",note:""});
  const quoteQuery=useQuery({queryKey:["business","quotes",id],queryFn:async()=>{const {data,error}=await supabase.from("quotes").select("*").eq("id",id).single();if(error)throw error;return data as Quote;}});
  const quote=quoteQuery.data;
