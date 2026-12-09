@@ -4,8 +4,8 @@ Le formulaire public est conçu pour déposer les demandes dans une table d'entr
 
 ## Fichiers concernés
 
-- Migration de réception : `supabase/migrations/20261207140000_public_intake.sql`
-- Migration des droits internes : `supabase/migrations/20261207143000_public_intake_staff_access.sql`
+- Migration de réception : `supabase/migrations/20261207143257_public_intake.sql`
+- Migration des droits internes : `supabase/migrations/20261207143302_public_intake_staff_access.sql`
 - Fonction : `supabase/functions/public-intake/index.ts`
 - Configuration : `supabase/config.toml`
 
