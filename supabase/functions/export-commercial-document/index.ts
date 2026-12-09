@@ -22,10 +22,15 @@ function wrap(value: string, font: any, size: number, width: number): string[] {
   if (line) lines.push(line);
   return lines;
 }
-function date(value: unknown) {
+function date(value: unknown, timeZone = "UTC") {
   if (!value) return "Non définie";
-  const parsed = new Date(String(value) + (String(value).length === 10 ? "T00:00:00" : ""));
-  return Number.isNaN(parsed.getTime()) ? safe(value) : parsed.toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" });
+  const raw = String(value);
+  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(raw)) {
+    const [year, month, day] = raw.split("-").map(Number);
+    return new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, day)));
+  }
+  const parsed = new Date(raw);
+  return Number.isNaN(parsed.getTime()) ? safe(value) : parsed.toLocaleDateString("fr-FR", { timeZone });
 }
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") return new Response("ok", { status: 204, headers: corsHeaders });
@@ -83,7 +88,7 @@ Deno.serve(async (request: Request) => {
 
   const { data: companySettings, error: companySettingsError } = await admin
     .from("company_settings")
-    .select("company_name,country,country_code,activity_code,siren,siret,registration_number_label,registration_number,vat_number,registered_address,postal_code,city,legal_form,share_capital,registration_details,contact_phone,contact_email,website,legal_mentions,tax_regime,vat_status,fiscal_information_confirmed,payment_terms")
+    .select("company_name,country,country_code,timezone,activity_code,siren,siret,registration_number_label,registration_number,vat_number,registered_address,postal_code,city,legal_form,share_capital,registration_details,contact_phone,contact_email,website,legal_mentions,tax_regime,vat_status,fiscal_information_confirmed,payment_terms")
     .eq("id", 1)
     .maybeSingle();
   if (companySettingsError || !companySettings) return json(503, { error: "Les paramètres de l’entreprise sont indisponibles. Contactez un administrateur." });
@@ -145,9 +150,9 @@ Deno.serve(async (request: Request) => {
     textLine([companySettings.legal_form, companySettings.share_capital, companySettings.registration_details].filter(Boolean).join(" · "), { fontSize: 7, color: rgb(0.38, 0.42, 0.46) });
   }
   textLine("Référence : " + safe(reference), { font: bold, fontSize: 11 }); y -= 2;
-  labelValue("Date du document", date(document.issue_date));
-  if (kind === "quote") { labelValue("Validité", date(document.valid_until)); labelValue("Statut", ({ brouillon: "Brouillon", envoye: "Envoyé", accepte: "Accepté", refuse: "Refusé", expire: "Expiré", annule: "Annulé" } as Record<string,string>)[document.status] ?? document.status); }
-  else { labelValue("Échéance souhaitée", date(document.due_date)); textLine("PROJET — BROUILLON NON FISCAL — NON ÉMIS", { font: bold, fontSize: 11, color: rgb(0.72, 0.28, 0.08) }); }
+  labelValue("Date du document", date(document.issue_date, companySettings.timezone || "UTC"));
+  if (kind === "quote") { labelValue("Validité", date(document.valid_until, companySettings.timezone || "UTC")); labelValue("Statut", ({ brouillon: "Brouillon", envoye: "Envoyé", accepte: "Accepté", refuse: "Refusé", expire: "Expiré", annule: "Annulé" } as Record<string,string>)[document.status] ?? document.status); }
+  else { labelValue("Échéance souhaitée", date(document.due_date, companySettings.timezone || "UTC")); textLine("PROJET — BROUILLON NON FISCAL — NON ÉMIS", { font: bold, fontSize: 11, color: rgb(0.72, 0.28, 0.08) }); }
   section("Client");
   labelValue("Nom / raison sociale", client?.legal_name || client?.display_name);
   if (client?.contact_name) labelValue("Contact", client.contact_name);
