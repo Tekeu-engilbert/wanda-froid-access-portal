@@ -622,3 +622,18 @@ Fichier modifié : src/components/public-site.tsx.
 - [ ] Remplacer les visuels génériques par des photos de chantiers authentiques uniquement après vérification et autorisation.
 
 Ces corrections améliorent la précision éditoriale et la sémantique accessible. Elles ne constituent ni une validation juridique des pages légales ni une recette visuelle sur appareils réels.
+
+## 29. Restitution du focus à la fermeture du menu mobile — 9 décembre 2026
+
+### Constat et correction
+- [x] Le menu mobile pouvait être fermé avec Échap, mais le focus clavier n'était pas explicitement replacé sur le bouton qui ouvre le menu.
+- [x] Ajout d'une référence au bouton du menu et restitution du focus sur ce bouton lorsque l'utilisateur ferme le menu avec Échap.
+- [x] La fermeture par activation du bouton conserve le comportement natif du focus ; la navigation par lien continue de fermer le menu lors du changement de route.
+
+Fichier modifié : `src/components/public-site.tsx`.
+
+### Vérifications restantes
+- [ ] Vérifier au clavier et avec un lecteur d'écran l'ouverture, la fermeture par Échap, la fermeture par activation du bouton et la navigation par lien sur un téléphone réel.
+- [ ] Contrôler le comportement avec zoom navigateur et clavier virtuel sur petits écrans.
+
+Ce correctif améliore la restitution du focus dans le parcours clavier. Il ne constitue pas une recette complète d'accessibilité du menu.
