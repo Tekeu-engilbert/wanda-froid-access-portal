@@ -23,6 +23,11 @@ type IntakeRequest = {
   company: string | null;
   city: string | null;
   equipment: string | null;
+  installation_address: string | null;
+  equipment_brand: string | null;
+  equipment_model: string | null;
+  symptoms: string | null;
+  preferred_timing: string | null;
   request_type: string;
   urgency: string;
   message: string;
@@ -377,6 +382,11 @@ export function PublicIntakeInbox() {
                     {request.company && <p><span className="text-muted-foreground">Entreprise :</span> {request.company}</p>}
                     {request.city && <p><span className="text-muted-foreground">Ville :</span> {request.city}</p>}
                     {request.equipment && <p><span className="text-muted-foreground">Équipement :</span> {request.equipment}</p>}
+                    {request.installation_address && <p><span className="text-muted-foreground">Adresse / quartier :</span> {request.installation_address}</p>}
+                    {request.equipment_brand && <p><span className="text-muted-foreground">Marque :</span> {request.equipment_brand}</p>}
+                    {request.equipment_model && <p><span className="text-muted-foreground">Modèle :</span> {request.equipment_model}</p>}
+                    {request.preferred_timing && <p><span className="text-muted-foreground">Période / fréquence souhaitée :</span> {request.preferred_timing}</p>}
+                    {request.symptoms && <div className="sm:col-span-2"><span className="text-muted-foreground">Symptômes déclarés :</span><p className="mt-1 whitespace-pre-wrap">{request.symptoms}</p></div>}
                   </div>
                   <p className="whitespace-pre-wrap rounded-lg bg-muted/50 p-3 text-sm leading-6">{request.message}</p>
                   <div className="flex flex-wrap items-center gap-2 border-t pt-3">
