@@ -62,9 +62,9 @@ export function PublicLayout({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
     void (async () => {
-      const { data, error } = await (supabase as any).rpc("get_public_company_profile");
+      const { data, error } = await supabase.rpc("get_public_company_profile");
       if (!active || error) return;
-      const row = Array.isArray(data) ? data[0] : data;
+      const row = data?.[0];
       if (row) setCompanyProfile({
         ...defaultPublicCompany,
         ...row,
