@@ -73,6 +73,19 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
     },
   });
   const report = reportQuery.data;
+  const refrigerantMovementsQuery = useQuery({
+    queryKey: ["business", "equipment", intervention.equipment_id, "refrigerant-movements"],
+    enabled: !!intervention.equipment_id && canReadReport,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("equipment_refrigerant_movements")
+        .select("id,refrigerant_code,added_kg,recovered_kg,occurred_on,created_at,report_id")
+        .eq("equipment_id", intervention.equipment_id)
+        .order("occurred_on", { ascending: false })
+        .limit(10);
+      if (error) throw error;
+      return (data ?? []) as Array<{id:string;refrigerant_code:string;added_kg:number;recovered_kg:number;occurred_on:string;created_at:string;report_id:string}>;
+    },
+  });
   const [checklist, setChecklist] = useState<ChecklistItem[]>([]);
   const checklistTemplateQuery = useQuery({
     queryKey: ["business", "intervention-checklist-template", equipmentCategory],
@@ -364,6 +377,17 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
         <label className="block space-y-1 text-sm"><span className="font-medium">Constat et diagnostic</span><textarea className={fieldClass} rows={3} readOnly={readOnly} value={form.findings} onChange={(e) => updateField("findings", e.target.value)} /></label>
         <label className="block space-y-1 text-sm"><span className="font-medium">Travaux réalisés</span><textarea className={fieldClass} rows={3} readOnly={readOnly} value={form.work_done} onChange={(e) => updateField("work_done", e.target.value)} /></label>
         <div className="space-y-2"><p className="text-sm font-semibold">Mesures techniques</p><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{Object.entries(measurementLabels).map(([key, label]) => <label key={key} className="block space-y-1 text-sm"><span>{label}</span><input className={fieldClass} value={form.measurements[key] ?? ""} readOnly={readOnly} onChange={(e) => updateField("measurements", { ...form.measurements, [key]: e.target.value })} /></label>)}</div></div>
+        {intervention.equipment_id && <section className="space-y-2 rounded-lg border p-4">
+          <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Historique des fluides — équipement</h3><Badge variant="outline">GMAO</Badge></div>
+          {refrigerantMovementsQuery.isPending ? <p className="text-xs text-muted-foreground">Chargement de l’historique des fluides…</p>
+            : refrigerantMovementsQuery.isError ? <p className="text-xs text-destructive">Impossible de charger l’historique des fluides.</p>
+            : refrigerantMovementsQuery.data?.length ? <div className="space-y-2">{refrigerantMovementsQuery.data.map((movement) => <div key={movement.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/40 px-3 py-2 text-sm">
+              <div><p className="font-medium">{movement.refrigerant_code} · {new Date(movement.occurred_on + "T12:00:00").toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}</p><p className="text-xs text-muted-foreground">Rapport validé · {movement.report_id.slice(0, 8)}</p></div>
+              <div className="text-right text-xs tabular-nums"><p>Ajouté : {Number(movement.added_kg).toLocaleString("fr-FR")} kg</p><p>Récupéré : {Number(movement.recovered_kg).toLocaleString("fr-FR")} kg</p></div>
+            </div>)}</div>
+            : <p className="text-xs text-muted-foreground">Aucun mouvement de fluide validé n’est encore enregistré pour cet équipement.</p>}
+          <p className="text-xs text-muted-foreground">Seuls les mouvements issus d’un rapport validé apparaissent ici. Cet historique ne remplace pas le relevé de charge installée.</p>
+        </section>}
         <label className="block space-y-1 text-sm"><span className="font-medium">Pièces utilisées et quantités</span><textarea className={fieldClass} rows={2} readOnly={readOnly} value={form.parts_used} onChange={(e) => updateField("parts_used", e.target.value)} /></label>
         <label className="block space-y-1 text-sm"><span className="font-medium">Suite à donner</span><select className={fieldClass} value={form.follow_up} disabled={readOnly} onChange={(e) => updateField("follow_up", e.target.value)}>{["Aucune","Devis à établir","Nouvelle intervention","Surveillance","Pièce à commander","Intervention sous garantie"].map((v) => <option key={v}>{v}</option>)}</select></label>
         <label className="block space-y-1 text-sm"><span className="font-medium">Recommandations</span><textarea className={fieldClass} rows={2} readOnly={readOnly} value={form.recommendations} onChange={(e) => updateField("recommendations", e.target.value)} /></label>
