@@ -57,3 +57,13 @@ La conversion passe par la fonction SQL `convert_public_intake_request`, exécut
 - La fonction de conversion est SECURITY INVOKER, avec `search_path` fixé et EXECUTE réservé à `authenticated`.
 - Aucune donnée de test client ou demande artificielle n'a été créée.
 - La validation GitHub Actions de l'interface de préparation du brouillon est en cours. Le formulaire public, le rattachement et le brouillon doivent encore être vérifiés de bout en bout avec une demande réelle et un compte Administrateur/Secrétaire.
+
+
+## Contrôle serveur de disponibilité des techniciens
+
+- La RPC `check_technician_assignment_availability(p_technician_id, p_planned_start, p_planned_end)` centralise le contrôle du compte technicien actif, du rôle, des horaires habituels, des pauses, des absences et des interventions déjà réservées.
+- Elle est `SECURITY INVOKER`, utilise un `search_path` fixé, refuse l'exécution anonyme et limite un technicien à la vérification de son propre planning. Administrateurs et secrétaires actifs peuvent vérifier l'équipe.
+- Le formulaire de création d'intervention affiche la raison de refus et désactive l'enregistrement si le contrôle n'est pas disponible ou retourne un créneau incompatible. Il relance aussi le contrôle immédiatement avant l'insertion.
+- Les triggers de la table `interventions` demeurent la protection finale contre les écritures concurrentes ; la pré-vérification d'interface ne remplace pas les verrous transactionnels.
+- Vérification de structure effectuée sur `teko-test` : fonction présente, `SECURITY INVOKER`, `anon` sans EXECUTE, `authenticated` avec EXECUTE.
+- Un test fonctionnel avec une session authentifiée de chaque rôle reste nécessaire pour confirmer les scénarios métier en conditions réelles.
