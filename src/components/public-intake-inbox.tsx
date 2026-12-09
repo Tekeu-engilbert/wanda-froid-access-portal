@@ -11,7 +11,7 @@ import { Inbox, RefreshCw } from "lucide-react";
 type IntakeStatus = "nouvelle" | "en_cours" | "traitee" | "archivee";
 type ClientRequestStatus = "nouvelle" | "en_cours" | "en_attente" | "traitee" | "archivee";
 type ClientServiceRequest = { id: string; requester_id: string; client_id: string; request_type: string; subject: string; message: string; urgency: string; status: ClientRequestStatus; created_at: string; updated_at: string };
-type IntakeWorkflow = { request_id: string; qualification_status: string; internal_note: string | null; assigned_to: string | null; matched_client_id: string | null; matched_site_id: string | null; created_quote_id: string | null; created_intervention_id: string | null; updated_at: string };
+type IntakeWorkflow = { request_id: string; qualification_status: string; internal_note: string | null; assigned_to: string | null; matched_client_id: string | null; matched_site_id: string | null; created_quote_id: string | null; created_intervention_id: string | null; updated_at: string };\ntype IntakeClient = { id: string; display_name: string; phone: string; email: string | null; client_type: string; status: string };
 type IntakeRequest = {
   id: string;
   client_type: string;
@@ -59,7 +59,7 @@ function formatDate(value: string) {
 export function PublicIntakeInbox() {
   const [requests, setRequests] = useState<IntakeRequest[]>([]);
   const [clientRequests, setClientRequests] = useState<ClientServiceRequest[]>([]);
-  const [workflows, setWorkflows] = useState<Record<string, IntakeWorkflow>>({});
+  const [workflows, setWorkflows] = useState<Record<string, IntakeWorkflow>>({});\n  const [clients, setClients] = useState<IntakeClient[]>([]);\n  const [selectedClientIds, setSelectedClientIds] = useState<Record<string, string>>({});\n  const [convertingId, setConvertingId] = useState<string | null>(null);
   const [savingWorkflowId, setSavingWorkflowId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -71,21 +71,21 @@ export function PublicIntakeInbox() {
     setLoading(true);
     setLoadError(false);
     try {
-      const [publicResult, clientResult, workflowResult] = await Promise.all([
+      const [publicResult, clientResult, workflowResult, clientsResult] = await Promise.all([
         supabase.from("public_intake_requests").select("*").order("created_at", { ascending: false }).limit(100),
         supabase.from("client_service_requests").select("id,requester_id,client_id,request_type,subject,message,urgency,status,created_at,updated_at").order("created_at", { ascending: false }).limit(100),
-        supabase.from("public_intake_workflows").select("request_id,qualification_status,internal_note,assigned_to,matched_client_id,matched_site_id,created_quote_id,created_intervention_id,updated_at"),
+        supabase.from("public_intake_workflows").select("request_id,qualification_status,internal_note,assigned_to,matched_client_id,matched_site_id,created_quote_id,created_intervention_id,updated_at"),\n        supabase.from("clients").select("id,display_name,phone,email,client_type,status").eq("status", "actif").order("display_name").limit(500),
       ]);
       if (publicResult.error) throw publicResult.error;
       if (clientResult.error) throw clientResult.error;
-      if (workflowResult.error) throw workflowResult.error;
+      if (workflowResult.error) throw workflowResult.error;\n      if (clientsResult.error) throw clientsResult.error;
       setRequests((publicResult.data ?? []) as IntakeRequest[]);
       setClientRequests((clientResult.data ?? []) as ClientServiceRequest[]);
-      setWorkflows(Object.fromEntries(((workflowResult.data ?? []) as IntakeWorkflow[]).map((item) => [item.request_id, item])));
+      setWorkflows(Object.fromEntries(((workflowResult.data ?? []) as IntakeWorkflow[]).map((item) => [item.request_id, item])));\n      setClients((clientsResult.data ?? []) as IntakeClient[]);
     } catch {
       setRequests([]);
       setClientRequests([]);
-      setWorkflows({});
+      setWorkflows({});\n      setClients([]);
       setLoadError(true);
     } finally {
       setLoading(false);
@@ -184,6 +184,31 @@ export function PublicIntakeInbox() {
       toast.error("Impossible d'enregistrer la qualification. Vérifiez vos droits et réessayez.");
     } finally {
       setSavingWorkflowId(null);
+    }
+  }
+
+  async function convertPublicRequest(requestId: string, createClient: boolean) {
+    setConvertingId(requestId);
+    try {
+      const { data, error } = await supabase.rpc("convert_public_intake_request", {
+        p_request_id: requestId,
+        p_existing_client_id: createClient ? null : selectedClientIds[requestId],
+        p_create_client: createClient,
+      });
+      if (error) throw error;
+      const result = data as { client_id?: string; quote_id?: string | null; already_converted?: boolean } | null;
+      if (!result?.client_id) throw new Error("Réponse de conversion incomplète.");
+      toast.success(result.already_converted ? "Cette demande était déjà rattachée à un client." : "Demande rattachée au dossier client ERP.");
+      await loadRequests();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      if (message.toLowerCase().includes("semble déjà exister")) {
+        toast.error("Un client semble déjà exister avec ces coordonnées. Recherchez-le et rattachez-le plutôt que de créer un doublon.");
+      } else {
+        toast.error(message || "Conversion impossible. Vérifiez les droits et les informations de la demande.");
+      }
+    } finally {
+      setConvertingId(null);
     }
   }
 
@@ -340,10 +365,34 @@ export function PublicIntakeInbox() {
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs text-muted-foreground">{workflows[request.id]?.matched_client_id ? "Client déjà rattaché" : "Aucun client ERP rattaché"} · {workflows[request.id]?.created_quote_id ? "Devis créé" : "Aucun devis créé"} · {workflows[request.id]?.created_intervention_id ? "Intervention créée" : "Aucune intervention créée"}</span>
-                      <Button size="sm" onClick={() => void saveWorkflow(request.id)} disabled={savingWorkflowId === request.id}>
+                      <span className="text-xs text-muted-foreground">{workflows[request.id]?.matched_client_id ? "Client déjà rattaché" : "Aucun client ERP rattaché"} · {workflows[request.id]?.created_quote_id ? "Devis brouillon créé" : "Aucun devis créé"} · {workflows[request.id]?.created_intervention_id ? "Intervention créée" : "Aucune intervention créée"}</span>
+                      <Button size="sm" variant="outline" onClick={() => void saveWorkflow(request.id)} disabled={savingWorkflowId === request.id || convertingId === request.id}>
                         {savingWorkflowId === request.id ? "Enregistrement…" : "Enregistrer la qualification"}
                       </Button>
+                    </div>
+                    <div className="space-y-2 border-t pt-3">
+                      <p className="text-xs font-semibold text-navy">Rattacher au référentiel clients</p>
+                      {workflows[request.id]?.matched_client_id ? (
+                        <p className="text-sm text-muted-foreground">Cette demande est déjà liée à un client ERP. La création d'un nouveau client est désactivée pour éviter les doublons.</p>
+                      ) : (
+                        <>
+                          <Select value={selectedClientIds[request.id] ?? ""} onValueChange={(value) => setSelectedClientIds((current) => ({ ...current, [request.id]: value }))}>
+                            <SelectTrigger aria-label={`Choisir un client existant pour ${request.contact_name}`}><SelectValue placeholder="Choisir un client existant…" /></SelectTrigger>
+                            <SelectContent>
+                              {clients.map((client) => <SelectItem key={client.id} value={client.id}>{client.display_name} · {client.phone}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                          <div className="flex flex-wrap gap-2">
+                            <Button size="sm" onClick={() => void convertPublicRequest(request.id, false)} disabled={!selectedClientIds[request.id] || convertingId === request.id || savingWorkflowId === request.id}>
+                              {convertingId === request.id ? "Rattachement…" : "Rattacher le client sélectionné"}
+                            </Button>
+                            <Button size="sm" variant="outline" onClick={() => void convertPublicRequest(request.id, true)} disabled={convertingId === request.id || savingWorkflowId === request.id}>
+                              Créer une fiche client
+                            </Button>
+                          </div>
+                        </>
+                      )}
+                      <p className="text-xs text-muted-foreground">Pour les demandes de devis, un devis brouillon sera créé. Une intervention nécessite d'abord un site avec adresse et un créneau confirmé ; elle ne sera pas planifiée automatiquement.</p>
                     </div>
                   </div>
                 </CardContent>
