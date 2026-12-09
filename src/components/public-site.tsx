@@ -5,13 +5,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { PublicContactPage } from "@/components/public-contact-page";
 
 type PublicCompanyProfile = {
-  company_name: string; country: string; activity_code: string; siren: string; siret: string; vat_number: string; legal_form: string; registration_details: string; legal_mentions: string; contact_phone: string; contact_email: string; website: string;
+  company_name: string; country: string; country_code: string; registration_number_label: string; registration_number: string; activity_code: string; siren: string; siret: string; vat_number: string; legal_form: string; registration_details: string; legal_mentions: string; contact_phone: string; contact_email: string; website: string;
   registered_address: string; postal_code: string; city: string; public_tagline: string;
   public_description: string; public_logo_url: string; brand_primary: string;
   brand_accent: string; brand_background: string;
 };
 const defaultPublicCompany: PublicCompanyProfile = {
-  company_name: "Votre entreprise", country: "", activity_code: "", siren: "", siret: "", vat_number: "", legal_form: "", registration_details: "", legal_mentions: "", contact_phone: "", contact_email: "", website: "",
+  company_name: "Votre entreprise", country: "", country_code: "", registration_number_label: "", registration_number: "", activity_code: "", siren: "", siret: "", vat_number: "", legal_form: "", registration_details: "", legal_mentions: "", contact_phone: "", contact_email: "", website: "",
   registered_address: "", postal_code: "", city: "", public_tagline: "Froid & climatisation",
   public_description: "", public_logo_url: "", brand_primary: "#0B2545",
   brand_accent: "#38C6E8", brand_background: "#EAF4FB",
@@ -277,10 +277,12 @@ export function LegalNoticePage() {
    <p>Dénomination : {companyProfile.company_name || "À renseigner"}.</p>
    {companyProfile.legal_form && <p>Forme juridique : {companyProfile.legal_form}.</p>}
    {companyProfile.country && <p>Pays d’immatriculation : {companyProfile.country}.</p>}
-   {companyProfile.siren && <p>SIREN : {companyProfile.siren}.</p>}
-   {companyProfile.siret && <p>SIRET : {companyProfile.siret}.</p>}
+   {(companyProfile.country_code === "FR" || companyProfile.country.toLowerCase() === "france") ? <>
+    {companyProfile.siren && <p>SIREN : {companyProfile.siren}.</p>}
+    {companyProfile.siret && <p>SIRET : {companyProfile.siret}.</p>}
+   </> : companyProfile.registration_number && <p>{companyProfile.registration_number_label || "Numéro d’immatriculation"} : {companyProfile.registration_number}.</p>}
    {companyProfile.activity_code && <p>Code d’activité : {companyProfile.activity_code}.</p>}
-   {companyProfile.vat_number && <p>Numéro de TVA : {companyProfile.vat_number}.</p>}
+   {companyProfile.vat_number && <p>Identifiant TVA / fiscal : {companyProfile.vat_number}.</p>}
    {companyProfile.registration_details && <p>Immatriculation complémentaire : {companyProfile.registration_details}.</p>}
    <p>Adresse : {[companyProfile.registered_address, companyProfile.postal_code, companyProfile.city, companyProfile.country].filter(Boolean).join(", ") || "À renseigner"}.</p>
    <p>Contact : {[companyProfile.contact_phone, companyProfile.contact_email].filter(Boolean).join(" · ") || "À renseigner"}.</p>
