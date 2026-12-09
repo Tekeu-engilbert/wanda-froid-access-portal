@@ -1,7 +1,11 @@
 export type CompanyFiscalProfile = {
   company_name?: string | null;
+  country?: string | null;
+  country_code?: string | null;
   siren?: string | null;
   siret?: string | null;
+  registration_number_label?: string | null;
+  registration_number?: string | null;
   registered_address?: string | null;
   postal_code?: string | null;
   city?: string | null;
@@ -22,10 +26,21 @@ const present = (value: string | null | undefined) => Boolean(value?.trim());
 
 export function getCompanyFiscalReadiness(profile: CompanyFiscalProfile | null | undefined) {
   const data = profile ?? {};
+  const countryCode = (data.country_code?.trim() || (data.country?.trim().toLowerCase() === "france" ? "FR" : "")).toUpperCase();
+  const isFrance = countryCode === "FR";
+  const identityChecks: ReadinessCheck[] = isFrance
+    ? [
+        { label: "SIREN", complete: present(data.siren) },
+        { label: "SIRET", complete: present(data.siret) },
+      ]
+    : [
+        { label: "Type d’immatriculation", complete: present(data.registration_number_label) },
+        { label: "Numéro d’immatriculation", complete: present(data.registration_number) },
+      ];
   const requiredChecks: ReadinessCheck[] = [
     { label: "Dénomination sociale", complete: present(data.company_name) },
-    { label: "SIREN", complete: present(data.siren) },
-    { label: "SIRET", complete: present(data.siret) },
+    { label: "Pays d’immatriculation", complete: present(data.country) },
+    ...identityChecks,
     { label: "Adresse officielle", complete: present(data.registered_address) },
     { label: "Code postal et ville", complete: present(data.postal_code) && present(data.city) },
     { label: "Forme juridique", complete: present(data.legal_form) },
@@ -34,7 +49,7 @@ export function getCompanyFiscalReadiness(profile: CompanyFiscalProfile | null |
     { label: "Confirmation explicite", complete: data.fiscal_information_confirmed === true },
   ];
   const additionalChecks: ReadinessCheck[] = [
-    { label: "N° TVA intracommunautaire", complete: present(data.vat_number) },
+    { label: "Identifiant TVA / fiscal", complete: present(data.vat_number) },
     { label: "Conditions de paiement", complete: present(data.payment_terms) },
     { label: "Coordonnées de contact", complete: present(data.contact_phone) || present(data.contact_email) },
     { label: "Mentions juridiques complémentaires", complete: present(data.legal_mentions) },
