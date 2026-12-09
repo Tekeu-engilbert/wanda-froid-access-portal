@@ -13,7 +13,7 @@ type Settings = {
   company_name: string; country: string; activity_code: string; siren: string; siret: string; vat_number: string;
   registered_address: string; postal_code: string; city: string; legal_form: string; share_capital: string;
   registration_details: string; tax_regime: string; vat_status: string; vat_rate_default: string;
-  contact_phone: string; contact_email: string; website: string; bank_name: string; iban: string; bic: string;
+  contact_phone: string; contact_email: string; website: string; public_tagline: string; public_description: string; public_logo_url: string; brand_primary: string; brand_accent: string; brand_background: string; bank_name: string; iban: string; bic: string;
   payment_terms: string; legal_mentions: string; timezone: string; currency: string;
   fiscal_information_confirmed: boolean;
 };
@@ -22,7 +22,7 @@ const emptySettings: Settings = {
   company_name: "", country: "", activity_code: "", siren: "",
   siret: "", vat_number: "", registered_address: "", postal_code: "", city: "",
   legal_form: "", share_capital: "", registration_details: "", tax_regime: "", vat_status: "a_confirmer",
-  vat_rate_default: "", contact_phone: "", contact_email: "", website: "", bank_name: "", iban: "", bic: "",
+  vat_rate_default: "", contact_phone: "", contact_email: "", website: "", public_tagline: "", public_description: "", public_logo_url: "", brand_primary: "#0B2545", brand_accent: "#38C6E8", brand_background: "#EAF4FB", bank_name: "", iban: "", bic: "",
   payment_terms: "", legal_mentions: "", timezone: "UTC", currency: "EUR",
   fiscal_information_confirmed: false,
 };
@@ -60,7 +60,7 @@ export function AdminSettingsPage() {
     setError("");
     const db = supabase as any;
     const [{ data, error: settingsError }, { data: bankData, error: bankError }, { data: auditData }] = await Promise.all([
-      db.from("company_settings").select("id,company_name,country,activity_code,siren,siret,vat_number,registered_address,postal_code,city,legal_form,share_capital,registration_details,tax_regime,vat_status,vat_rate_default,contact_phone,contact_email,website,payment_terms,legal_mentions,timezone,currency,profile_completed,fiscal_information_confirmed,updated_at").eq("id", 1).maybeSingle(),
+      db.from("company_settings").select("id,company_name,country,activity_code,siren,siret,vat_number,registered_address,postal_code,city,legal_form,share_capital,registration_details,tax_regime,vat_status,vat_rate_default,contact_phone,contact_email,website,public_tagline,public_description,public_logo_url,brand_primary,brand_accent,brand_background,payment_terms,legal_mentions,timezone,currency,profile_completed,fiscal_information_confirmed,updated_at").eq("id", 1).maybeSingle(),
       db.rpc("get_company_bank_details"),
       db.from("audit_log").select("id,action,created_at,details").eq("table_name", "company_settings").order("created_at", { ascending: false }).limit(10),
     ]);
@@ -93,6 +93,17 @@ export function AdminSettingsPage() {
   async function save() {
     setSaving(true);
     setError("");
+    if (form.public_logo_url && !/^https:\/\//i.test(form.public_logo_url)) {
+      setError("Le logo public doit utiliser une adresse HTTPS.");
+      setSaving(false);
+      return;
+    }
+    const validHex = (value: string) => /^#[0-9a-fA-F]{6}$/.test(value);
+    if (![form.brand_primary, form.brand_accent, form.brand_background].every(validHex)) {
+      setError("Les couleurs doivent être au format hexadécimal #RRGGBB.");
+      setSaving(false);
+      return;
+    }
     if (form.contact_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contact_email)) {
       setError("L’adresse e-mail de l’entreprise n’est pas valide.");
       setSaving(false);
@@ -203,6 +214,18 @@ export function AdminSettingsPage() {
         <FormField label="E-mail professionnel" name="contact_email" value={form.contact_email} onChange={update} type="email" />
         <FormField label="Site internet" name="website" value={form.website} onChange={update} type="url" />
       </div>
+    </Section>
+
+    <Section icon={Building2} title="Identité publique et apparence du site" description="Ces informations sont visibles par les visiteurs du site vitrine. N’y inscrivez aucune donnée confidentielle.">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField label="Accroche du site" name="public_tagline" value={form.public_tagline} onChange={update} placeholder="Ex. Le froid et la climatisation au service de vos besoins" />
+        <FormField label="Adresse HTTPS du logo" name="public_logo_url" value={form.public_logo_url} onChange={update} type="url" help="Laissez vide pour afficher le nom de l’entreprise sans logo. Utilisez une URL HTTPS publique." />
+        <FormField label="Couleur principale" name="brand_primary" value={form.brand_primary} onChange={update} type="color" />
+        <FormField label="Couleur d’accentuation" name="brand_accent" value={form.brand_accent} onChange={update} type="color" />
+        <FormField label="Couleur de fond" name="brand_background" value={form.brand_background} onChange={update} type="color" />
+      </div>
+      <div className="mt-4 space-y-1.5"><Label htmlFor="public_description">Présentation publique de l’entreprise</Label><Textarea id="public_description" rows={4} value={form.public_description} onChange={(e) => update("public_description", e.target.value)} placeholder="Texte de présentation affiché sur le site vitrine" /></div>
+      <p className="mt-3 text-xs text-muted-foreground">Les couleurs sont vérifiées avant enregistrement. Les données fiscales, bancaires et les notes internes ne sont jamais exposées par le service public du site.</p>
     </Section>
 
     <Section icon={Landmark} title="Coordonnées bancaires et règlement" description="Informations facultatives, à renseigner uniquement si elles doivent figurer sur les documents.">
