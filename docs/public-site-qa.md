@@ -77,7 +77,12 @@ Statut de chaque test : À faire / Conforme / À corriger / Non applicable.
 - [ ] Vérifier les statuts Nouvelle, En cours, Traitée et Archivée.
 - [ ] Vérifier que les demandes des clients connectés apparaissent dans la section dédiée et restent distinctes des demandes anonymes du site.
 - [ ] Vérifier la recherche et les filtres sur les deux catégories de demandes.
-- [ ] Confirmer que la demande publique n'est pas encore convertissable depuis la boîte ERP ; documenter la ressaisie manuelle actuelle.
-- [ ] Après développement du workflow de conversion, tester le rapprochement anti-doublon, la création/rattachement du client, du site, de l'équipement, du devis ou de l'intervention et la traçabilité de chaque lien.
-- [ ] Vérifier qu'une demande ne peut pas créer deux fois le même client ou la même intervention lors d'un double clic ou d'une reprise après erreur.
+- [ ] Tester la qualification et la note interne ; vérifier qu'elles ne sont jamais visibles dans le formulaire public ni dans l'espace client.
+- [ ] Rattacher une demande à un client existant, puis vérifier le lien dans le workflow et l'historique.
+- [ ] Créer une fiche client depuis une demande fictive ; vérifier le contrôle des doublons téléphone/e-mail et le refus de création si un client actif correspondant existe.
+- [ ] Pour une demande de type devis, vérifier la création d'un devis brouillon lié au client, sans envoi automatique.
+- [ ] Saisir une adresse de site fictive et vérifier la création/rattachement du site au bon client ; vérifier qu'une seconde tentative ne crée pas un site doublon.
+- [ ] Vérifier qu'une demande sans client ne peut pas créer un site et qu'un technicien/employé/client ne peut pas exécuter les fonctions de conversion.
+- [ ] Vérifier qu'aucune intervention n'est planifiée automatiquement et que le futur parcours exige un site valide, un créneau et une validation de disponibilité.
+- [ ] Vérifier qu'une reprise après erreur ou un double clic ne crée pas un deuxième client, devis ou site pour la même demande.
 
