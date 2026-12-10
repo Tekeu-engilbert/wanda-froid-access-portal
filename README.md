@@ -42,8 +42,10 @@ supabase functions deploy export-commercial-document
 6. Créer le premier compte dans Supabase Dashboard → Authentication → Users (adresse e-mail et mot de passe temporaire, ou invitation si l'envoi d'e-mails est configuré).
 7. Ouvrir le fichier `supabase/bootstrap/first-admin.sql`, remplacer `admin@example.com` par l'adresse exacte du compte créé, puis exécuter ce script une seule fois dans le SQL Editor du même projet. Il active le profil et attribue le rôle `admin`. Il ne crée aucun mot de passe et n'expose aucun secret.
 8. Se connecter à `/connexion`, puis compléter les paramètres de l'entreprise dans l'espace administrateur.
-9. Définir les secrets de la fonction publique comme décrit ci-dessous, puis tester un envoi réel.
-10. Construire et publier l'application sur l'hébergement choisi. Vérifier que les variables `VITE_*` correspondent bien au projet Supabase de cette entreprise.
+9. Dans Supabase → Authentication → URL Configuration, définir la Site URL sur le domaine HTTPS de l'entreprise et autoriser les URL de redirection réellement utilisées par l'application, notamment la réinitialisation du mot de passe.
+10. Configurer un SMTP d'entreprise dans Supabase Authentication pour la livraison des invitations et des e-mails de récupération, puis tester ces deux parcours. L'application ne propose pas d'inscription publique ; vérifier également le réglage des inscriptions Auth et tester les invitations administrateur avant toute restriction.
+11. Définir les secrets de la fonction publique comme décrit ci-dessous, puis tester un envoi réel.
+12. Construire et publier l'application sur l'hébergement choisi. Vérifier que les variables `VITE_*` correspondent bien au projet Supabase de cette entreprise.
 
 **Important :** le script de premier administrateur ne doit être exécuté que sur une base neuve et uniquement pour le compte du propriétaire/administrateur initial. Ne pas l'utiliser pour attribuer des rôles sur le projet de production d'une autre entreprise. Chaque entreprise doit garder son propre projet Supabase.
 
