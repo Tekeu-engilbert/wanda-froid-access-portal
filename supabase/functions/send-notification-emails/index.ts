@@ -76,7 +76,7 @@ Deno.serve(async (request: Request) => {
         headers: {
           "Authorization": `Bearer ${resendKey}`,
           "Content-Type": "application/json",
-          "Idempotency-Key": `wanda-notification-${item.outbox_id}`,
+          "Idempotency-Key": `company-notification-${item.outbox_id}`,
         },
         body: JSON.stringify({
           from,
