@@ -12,11 +12,13 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { getBusinessTimeZone } from "@/lib/business-time";
+import { useCompanyTimezone } from "@/lib/use-company-timezone";
 
 const db = supabase as any;
 const money = (value: number) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(Number(value || 0));
 const qty = (value: number) => Number(value || 0).toLocaleString("fr-FR", { maximumFractionDigits: 3 });
-const today = () => new Date().toLocaleDateString("fr-CA", { timeZone: "Europe/Paris" });
+const today = () => new Date().toLocaleDateString("fr-CA", { timeZone: getBusinessTimeZone() });
 const statusLabels: Record<string, string> = {
   brouillon: "Brouillon",
   commandee: "Commandée",
@@ -27,6 +29,7 @@ const statusLabels: Record<string, string> = {
 const statusVariant = (status: string) => status === "recue" ? "default" : status === "partiellement_recue" ? "secondary" : status === "annulee" ? "destructive" : "outline";
 
 export function PurchasesManagementPage() {
+  useCompanyTimezone();
   const { roles } = useRole();
   const canManage = roles.includes("admin") || roles.includes("secretaire");
   const qc = useQueryClient();
@@ -110,7 +113,7 @@ export function PurchasesManagementPage() {
       const balance = Math.max(0, total - credits - paid + refunds);
       summary.invoiceCount += 1; summary.total += total; summary.credits += credits; summary.refunds += refunds; summary.paid += paid - refunds; summary.balance += balance;
       if (balance > 0 && invoice.due_date && invoice.due_date < currentDate) summary.overdue += balance;
-      if (balance > 0 && invoice.due_date && invoice.due_date >= currentDate && invoice.due_date <= new Date(Date.now() + 7 * 86400000).toLocaleDateString("fr-CA", { timeZone: "Europe/Paris" })) summary.dueSoon += balance;
+      if (balance > 0 && invoice.due_date && invoice.due_date >= currentDate && invoice.due_date <= new Date(Date.now() + 7 * 86400000).toLocaleDateString("fr-CA", { timeZone: getBusinessTimeZone() })) summary.dueSoon += balance;
       return summary;
     }, { invoiceCount: 0, total: 0, credits: 0, refunds: 0, paid: 0, balance: 0, overdue: 0, dueSoon: 0 });
   }, [financeInvoicesQuery.data, financeFrom, financeTo, financeSupplierId]);
@@ -507,9 +510,9 @@ export function PurchasesManagementPage() {
         <Button type="submit" variant="outline" disabled={returnGoods.isPending || returnableItemsQuery.isPending || !(returnableItemsQuery.data ?? []).some((item: any)=>Number(item.quantity_received)>Number(item.returned_quantity))}>{returnGoods.isPending ? "Enregistrement…" : "Enregistrer le retour et mettre le stock à jour"}</Button>
       </form>}
       <div><h3 className="mb-2 font-semibold">Historique des retours fournisseur</h3>
-        {returnsQuery.isPending ? <p className="text-sm text-muted-foreground">Chargement…</p> : returnsQuery.isError ? <p className="text-sm text-destructive">Impossible de charger les retours fournisseur.</p> : returnsQuery.data?.length ? <div className="space-y-2">{returnsQuery.data.map((ret: any)=><div key={ret.id} className="rounded-lg border p-3"><div className="flex flex-wrap justify-between gap-2"><p className="font-medium">{ret.reference}</p><p className="text-xs text-muted-foreground">{new Date(ret.returned_at).toLocaleString("fr-FR",{timeZone:"Europe/Paris"})}</p></div>{ret.notes && <p className="text-xs text-muted-foreground">{ret.notes}</p>}<ul className="mt-2 space-y-1 text-sm">{(ret.supplier_return_items ?? []).map((line: any,i: number)=><li key={i}>{line.purchase_receipt_items?.purchase_order_items?.description ?? "Article"} : {qty(line.quantity_returned)} × {money(line.unit_cost_ht_snapshot)} HT</li>)}</ul></div>)}</div> : <p className="text-sm text-muted-foreground">Aucun retour fournisseur enregistré.</p>}
+        {returnsQuery.isPending ? <p className="text-sm text-muted-foreground">Chargement…</p> : returnsQuery.isError ? <p className="text-sm text-destructive">Impossible de charger les retours fournisseur.</p> : returnsQuery.data?.length ? <div className="space-y-2">{returnsQuery.data.map((ret: any)=><div key={ret.id} className="rounded-lg border p-3"><div className="flex flex-wrap justify-between gap-2"><p className="font-medium">{ret.reference}</p><p className="text-xs text-muted-foreground">{new Date(ret.returned_at).toLocaleString("fr-FR",{timeZone:getBusinessTimeZone()})}</p></div>{ret.notes && <p className="text-xs text-muted-foreground">{ret.notes}</p>}<ul className="mt-2 space-y-1 text-sm">{(ret.supplier_return_items ?? []).map((line: any,i: number)=><li key={i}>{line.purchase_receipt_items?.purchase_order_items?.description ?? "Article"} : {qty(line.quantity_returned)} × {money(line.unit_cost_ht_snapshot)} HT</li>)}</ul></div>)}</div> : <p className="text-sm text-muted-foreground">Aucun retour fournisseur enregistré.</p>}
       </div>
-      <div><h3 className="mb-2 font-semibold">Historique des réceptions</h3>{receiptsQuery.isPending ? <p className="text-sm text-muted-foreground">Chargement…</p> : receiptsQuery.isError ? <p className="text-sm text-destructive">Impossible de charger l’historique des réceptions.</p> : receiptsQuery.data?.length ? <div className="space-y-2">{receiptsQuery.data.map((receipt: any)=><div key={receipt.id} className="rounded-lg border p-3"><div className="flex flex-wrap justify-between gap-2"><p className="font-medium">{receipt.reference}</p><p className="text-xs text-muted-foreground">{new Date(receipt.received_at).toLocaleString("fr-FR",{timeZone:"Europe/Paris"})}</p></div>{receipt.notes && <p className="text-xs text-muted-foreground">{receipt.notes}</p>}<ul className="mt-2 space-y-1 text-sm">{(receipt.purchase_receipt_items ?? []).map((line: any,i: number)=><li key={i}>{line.purchase_order_items?.description ?? "Ligne"} : {qty(line.quantity_received)} × {money(line.unit_cost_ht_snapshot)} HT</li>)}</ul></div>)}</div> : <p className="text-sm text-muted-foreground">Aucune réception enregistrée.</p>}</div>
+      <div><h3 className="mb-2 font-semibold">Historique des réceptions</h3>{receiptsQuery.isPending ? <p className="text-sm text-muted-foreground">Chargement…</p> : receiptsQuery.isError ? <p className="text-sm text-destructive">Impossible de charger l’historique des réceptions.</p> : receiptsQuery.data?.length ? <div className="space-y-2">{receiptsQuery.data.map((receipt: any)=><div key={receipt.id} className="rounded-lg border p-3"><div className="flex flex-wrap justify-between gap-2"><p className="font-medium">{receipt.reference}</p><p className="text-xs text-muted-foreground">{new Date(receipt.received_at).toLocaleString("fr-FR",{timeZone:getBusinessTimeZone()})}</p></div>{receipt.notes && <p className="text-xs text-muted-foreground">{receipt.notes}</p>}<ul className="mt-2 space-y-1 text-sm">{(receipt.purchase_receipt_items ?? []).map((line: any,i: number)=><li key={i}>{line.purchase_order_items?.description ?? "Ligne"} : {qty(line.quantity_received)} × {money(line.unit_cost_ht_snapshot)} HT</li>)}</ul></div>)}</div> : <p className="text-sm text-muted-foreground">Aucune réception enregistrée.</p>}</div>
     </CardContent></Card>}
   </div>;
 }
