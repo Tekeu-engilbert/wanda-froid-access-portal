@@ -13,6 +13,38 @@ Application web réutilisable de gestion opérationnelle pour les entreprises de
 
 Le client Supabase est configuré par les variables de build `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY`. Copier `.env.example` vers `.env.local` en développement, ou renseigner ces variables dans l'environnement de build/hébergement de chaque installation. Chaque entreprise doit utiliser son propre projet Supabase. La clé publishable peut être présente dans le navigateur ; **ne jamais intégrer une clé `service_role`, une clé secrète ou un mot de passe dans le code client**.
 
+## Première installation et premier administrateur
+
+Pour une nouvelle entreprise, suivre cet ordre sur son propre projet Supabase :
+
+1. Créer un projet Supabase neuf et conserver son identifiant de projet.
+2. Récupérer l'URL du projet et sa clé publishable dans les paramètres API.
+3. Dans une copie du dépôt, renseigner `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` dans l'environnement de build de l'hébergement.
+4. Depuis un terminal avec la Supabase CLI installée, lier le dépôt au nouveau projet puis appliquer les migrations versionnées :
+
+```bash
+supabase login
+supabase link --project-ref VOTRE_PROJECT_REF
+supabase db push
+```
+
+5. Déployer les fonctions serveur nécessaires :
+
+```bash
+supabase functions deploy public-intake
+supabase functions deploy admin-user-management
+supabase functions deploy export-intervention-report
+supabase functions deploy export-commercial-document
+```
+
+6. Créer le premier compte dans Supabase Dashboard → Authentication → Users (adresse e-mail et mot de passe temporaire, ou invitation si l'envoi d'e-mails est configuré).
+7. Ouvrir le fichier `supabase/bootstrap/first-admin.sql`, remplacer `admin@example.com` par l'adresse exacte du compte créé, puis exécuter ce script une seule fois dans le SQL Editor du même projet. Il active le profil et attribue le rôle `admin`. Il ne crée aucun mot de passe et n'expose aucun secret.
+8. Se connecter à `/connexion`, puis compléter les paramètres de l'entreprise dans l'espace administrateur.
+9. Définir les secrets de la fonction publique comme décrit ci-dessous, puis tester un envoi réel.
+10. Construire et publier l'application sur l'hébergement choisi. Vérifier que les variables `VITE_*` correspondent bien au projet Supabase de cette entreprise.
+
+**Important :** le script de premier administrateur ne doit être exécuté que sur une base neuve et uniquement pour le compte du propriétaire/administrateur initial. Ne pas l'utiliser pour attribuer des rôles sur le projet de production d'une autre entreprise. Chaque entreprise doit garder son propre projet Supabase.
+
 ## Configuration obligatoire des demandes publiques
 
 Sur chaque nouvelle installation, les Edge Functions doivent recevoir leurs propres secrets Supabase. La fonction `public-intake` refuse les demandes si les secrets suivants sont absents :
