@@ -19,6 +19,16 @@ function safeText(value: unknown): string {
   return String(value).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, " ").trim();
 }
 
+function safeTimeZone(value: unknown): string {
+  const candidate = typeof value === "string" && value.trim() ? value.trim() : "UTC";
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: candidate });
+    return candidate;
+  } catch {
+    return "UTC";
+  }
+}
+
 function wrap(text: string, font: any, size: number, maxWidth: number): string[] {
   const words = text.split(/\s+/);
   const lines: string[] = [];
@@ -86,10 +96,11 @@ Deno.serve(async (request: Request) => {
 
   const { data: companySettings, error: companySettingsError } = await admin
     .from("company_settings")
-    .select("company_name,country,activity_code,siren,siret,vat_number,registered_address,postal_code,city,legal_form,share_capital,registration_details,contact_phone,contact_email,website,legal_mentions")
+    .select("company_name,country,activity_code,siren,siret,vat_number,registered_address,postal_code,city,legal_form,share_capital,registration_details,contact_phone,contact_email,website,legal_mentions,timezone")
     .eq("id", 1)
     .maybeSingle();
   if (companySettingsError || !companySettings) return json(503, { error: "Les paramètres de l’entreprise sont indisponibles. Contactez un administrateur." });
+  const businessTimeZone = safeTimeZone(companySettings.timezone);
 
   const [{ data: client }, { data: site }, { data: equipment }] = await Promise.all([
     intervention.client_id ? admin.from("clients").select("display_name,legal_name").eq("id", intervention.client_id).maybeSingle() : Promise.resolve({ data: null }),
@@ -193,7 +204,7 @@ Deno.serve(async (request: Request) => {
   line("Temps travaillé net", hoursLabel(netMinutes));
   line("Heures supplémentaires (incluses dans le temps travaillé)", hoursLabel(overtimeMinutes));
   line("Temps facturable", hoursLabel(billableMinutes));
-  line("Créneau prévu", `${new Date(intervention.planned_start).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })} – ${new Date(intervention.planned_end).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}`);
+  line("Créneau prévu", `${new Date(intervention.planned_start).toLocaleString("fr-FR", { timeZone: businessTimeZone })} – ${new Date(intervention.planned_end).toLocaleString("fr-FR", { timeZone: businessTimeZone })}`);
 
   section("Client et site");
   line("Client", client?.display_name ?? client?.legal_name);
