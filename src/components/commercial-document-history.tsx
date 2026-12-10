@@ -5,12 +5,15 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { getBusinessTimeZone } from "@/lib/business-time";
+import { useCompanyTimezone } from "@/lib/use-company-timezone";
 
 type Props = { kind: "quote" | "invoice"; documentId: string; archivedAt: string | null; canManage: boolean };
 const db = supabase as any;
-const dateLabel = (value: string) => new Date(value).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Paris" });
+const dateLabel = (value: string) => new Date(value).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: getBusinessTimeZone() });
 
 export function CommercialDocumentHistory({ kind, documentId, archivedAt, canManage }: Props) {
+  useCompanyTimezone();
   const [expanded, setExpanded] = useState(false);
   const [busy, setBusy] = useState(false);
   const qc = useQueryClient();
