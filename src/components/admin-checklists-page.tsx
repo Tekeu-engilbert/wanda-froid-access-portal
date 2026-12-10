@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Plus, Save, Trash2, RefreshCw, ClipboardCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -22,36 +22,39 @@ export function AdminChecklistsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [selectedId, setSelectedId] = useState("");
+  const selectedIdRef = useRef("");
   const [category, setCategory] = useState("");
   const [title, setTitle] = useState("");
   const [active, setActive] = useState(true);
   const [items, setItems] = useState<ChecklistItem[]>([]);
 
-  async function loadTemplates(keepSelection = true) {
+  const chooseTemplate = useCallback((row: ChecklistTemplate) => {
+    selectedIdRef.current = row.id;
+    setSelectedId(row.id);
+    setCategory(row.equipment_category);
+    setTitle(row.title);
+    setActive(row.active);
+    setItems(row.items.map((item) => ({ ...item })));
+  }, []);
+
+  const loadTemplates = useCallback(async (keepSelection = true) => {
     setLoading(true);
     const { data, error } = await table().select("id,equipment_category,title,items,active,updated_at").order("equipment_category");
     if (error) toast.error("Impossible de charger les checklists.");
     else {
       const rows = (data ?? []) as ChecklistTemplate[];
       setTemplates(rows);
-      const selected = keepSelection ? rows.find((row) => row.id === selectedId) : undefined;
+      const selected = keepSelection ? rows.find((row) => row.id === selectedIdRef.current) : undefined;
       if (selected) chooseTemplate(selected);
-      else if (rows.length && !selectedId) chooseTemplate(rows[0]);
+      else if (rows.length && !selectedIdRef.current) chooseTemplate(rows[0]);
     }
     setLoading(false);
-  }
+  }, [chooseTemplate]);
 
-  function chooseTemplate(row: ChecklistTemplate) {
-    setSelectedId(row.id);
-    setCategory(row.equipment_category);
-    setTitle(row.title);
-    setActive(row.active);
-    setItems(row.items.map((item) => ({ ...item })));
-  }
-
-  useEffect(() => { void loadTemplates(false); }, []);
+  useEffect(() => { void loadTemplates(false); }, [loadTemplates]);
 
   function addTemplate() {
+    selectedIdRef.current = "";
     setSelectedId("");
     setCategory("");
     setTitle("Nouvelle checklist");
