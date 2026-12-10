@@ -464,12 +464,14 @@ try {
     }
   });
   await intakePage.goto(`${baseUrl}/contact`, { waitUntil: "domcontentloaded" });
+  await intakeForm.waitFor({ state: "visible" });
+  await intakePage.waitForTimeout(750);
   const intakeForm = intakePage.getByRole("form", { name: "Formulaire de demande de devis ou d'intervention" });
   await intakeForm.getByPlaceholder("Votre nom complet").fill("Demande E2E");
   await intakeForm.getByPlaceholder("Indicatif pays + numéro").fill("+33123456789");
   await intakeForm.getByPlaceholder("Ville de l'installation").fill("Paris");
   await intakeForm.getByPlaceholder("Décrivez l'installation, les symptômes, le contexte et vos attentes…").fill("Test automatisé de réception de demande publique.");
-  await intakeForm.getByText("J'accepte que les informations fournies soient utilisées par l’entreprise pour traiter et suivre ma demande.", { exact: false }).click();
+  await intakeForm.locator('input[type="checkbox"]').check();
   await intakePage.waitForFunction(() => {
     const submit = document.querySelector('form[aria-label="Formulaire de demande de devis ou d\'intervention"] button[type="submit"]');
     return submit instanceof HTMLButtonElement && !submit.disabled;
