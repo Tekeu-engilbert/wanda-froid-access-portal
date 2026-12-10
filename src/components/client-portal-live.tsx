@@ -325,7 +325,7 @@ export function ClientPortalLivePage({ page }: { page: string }) {
   };
 
   const siteById = useMemo(() => new Map((data?.sites ?? []).map((site) => [site.id, site])), [data?.sites]);
-  const displayName = data?.client.display_name ?? [data?.profile.prenom, data?.profile.nom].filter(Boolean).join(" ") ?? "Client";
+  const displayName = data?.client.display_name || [data?.profile.prenom, data?.profile.nom].filter(Boolean).join(" ") || "Client";
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
