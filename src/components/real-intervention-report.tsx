@@ -437,7 +437,7 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
         <div><p className="text-xs font-semibold">Technicien intervenant</p><p className="mt-10 border-t pt-1 text-xs">{form.technician_name || technicianName || "Nom et signature"}</p></div>
         <div><p className="text-xs font-semibold">Représentant du client</p><p className="mt-10 border-t pt-1 text-xs">{form.client_contact_name || "Nom et signature"}</p></div>
       </div>
-      <p className="hidden border-t pt-3 text-[10px] text-muted-foreground print:block">Document généré depuis l’espace WANDA FROID. Les noms saisis ne constituent pas une signature électronique. Les PDF annexes sont référencés ci-dessus et doivent être joints séparément à l’envoi.</p>
+      <p className="hidden border-t pt-3 text-[10px] text-muted-foreground print:block">Document généré depuis l’espace de gestion de l’entreprise. Les noms saisis ne constituent pas une signature électronique. Les PDF annexes sont référencés ci-dessus et doivent être joints séparément à l’envoi.</p>
     </CardContent>
   </Card>;
 }
