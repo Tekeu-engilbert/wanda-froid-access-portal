@@ -76,7 +76,7 @@ export function PublicContactPage() {
         toast.error("Le serveur n’a pas confirmé la réception de votre demande. Vérifiez votre connexion et réessayez plus tard.");
         return;
       }
-      toast.success("Votre demande a bien été transmise à WANDA FROID.");
+      toast.success("Votre demande a bien été transmise à l’entreprise.");
       setValues(initialValues);
       setSubmitted(true);
     } catch {
@@ -111,7 +111,7 @@ export function PublicContactPage() {
             <p className="mt-2 text-sm leading-6 text-slate-600">Les champs marqués d’un astérisque (*) sont obligatoires. Les autres sont facultatifs.</p>
           </div>
 
-          {submitted && <div role="status" aria-live="polite" className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-900"><strong>Demande transmise.</strong><br/>Votre demande a été reçue par WANDA FROID. Cet accusé de réception ne vaut pas confirmation d’un rendez-vous ou d’un délai d’intervention.</div>}
+          {submitted && <div role="status" aria-live="polite" className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-900"><strong>Demande transmise.</strong><br/>Votre demande a été reçue par l’entreprise. Cet accusé de réception ne vaut pas confirmation d’un rendez-vous ou d’un délai d’intervention.</div>}
 
           <form onSubmit={handleSubmit} aria-label="Formulaire de demande de devis ou d'intervention" className="space-y-6">
             <fieldset disabled={locked} className="space-y-5">
@@ -212,7 +212,7 @@ export function PublicContactPage() {
 
               <label className="flex items-start gap-3 text-sm leading-6 text-slate-600">
                 <input type="checkbox" className="mt-1 h-4 w-4 accent-[#159FCB]" checked={values.consent} onChange={(e) => set("consent", e.target.checked)} required/>
-                <span>J'accepte que les informations fournies soient utilisées par WANDA FROID pour traiter et suivre ma demande. * <Link to="/confidentialite" className="font-semibold text-[#076B8D] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB]">Lire la politique de confidentialité</Link>.</span>
+                <span>J'accepte que les informations fournies soient utilisées par l’entreprise pour traiter et suivre ma demande. * <Link to="/confidentialite" className="font-semibold text-[#076B8D] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#159FCB]">Lire la politique de confidentialité</Link>.</span>
               </label>
 
               </section>
