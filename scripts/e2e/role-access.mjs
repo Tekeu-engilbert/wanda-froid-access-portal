@@ -469,7 +469,12 @@ try {
   await intakeForm.getByPlaceholder("Indicatif pays + numéro").fill("+33123456789");
   await intakeForm.getByPlaceholder("Ville de l'installation").fill("Paris");
   await intakeForm.getByPlaceholder("Décrivez l'installation, les symptômes, le contexte et vos attentes…").fill("Test automatisé de réception de demande publique.");
-  await intakeForm.locator('input[type="checkbox"]').check();
+  const consentCheckbox = intakeForm.locator('input[type="checkbox"]');
+  await consentCheckbox.check({ force: true });
+  await intakePage.waitForFunction(() => {
+    const submit = document.querySelector('form[aria-label="Formulaire de demande de devis ou d\'intervention"] button[type="submit"]');
+    return submit instanceof HTMLButtonElement && !submit.disabled;
+  }, { timeout: 5000 });
   await intakeForm.getByRole("button", { name: "Envoyer ma demande" }).click();
   await intakePage.getByText("Demande transmise.").waitFor({ state: "visible", timeout: 7000 });
   if (!capturedIntakePayload || capturedIntakePayload.contactName !== "Demande E2E" || capturedIntakePayload.phone !== "+33123456789" || capturedIntakePayload.consent !== true) {
