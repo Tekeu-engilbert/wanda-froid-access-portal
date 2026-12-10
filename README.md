@@ -13,6 +13,21 @@ Application web réutilisable de gestion opérationnelle pour les entreprises de
 
 Le client Supabase est configuré par les variables de build `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY`. Copier `.env.example` vers `.env.local` en développement, ou renseigner ces variables dans l'environnement de build/hébergement de chaque installation. Chaque entreprise doit utiliser son propre projet Supabase. La clé publishable peut être présente dans le navigateur ; **ne jamais intégrer une clé `service_role`, une clé secrète ou un mot de passe dans le code client**.
 
+## Configuration obligatoire des demandes publiques
+
+Sur chaque nouvelle installation, les Edge Functions doivent recevoir leurs propres secrets Supabase. La fonction `public-intake` refuse les demandes si les secrets suivants sont absents :
+
+- `PUBLIC_SITE_ORIGINS` : liste des origines exactes autorisées, séparées par des virgules (ex. `https://www.exemple.fr,https://exemple.fr`). Ne pas ajouter de chemin ni de barre oblique finale.
+- `PUBLIC_INTAKE_RATE_LIMIT_SALT` : secret aléatoire long et unique à cette installation, utilisé pour hacher l'adresse IP dans le mécanisme anti-abus. Ne pas le réutiliser entre entreprises.
+
+Exemple de configuration depuis un terminal connecté au bon projet Supabase :
+
+```bash
+supabase secrets set PUBLIC_SITE_ORIGINS="https://www.exemple.fr,https://exemple.fr" PUBLIC_INTAKE_RATE_LIMIT_SALT="<secret-aleatoire-long-et-unique>"
+```
+
+Remplacer les domaines par ceux réellement utilisés et générer le secret hors du dépôt. Ne jamais placer ces valeurs dans une variable `VITE_*`, dans le navigateur ou dans Git. Les variables système `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` restent gérées côté serveur par Supabase Edge Functions. Après configuration, tester un envoi réel et vérifier la réception de la demande dans l'ERP.
+
 ## Accès et rôles
 
 L'accès privé nécessite une session Supabase Auth, un profil actif et au moins un rôle réellement attribué dans `public.user_roles`.
@@ -49,6 +64,8 @@ Les pages privées suivantes utilisent les modules métier raccordés au backend
 - Projets de factures issus des devis acceptés.
 
 Les rubriques qui ne sont pas encore entièrement raccordées doivent rester signalées comme indisponibles ; elles ne doivent pas afficher ni enregistrer de fausses données métier.
+
+Le site vitrine comprend dix pages éditables depuis l'administration : accueil, services, professionnels, particuliers, réalisations, conseils, à propos, contact, mentions légales et confidentialité. Les titres, textes principaux, navigation, visibilité, ordre, champs SEO et sections (titres, paragraphes, listes, encadrés, images HTTPS) sont enregistrés dans `public.public_site_pages`. Les informations publiques de l'entreprise sont lues via une RPC qui ne renvoie pas les données bancaires ou les paramètres fiscaux internes.
 
 ## Limites fonctionnelles à connaître
 
@@ -121,4 +138,4 @@ Avant d'annoncer la mise en production :
 - activer la protection Supabase contre les mots de passe compromis ;
 - contrôler les sauvegardes, la restauration et les paramètres de sécurité.
 
-**État au 8 décembre 2026 :** la connexion fictive a été supprimée, les principaux écrans de démonstration ont été remplacés ou redirigés, les tests automatisés passent, et des opérations d'écriture contrôlées ont réussi sous RLS. La validation complète avec les vrais comptes dans le navigateur et la confirmation du déploiement public restent nécessaires.
+**État au 10 décembre 2026 :** les derniers commits du site vitrine ont passé ESLint, tests unitaires, compilation et tests navigateur multi-rôles. Une correction supplémentaire du formulaire public et des textes génériques est en cours de validation CI. Les migrations nécessaires à l'identité configurable, aux paramètres régionaux/fiscaux et à la gestion éditoriale du site ont été appliquées au projet Supabase `teko-test` avec accord explicite ; les données WANDA FROID ont été conservées. Cela ne signifie pas qu'une seconde installation indépendante a déjà été déployée ou testée. La mise en production reste à confirmer dans l'hébergement choisi, avec les vrais comptes, les secrets de la fonction publique, les obligations légales, les sauvegardes et les essais réels sur téléphone et ordinateur. Les métadonnées SEO administrées sont actuellement appliquées côté navigateur après chargement ; leur rendu initial côté serveur doit encore être amélioré pour garantir une indexation optimale.
