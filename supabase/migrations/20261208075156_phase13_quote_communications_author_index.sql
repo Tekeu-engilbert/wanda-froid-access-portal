@@ -1,1 +1,3 @@
-create index if not exists quote_communications_created_by_idx on public.quote_communications(created_by);
+-- Historical version already applied on the existing Supabase project.
+-- The functional index migration follows the quote communications table at 20261208080200.
+select 1;
