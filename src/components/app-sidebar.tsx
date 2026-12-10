@@ -1,4 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
+import { Snowflake } from "lucide-react";
 
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
@@ -6,17 +7,20 @@ import {
 } from "@/components/ui/sidebar";
 import { menus, pages, roleLabels } from "@/lib/menus";
 import { useRole } from "@/lib/role-context";
+import { usePublicCompanyIdentity } from "@/lib/use-public-company-identity";
 
 export function AppSidebar() {
   const { role } = useRole();
   const { setOpenMobile } = useSidebar();
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const company = usePublicCompanyIdentity();
 
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
-        <div className="flex items-center gap-2 px-1 py-1.5">
-          <img src="/logo-wanda-froid.svg" alt="Wanda Froid — L'excellence au service de vos équipements" className="h-auto w-36 max-w-full object-contain" />
+        <div className="flex min-w-0 items-center gap-2 px-1 py-1.5">
+          {company.logoUrl ? <img src={company.logoUrl} alt={company.name} className="h-9 max-w-24 shrink-0 object-contain" /> : <Snowflake className="h-7 w-7 shrink-0 text-primary" aria-hidden="true" />}
+          <span className="truncate text-sm font-semibold text-foreground">{company.name}</span>
         </div>
       </SidebarHeader>
       <SidebarContent>
