@@ -27,10 +27,7 @@ export async function loadPublicPageSeo(slug: string): Promise<PublicPageSeo | n
     const description = typeof page.meta_description === "string" ? page.meta_description.trim() : "";
     if (!title && !description) return null;
 
-    return {
-      title: title || "Froid et climatisation",
-      description: description || "Prestations de froid, climatisation, maintenance et dépannage.",
-    };
+    return { title, description };
   } catch {
     return null;
   }
