@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { RealQuoteDetail } from "@/components/real-quote-detail";
 
 export const Route = createFileRoute("/app/documents/devis/$id")({
-  head: () => ({ meta: [{ title: "Détail du devis — WANDA FROID" }] }),
+  head: () => ({ meta: [{ title: "Détail du devis" }] }),
   component: QuoteDetailPage,
 });
 
