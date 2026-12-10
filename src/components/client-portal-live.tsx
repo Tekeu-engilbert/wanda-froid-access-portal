@@ -51,8 +51,8 @@ type ClientQuoteItem = {
   discount_percent: number;
   tax_rate: number | null;
   line_total_ht: number;
-  line_tax_amount: number;
-  line_total_ttc: number;
+  line_tax_amount: number | null;
+  line_total_ttc: number | null;
 };
 
 type ClientQuote = {
@@ -70,8 +70,8 @@ type ClientQuote = {
   decided_at: string | null;
   items: ClientQuoteItem[];
   total_ht: number;
-  total_tax: number;
-  total_ttc: number;
+  total_tax: number | null;
+  total_ttc: number | null;
 };
 
 type ClientContractVisit = {
@@ -452,15 +452,15 @@ export function ClientPortalLivePage({ page }: { page: string }) {
                     <td className="px-2 py-3 text-right tabular-nums">{item.quantity} {item.unit}</td>
                     <td className="px-2 py-3 text-right tabular-nums">{moneyLabel(item.unit_price, quote.currency)}</td>
                     <td className="px-2 py-3 text-right tabular-nums">{item.tax_rate === null ? "—" : `${item.tax_rate}%`}</td>
-                    <td className="py-3 pl-2 text-right font-medium tabular-nums">{moneyLabel(item.line_total_ttc, quote.currency)}</td>
+                    <td className="py-3 pl-2 text-right font-medium tabular-nums">{item.line_total_ttc == null ? <span className="text-muted-foreground">Non calculé</span> : moneyLabel(item.line_total_ttc, quote.currency)}</td>
                   </tr>)}
                 </tbody>
               </table>
             </div>
             <div className="mt-4 ml-auto grid max-w-xs gap-1 border-t pt-3 text-sm">
               <div className="flex justify-between"><span className="text-muted-foreground">Total HT</span><span className="tabular-nums">{moneyLabel(quote.total_ht, quote.currency)}</span></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">TVA</span><span className="tabular-nums">{moneyLabel(quote.total_tax, quote.currency)}</span></div>
-              <div className="flex justify-between border-t pt-2 text-base font-semibold text-navy"><span>Total TTC</span><span className="tabular-nums">{moneyLabel(quote.total_ttc, quote.currency)}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">TVA</span><span className="tabular-nums">{quote.total_tax == null ? "À calculer" : moneyLabel(quote.total_tax, quote.currency)}</span></div>
+              <div className="flex justify-between border-t pt-2 text-base font-semibold text-navy"><span>Total TTC</span><span className="tabular-nums">{quote.total_ttc == null ? "Non calculé" : moneyLabel(quote.total_ttc, quote.currency)}</span></div>{quote.total_ttc == null && <p className="text-xs text-muted-foreground">Le montant TTC sera affiché lorsque les taux de taxe applicables auront été configurés et validés par l’entreprise.</p>}
             </div>
             {(quote.payment_terms || quote.delivery_terms) && <div className="mt-4 grid gap-3 border-t pt-3 text-sm sm:grid-cols-2">
               {quote.payment_terms && <div><p className="font-medium">Conditions de paiement</p><p className="mt-1 whitespace-pre-wrap text-muted-foreground">{quote.payment_terms}</p></div>}
