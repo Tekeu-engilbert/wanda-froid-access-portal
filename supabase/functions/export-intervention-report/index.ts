@@ -90,7 +90,7 @@ Deno.serve(async (request: Request) => {
     .eq("id", report.intervention_id).maybeSingle();
   if (interventionError || !intervention) return json(404, { error: "Intervention introuvable." });
 
-  const officeRole = roleNames.some((role) => ["admin", "secretaire", "employe"].includes(role));
+  const officeRole = roleNames.some((role) => ["admin", "secretaire"].includes(role));
   const assignedTech = roleNames.includes("technicien") && intervention.assigned_technician_id === auth.user.id;
   if (!officeRole && !assignedTech) return json(403, { error: "Vous n'êtes pas autorisé à exporter ce rapport." });
 
