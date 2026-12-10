@@ -130,7 +130,7 @@ Les workflows CI du dépôt exécutent désormais :
 - build ;
 - tests navigateur Playwright multi-rôles, avec scénarios supplémentaires sur un viewport mobile de 390 × 844.
 
-Les validations précédentes de gestion éditoriale, de rendu des métadonnées SEO, de palette publique configurable et de parcours multi-rôles ont réussi. Le scénario mobile a également passé une exécution complète. Les commits les plus récents de neutralisation des exports, des identifiants de test et de la migration de palette doivent encore terminer leur propre pipeline avant validation finale.
+Le dernier pipeline complet du code a réussi après les changements de neutralisation des exports, des identifiants de test, des fuseaux horaires et de la palette publique ; le scénario mobile et le contrôle automatique des références WANDA FROID ont également passé. Les dernières modifications depuis ce pipeline concernent uniquement la documentation et doivent encore terminer leur CI.
 
 Les tests navigateur utilisent des réponses Supabase contrôlées ; ils ne prouvent pas à eux seuls qu'une nouvelle installation Supabase indépendante fonctionne réellement.
 
