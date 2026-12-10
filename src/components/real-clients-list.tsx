@@ -52,7 +52,7 @@ export function RealClientsList() {
       await queryClient.invalidateQueries({ queryKey });
       setForm({ display_name: "", client_type: "professionnel", contact_name: "", phone: "", email: "", billing_address: "", billing_postal_code: "", billing_city: "" });
       setShowForm(false);
-      toast.success("Fiche client enregistrée dans la base WANDA FROID.");
+      toast.success("Fiche client enregistrée dans la base de cette entreprise.");
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "Impossible d'enregistrer le client."),
   });
