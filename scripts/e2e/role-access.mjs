@@ -150,6 +150,12 @@ const scenarios = [
     expectHeading: true,
   },
   {
+    name: "technicien: ancien lien terrain redirigé vers l’intervention",
+    roles: ["technicien"],
+    path: "/app/terrain/00000000-0000-4000-8000-000000000099/rapport",
+    expected: "/app/interventions/00000000-0000-4000-8000-000000000099",
+  },
+  {
     name: "admin: éditeur du site vitrine réellement accessible",
     roles: ["admin"],
     path: "/app/site-vitrine",
