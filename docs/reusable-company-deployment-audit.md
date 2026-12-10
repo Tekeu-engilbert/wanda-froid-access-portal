@@ -138,7 +138,7 @@ Les workflows CI du dépôt exécutent désormais :
 - contrôle statique empêchant un employé non autorisé d'exporter un rapport d'intervention ;
 - parcours mobile sans connexion sur les dix pages publiques, avec contrôle du titre principal, des erreurs JavaScript et du débordement horizontal.
 
-Le pipeline `48501152066` a réussi après la correction du calcul TTC du portail client, avec ESLint, 11 fichiers de tests unitaires, build, vérification Deno et les 50 scénarios navigateur. Le pipeline `48500809838` a également validé les 50 scénarios multi-rôles et publics. La migration de portabilité des fonctions SQL `20261210140000` est préparée dans le dépôt ; son dernier ajustement ajoute un helper serveur qui résout le fuseau de l'entreprise même pour les traitements lancés sans session utilisateur. Elle doit encore repasser la CI.
+Le pipeline `48501669207` a réussi après l'ajout du helper de fuseau horaire serveur : 160 fichiers de migration contrôlés pour leurs noms, versions uniques et ordre, vérification Deno, ESLint, 11 fichiers de tests unitaires, build et 50 scénarios navigateur. Le contrôle des 160 migrations valide leur séquence dans le dépôt ; il ne les applique pas à Supabase et ne remplace pas un test sur une base vierge. Le pipeline `48500809838` avait également validé les 50 scénarios multi-rôles et publics.
 
 Les tests navigateur utilisent des réponses Supabase contrôlées ; ils ne prouvent pas à eux seuls qu'une nouvelle installation Supabase indépendante fonctionne réellement.
 
@@ -151,7 +151,7 @@ Les tests navigateur utilisent des réponses Supabase contrôlées ; ils ne prou
 - [x] Parcourir les dix pages publiques sur un viewport mobile Playwright et contrôler les erreurs JavaScript et débordements.
 - [x] Vérifier par Playwright les 50 scénarios de navigation, restrictions d'accès et formulaires simulés, y compris les huit rubriques du portail client.
 - [x] Corriger le blocage d'accès à l'éditeur du site vitrine pour l'administrateur.
-- [x] Corriger le code source de l'export des rapports pour limiter les droits aux administrateurs, secrétaires et techniciens affectés ; le rôle employé est exclu. La version Edge Function active doit encore être redéployée.
+- [x] Corriger le code source de l'export des rapports pour limiter les droits aux administrateurs, secrétaires et techniciens affectés ; le rôle employé est exclu. La version Edge Function active doit encore être comparée au code et redéployée si nécessaire.
 - [ ] Tester une installation vierge sur un projet ou une branche Supabase distincte, sans toucher aux données de `teko-test`.
 - [ ] Créer le premier administrateur avec `supabase/bootstrap/first-admin.sql`, puis vérifier une connexion réelle.
 - [ ] Configurer une entreprise fictive et vérifier son identité sur la vitrine, la connexion, l'ERP, le portail client, les devis, les rapports et les PDF.
