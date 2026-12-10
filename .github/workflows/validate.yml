@@ -63,3 +63,21 @@ jobs:
         env:
           E2E_BASE_URL: http://127.0.0.1:4173
           PLAYWRIGHT_PACKAGE_PATH: /tmp/hvac-portal-e2e/node_modules/playwright
+
+  fresh-supabase-install:
+    name: Installation Supabase vierge (locale, sans coût cloud)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start Supabase local
+        run: supabase start
+      - name: Apply every migration to a fresh local database
+        run: supabase db reset --local
+      - name: Check resulting database schema
+        run: supabase db lint --local --schema public,private
