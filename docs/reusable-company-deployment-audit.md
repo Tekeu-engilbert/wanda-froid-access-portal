@@ -151,7 +151,7 @@ Les tests navigateur utilisent des réponses Supabase contrôlées ; ils ne prou
 
 - [x] Terminer la CI des dernières modifications de rentabilité et vérifier les jobs du pipeline, y compris le scénario mobile.
 - [x] Retirer les identifiants WANDA FROID des parcours actifs contrôlés et ajouter un garde-fou CI pour empêcher leur réintroduction.
-- [x] Contrôler automatiquement les noms, versions uniques et l'ordre des 168 migrations SQL du dépôt ; vérifier séparément les 158 migrations enregistrées dans `teko-test` et identifier les 3 migrations en attente, sans les appliquer.
+- [x] Contrôler automatiquement les noms, versions uniques et l'ordre des 168 migrations SQL du dépôt ; vérifier séparément les 158 migrations enregistrées dans `teko-test` et identifier les 10 migrations en attente, sans les appliquer.
 - [x] Ajouter un garde-fou CI sur les opérations de base des 11 modules métier ; ce contrôle est statique et ne prouve pas les écritures réelles.
 - [x] Parcourir les dix pages publiques sur un viewport mobile Playwright et contrôler les erreurs JavaScript et débordements.
 - [x] Vérifier par Playwright les 61 scénarios de navigation, restrictions d'accès et formulaires simulés, y compris les tableaux de bord, la boîte de réception des demandes, les huit rubriques du portail client, les documents et les redirections.
