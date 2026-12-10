@@ -28,6 +28,8 @@ supabase link --project-ref VOTRE_PROJECT_REF
 supabase db push
 ```
 
+Le champ `project_id` de `supabase/config.toml` est un identifiant local générique pour le projet de développement. La cible distante réelle est celle que vous avez liée avec `supabase link --project-ref` ; ne remplacez pas ce champ par l'identifiant d'une autre entreprise.
+
 5. Déployer les fonctions serveur nécessaires :
 
 ```bash
