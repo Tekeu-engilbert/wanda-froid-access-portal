@@ -20,7 +20,9 @@ Ce n'est pas un système multi-entreprises partageant une base unique. Aucun `or
 - `src/lib/company.ts` ne doit conserver que des valeurs neutres de compatibilité.
 - Le client Supabase utilise `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY`, sans URL ni clé de projet propre à WANDA FROID dans le code client.
 - Le nom, le pays, les coordonnées, les identifiants légaux, le logo public, l'accroche et les couleurs sont lus depuis `public.company_settings`.
-- Les documents utilisent les informations de l'installation ; les replis d'identité WANDA FROID ont été supprimés des exports commerciaux et rapports concernés.
+- L'identité publique est partagée par la vitrine, l'écran de connexion, l'en-tête de l'espace privé, le menu latéral, le portail client et les documents concernés via `get_public_company_profile()`.
+- Les exports PDF, les notifications et les messages de confirmation utilisent des libellés neutres ou les données configurées ; les replis WANDA FROID ont été supprimés des parcours actifs contrôlés.
+- L'ancien logo et l'ancien favicon spécifiques ont été retirés des actifs utilisés ; un favicon générique est fourni par défaut.
 - Les nouvelles installations disposent de valeurs neutres. Les données déjà configurées de WANDA FROID ont été conservées.
 
 ### 2.2 Site vitrine administrable
@@ -85,7 +87,10 @@ La procédure détaillée est documentée dans le README.
 
 ### 4.1 Référencement SEO
 
-Les titres et descriptions configurés par l'administrateur sont actuellement appliqués côté navigateur après chargement de la page. Les routes disposent de métadonnées génériques initiales, mais les métadonnées personnalisées ne sont pas encore garanties dans le HTML initial côté serveur. Un travail SSR/SEO reste nécessaire pour les robots et les aperçus sociaux qui ne rendent pas le JavaScript.
+- Les loaders des dix routes publiques appellent la RPC publique `get_public_site_content()` et transmettent le titre et la description administrés à la génération des métadonnées de route.
+- Les métadonnées personnalisées peuvent ainsi figurer dans le HTML initial côté serveur ; en cas d'absence de configuration Supabase ou d'erreur RPC, chaque route conserve des métadonnées génériques et ne bloque pas son rendu.
+- Les blocs éditoriaux et le profil public complet sont encore chargés/hydratés côté navigateur dans `PublicLayout`. Le rendu SSR du corps éditorial, des images et de toutes les données de navigation reste une amélioration SEO/performance possible.
+- Vérifier les balises réelles dans le HTML publié et les aperçus sociaux de chaque domaine après déploiement.
 
 ### 4.2 Fiscalité et facturation
 
@@ -106,6 +111,12 @@ Les pages légales peuvent être administrées, mais chaque entreprise doit rens
 ### 4.5 Images et stockage
 
 Les blocs vitrine acceptent des URL d'images HTTPS. Le téléversement sécurisé de fichiers vers un espace de stockage privé/public géré par l'application reste à réaliser ; ne pas promettre un gestionnaire de médias complet.
+
+## 4.6 Valeurs de marque par défaut
+
+Le fichier `supabase/migrations/20261210120000_neutral_public_brand_defaults.sql` définit une palette neutre pour les installations créées à partir de l'ensemble actuel des migrations. Il modifie les valeurs par défaut des colonnes et les replis de la RPC, sans mettre à jour les valeurs déjà enregistrées d'une entreprise.
+
+**Cette migration est préparée dans le dépôt, mais n'a pas été appliquée au projet Supabase `teko-test`.** Ne pas l'appliquer à ce projet sans accord explicite. Les couleurs WANDA FROID déjà enregistrées restent inchangées.
 
 ## 5. Vérifications déjà passées
 
