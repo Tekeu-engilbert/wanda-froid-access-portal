@@ -2,6 +2,21 @@
 -- Also remove the remaining WANDA FROID label from the last-admin protection message.
 -- This migration changes function definitions only; it does not alter business records.
 
+CREATE OR REPLACE FUNCTION private.company_timezone_for_business()
+RETURNS text
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT NULLIF(BTRIM(cs.timezone), '')
+  FROM public.company_settings cs
+  WHERE cs.id = 1;
+$function$;
+
+REVOKE ALL ON FUNCTION private.company_timezone_for_business() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION private.company_timezone_for_business() TO authenticated, service_role;
+
 DO $migration$
 DECLARE
   v_function record;
@@ -9,8 +24,8 @@ DECLARE
   v_updated_definition text;
   v_updated_count integer := 0;
 BEGIN
-  IF to_regprocedure('public.get_company_timezone()') IS NULL THEN
-    RAISE EXCEPTION 'public.get_company_timezone() must exist before applying company timezone portability.';
+  IF to_regprocedure('private.company_timezone_for_business()') IS NULL THEN
+    RAISE EXCEPTION 'private.company_timezone_for_business() must exist before applying company timezone portability.';
   END IF;
 
   FOR v_function IN
@@ -28,7 +43,7 @@ BEGIN
     v_updated_definition := replace(
       v_definition,
       '''Europe/Paris''',
-      'coalesce(public.get_company_timezone(), ''UTC'')'
+      'coalesce(private.company_timezone_for_business(), ''UTC'')'
     );
     v_updated_definition := replace(
       v_updated_definition,
