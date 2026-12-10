@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { roleLabels } from "@/lib/menus";
+import { usePublicCompanyIdentity } from "@/lib/use-public-company-identity";
 import { RoleContext } from "@/lib/role-context";
 import { appPageFromPath, canAccessAppPage, defaultRoleFor, isRealWorkflowEnabled, landingPathFor } from "@/lib/role-access";
 import type { Role } from "@/lib/menus";
@@ -71,21 +72,7 @@ function AppLayout() {
   const { user, roles } = Route.useRouteContext();
   const [role, setRoleState] = useState<Role>(() => defaultRoleFor(roles));
   const firstName = displayFirstName(user);
-  const [companyBrand, setCompanyBrand] = useState({ name: "Votre entreprise", logo: "" });
-
-  useEffect(() => {
-    let active = true;
-    void supabase.rpc("get_public_company_profile").then(({ data, error }) => {
-      if (!active || error) return;
-      const row = (data as unknown as Array<{ company_name?: string; public_logo_url?: string }> | null)?.[0];
-      if (!row) return;
-      setCompanyBrand({
-        name: typeof row.company_name === "string" && row.company_name.trim() ? row.company_name.trim() : "Votre entreprise",
-        logo: typeof row.public_logo_url === "string" && /^https:\/\//i.test(row.public_logo_url) ? row.public_logo_url : "",
-      });
-    });
-    return () => { active = false; };
-  }, []);
+  const companyBrand = usePublicCompanyIdentity();
 
   useEffect(() => {
     if (!roles.includes(role)) setRoleState(defaultRoleFor(roles));
@@ -124,7 +111,7 @@ function AppLayout() {
           <div className="flex min-w-0 flex-1 flex-col">
             <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-card px-3 sm:gap-3 sm:px-4">
               <SidebarTrigger aria-label="Ouvrir ou fermer le menu" />
-              {companyBrand.logo ? <img src={companyBrand.logo} alt={companyBrand.name} className="hidden h-11 max-w-40 shrink-0 object-contain md:block" /> : <Snowflake className="hidden h-7 w-7 shrink-0 text-primary md:block" aria-label="Identité de l’entreprise" />}
+              {companyBrand.logoUrl ? <img src={companyBrand.logoUrl} alt={companyBrand.name} className="hidden h-11 max-w-40 shrink-0 object-contain md:block" /> : <Snowflake className="hidden h-7 w-7 shrink-0 text-primary md:block" aria-label="Identité de l’entreprise" />}
               <div className="relative min-w-24 flex-1 md:max-w-sm">
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
