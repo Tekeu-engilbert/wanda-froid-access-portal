@@ -49,7 +49,7 @@ jobs:
           VITE_SUPABASE_URL: https://hvac-e2e-mock.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_e2e_mock_key
         run: |
-          bun run dev -- --host 127.0.0.1 --port 4173 > /tmp/hvac-portal-preview.log 2>&1 &
+          bun run preview -- --host 127.0.0.1 --port 4173 > /tmp/hvac-portal-preview.log 2>&1 &
       - name: Wait for preview server
         run: |
           for attempt in {1..30}; do
