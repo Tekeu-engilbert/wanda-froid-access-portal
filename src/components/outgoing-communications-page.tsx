@@ -8,6 +8,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { getBusinessTimeZone } from "@/lib/business-time";
+import { useCompanyTimezone } from "@/lib/use-company-timezone";
 
 type EventType = "email" | "appel" | "sms" | "reunion" | "relance" | "note";
 type Direction = "sortant" | "entrant" | "interne";
@@ -35,10 +37,11 @@ const directionLabels: Record<Direction, string> = { sortant: "Sortant", entrant
 const statusLabels: Record<EventStatus, string> = { prepare: "Préparé", envoye: "Envoyé", recu: "Reçu", effectue: "Effectué" };
 const icons = { email: Mail, appel: Phone, sms: MessageSquareText, reunion: Users, relance: CalendarClock, note: NotebookText };
 const parisDateTime = (value: string) => new Intl.DateTimeFormat("fr-FR", {
-  dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Paris",
+  dateStyle: "medium", timeStyle: "short", timeZone: getBusinessTimeZone(),
 }).format(new Date(value));
 
 export function OutgoingCommunicationsPage() {
+  useCompanyTimezone();
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("tous");
   const [statusFilter, setStatusFilter] = useState("tous");
