@@ -116,12 +116,12 @@ export function RealProfitabilityPage() {
     printWindow.focus();
   };
 
-  const currency = data?.currency || "EUR";
+  const currency = data?.currency || "NON CONFIGURÉ";
   const currencyConfigured = Boolean(data?.currency);
 
   const report = useMemo(() => {
     if (!data) return null;
-    const currency = data.currency || "EUR";
+    const currency = data.currency || "NON CONFIGURÉ";
     const clientNames = new Map(data.clients.map((c) => [c.id, c.display_name]));
     const profileNames = new Map(data.profiles.map((p) => [p.id, [p.prenom, p.nom].filter(Boolean).join(" ") || "Technicien sans nom"]));
     const interventions = new Map(data.interventions.map((i) => [i.id, i]));
