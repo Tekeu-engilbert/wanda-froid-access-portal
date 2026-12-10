@@ -92,7 +92,7 @@ export function RealInvoicesPage() {
     await Promise.all([qc.invalidateQueries({ queryKey: ["business", "invoices"] }), qc.invalidateQueries({ queryKey: ["business", "invoices", "accepted-quotes"] })]);
     setSelectedId(id); toast.success("Projet de facture créé à partir du devis accepté.");
   }, onError: (error) => toast.error(error instanceof Error ? error.message : "Création impossible.") });
-  const clientMap = useMemo(() => new Map<string, any>((clients.data ?? []).map((c: any) => [c.id, c])), [clients.data]);
+  const clientMap = useMemo(() => new Map<string, ClientRow>((clients.data ?? []).map((c: ClientRow) => [c.id, c] as [string, ClientRow])), [clients.data]);
   const selected = (invoices.data ?? []).find((invoice: any) => invoice.id === selectedId);
   const selectedClient = selected ? clientMap.get(selected.client_id) : null;
   const total = (items.data ?? []).reduce((sum: any, item: any) => sum + Number(item.line_total_ht ?? 0), 0);
@@ -107,7 +107,7 @@ export function RealInvoicesPage() {
     group.vat += Number(item.line_tax_amount ?? 0);
     groups[key] = group;
     return groups;
-  }, {})).sort((a: any, b: any) => a.rate - b.rate) as Array<{ rate: number; base: number; vat: number }>) : [];
+  }, {})) as Array<{ rate: number; base: number; vat: number }>).sort((a, b) => a.rate - b.rate) : [];
   const partsMargin = (items.data ?? []).reduce((sum: any, item: any) => item.unit_cost_ht_snapshot == null ? sum : sum + (Number(item.unit_price)-Number(item.unit_cost_ht_snapshot))*Number(item.quantity)*(1-Number(item.discount_percent)/100), 0);
   const businessToday = new Intl.DateTimeFormat("sv-SE", { timeZone: getBusinessTimeZone(), year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const horizon = new Date(businessToday + "T12:00:00");
