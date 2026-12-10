@@ -1,3 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AboutPage, PublicLayout } from "@/components/public-site";
-export const Route = createFileRoute("/a-propos")({ head: () => ({meta:[{title:"À propos de Entreprise | Notre approche"},{name:"description",content:"Découvrez la démarche de Entreprise : écoute du besoin, analyse des équipements, proposition claire et suivi des prestations en froid et climatisation."},{property:"og:title",content:"À propos de Entreprise | Notre approche"},{property:"og:description",content:"Entreprise : une approche technique adaptée à chaque installation et à chaque besoin."}]}), component: () => <PublicLayout><AboutPage /></PublicLayout> });
+import { ManagedPublicPage } from "@/components/managed-public-page";
+import { PublicLayout } from "@/components/public-site";
+
+export const Route = createFileRoute("/a-propos")({
+  head: () => ({
+    meta: [
+      { title: "À propos | Notre entreprise" },
+      { name: "description", content: "Découvrez l’entreprise, son approche et les informations qu’elle souhaite présenter." },
+      { property: "og:title", content: "À propos | Notre entreprise" },
+      { property: "og:description", content: "Présentation et approche de l’entreprise." },
+    ],
+  }),
+  component: () => <PublicLayout><ManagedPublicPage slug="a-propos" /></PublicLayout>,
+});
