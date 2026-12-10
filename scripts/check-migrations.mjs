@@ -12,7 +12,7 @@ if (files.length === 0) {
 
 const seen = new Map();
 for (const file of files) {
-  const match = /^(\\d{14})_(.+)\\.sql$/.exec(file);
+  const match = /^(\d{14})_(.+)\.sql$/.exec(file);
   if (!match) {
     throw new Error(`Nom de migration invalide : ${file}. Format attendu : YYYYMMDDHHMMSS_description.sql`);
   }
