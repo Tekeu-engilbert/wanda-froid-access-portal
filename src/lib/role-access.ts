@@ -77,6 +77,7 @@ export function isRealWorkflowEnabled(pathname: string): boolean {
     || path === "/app/planning"
     || path === "/app/contrats" || path.startsWith("/app/contrats/")
     || path === "/app/documents" || path === "/app/documents/bon"
+    || path.startsWith("/app/terrain/")
     || path === "/app/documents/devis" || path.startsWith("/app/documents/devis/")
     || path === "/app/documents/facture"
     || path.startsWith("/app/mon-tableau-de-bord")
