@@ -331,6 +331,46 @@ try {
   console.log("✓ Connexion publique sans identifiants de démonstration");
   passed += 1;
   await publicContext.close();
+
+  // Public vitrine smoke tests: routes must render without an authenticated session.
+  const publicPages = [
+    "/", "/services", "/professionnels", "/particuliers", "/realisations",
+    "/conseils", "/a-propos", "/contact", "/mentions-legales", "/confidentialite",
+  ];
+  for (const path of publicPages) {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    const pageErrors = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    await page.route(`https://${projectRef}.supabase.co/**`, async (route) => {
+      const request = route.request();
+      const headers = { ...corsHeaders, "content-type": "application/json" };
+      if (request.method() === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+      } else if (new URL(request.url()).pathname.startsWith("/rest/v1/")) {
+        await route.fulfill({ status: 200, headers, body: "[]" });
+      } else if (new URL(request.url()).pathname.startsWith("/functions/v1/")) {
+        await route.fulfill({ status: 200, headers, body: JSON.stringify({ success: true }) });
+      } else {
+        await route.fulfill({ status: 200, headers, body: JSON.stringify({}) });
+      }
+    });
+    await page.goto(`${baseUrl}${path}`, { waitUntil: "domcontentloaded" });
+    await page.locator("main h1").first().waitFor({ state: "visible", timeout: 7000 });
+    if (pageErrors.length) {
+      throw new Error(`Erreur JavaScript sur la vitrine ${path}: ${pageErrors.join(" | ")}`);
+    }
+    const dimensions = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    if (dimensions.scrollWidth > dimensions.clientWidth + 1) {
+      throw new Error(`Débordement horizontal sur la vitrine ${path}.`);
+    }
+    console.log(`✓ Vitrine publique mobile: ${path}`);
+    passed += 1;
+    await context.close();
+  }
 } finally {
   await browser.close();
 }
