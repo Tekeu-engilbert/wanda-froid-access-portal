@@ -6,7 +6,7 @@ const { chromium } = require(
     "/tmp/wanda-froid-e2e/node_modules/playwright",
 );
 const baseUrl = process.env.E2E_BASE_URL ?? "http://127.0.0.1:4173";
-const projectRef = "gfvsdjtnbupckfuxrozy";
+const projectRef = "hvac-e2e-mock";
 const userId = "00000000-0000-4000-8000-000000000001";
 const storageKey = `sb-${projectRef}-auth-token`;
 
