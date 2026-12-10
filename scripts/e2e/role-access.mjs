@@ -376,6 +376,24 @@ try {
   const crudContext = await browser.newContext();
   const crudPage = await crudContext.newPage();
   const createdClientId = "00000000-0000-4000-8000-000000000099";
+  const crudUser = {
+    id: userId,
+    aud: "authenticated",
+    role: "authenticated",
+    email: "e2e-admin@example.test",
+    app_metadata: { provider: "email", providers: ["email"] },
+    user_metadata: { prenom: "Admin", nom: "E2E" },
+    created_at: "2026-01-01T00:00:00.000Z",
+    updated_at: "2026-01-01T00:00:00.000Z",
+  };
+  const crudSession = {
+    access_token: "e2e-mock-access-token",
+    refresh_token: "e2e-mock-refresh-token",
+    token_type: "bearer",
+    expires_in: 3600,
+    expires_at: Math.floor(Date.now() / 1000) + 3600,
+    user: crudUser,
+  };
   let capturedClientPayload = null;
   await crudPage.route(`https://${projectRef}.supabase.co/**`, async (route) => {
     const request = route.request();
@@ -384,7 +402,7 @@ try {
     if (request.method() === "OPTIONS") {
       await route.fulfill({ status: 204, headers: corsHeaders });
     } else if (url.pathname === "/auth/v1/user") {
-      await route.fulfill({ status: 200, headers, body: JSON.stringify(user) });
+      await route.fulfill({ status: 200, headers, body: JSON.stringify(crudUser) });
     } else if (url.pathname === "/rest/v1/rpc/is_profile_active") {
       await route.fulfill({ status: 200, headers, body: "true" });
     } else if (url.pathname === "/rest/v1/user_roles") {
@@ -410,7 +428,7 @@ try {
   });
   await crudPage.addInitScript(
     ({ key, value }) => window.localStorage.setItem(key, JSON.stringify(value)),
-    { key: storageKey, value: session },
+    { key: storageKey, value: crudSession },
   );
   await crudPage.goto(`${baseUrl}/app/clients`, { waitUntil: "domcontentloaded" });
   await crudPage.getByRole("button", { name: "Nouveau client" }).click();
