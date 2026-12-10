@@ -136,6 +136,26 @@ const scenarios = [
     expectHeading: true,
   },
   {
+    name: "secrétaire: accès aux devis",
+    roles: ["secretaire"],
+    path: "/app/documents/devis",
+    expected: "/app/documents/devis",
+    expectHeading: true,
+  },
+  {
+    name: "secrétaire: accès aux factures brouillon",
+    roles: ["secretaire"],
+    path: "/app/documents/facture",
+    expected: "/app/documents/facture",
+    expectHeading: true,
+  },
+  {
+    name: "technicien: accès aux devis interdit",
+    roles: ["technicien"],
+    path: "/app/documents/devis",
+    expected: "/app/ma-journee",
+  },
+  {
     name: "admin: entrée Documents redirigée vers les devis",
     roles: ["admin"],
     path: "/app/documents",
