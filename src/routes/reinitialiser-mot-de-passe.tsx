@@ -10,9 +10,9 @@ import { authErrorMessage } from "@/lib/auth-messages";
 export const Route = createFileRoute("/reinitialiser-mot-de-passe")({
   head: () => ({
     meta: [
-      { title: "Nouveau mot de passe — Wanda Froid" },
+      { title: "Nouveau mot de passe — Votre entreprise" },
       { name: "description", content: "Choisir un nouveau mot de passe." },
-      { property: "og:title", content: "Nouveau mot de passe — Wanda Froid" },
+      { property: "og:title", content: "Nouveau mot de passe — Votre entreprise" },
       { property: "og:description", content: "Choisir un nouveau mot de passe." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
