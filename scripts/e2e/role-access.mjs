@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { chromium } = require(
   process.env.PLAYWRIGHT_PACKAGE_PATH ??
-    "/tmp/wanda-froid-e2e/node_modules/playwright",
+    "/tmp/hvac-portal-e2e/node_modules/playwright",
 );
 const baseUrl = process.env.E2E_BASE_URL ?? "http://127.0.0.1:4173";
 const projectRef = "hvac-e2e-mock";
