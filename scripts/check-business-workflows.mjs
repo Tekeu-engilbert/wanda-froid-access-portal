@@ -6,7 +6,7 @@ const checks = [
   ["src/components/real-equipments-list.tsx", ['from("equipments").insert', "onSubmit="]],
   ["src/components/real-equipment-detail.tsx", ['from("equipments").update', 'from("equipment_fluids").insert']],
   ["src/components/real-interventions-list.tsx", ['from("interventions").insert', "check_technician_assignment_availability", "onSubmit="]],
-  ["src/components/real-intervention-detail.tsx", ['from("interventions")', ".update(", "check_technician_assignment_availability"]],
+  ["src/components/real-intervention-detail.tsx", ['from("interventions")', ".update(", "assignmentAvailability", "assignmentAbsencesQuery", "assignmentInterventionsQuery"]],
   ["src/components/real-planning.tsx", ['from("technician_working_hours")', ".upsert(", 'from("technician_absences")', ".insert(", ".delete("]],
   ["src/components/real-intervention-report.tsx", ['from("intervention_reports")', ".insert(", ".update("]],
   ["src/components/real-quote-detail.tsx", ['from("quote_items")', ".insert(", ".delete(", 'from("quotes")', ".update("]],
