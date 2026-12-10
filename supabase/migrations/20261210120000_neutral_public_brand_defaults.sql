@@ -5,7 +5,9 @@ alter table public.company_settings
   alter column brand_accent set default '#20A4A8',
   alter column brand_background set default '#F1F6F8';
 
-create or replace function public.get_public_company_profile()
+drop function if exists public.get_public_company_profile();
+
+create function public.get_public_company_profile()
 returns table (
   company_name text,
   country text,
@@ -27,7 +29,10 @@ returns table (
   public_logo_url text,
   brand_primary text,
   brand_accent text,
-  brand_background text
+  brand_background text,
+  country_code text,
+  registration_number_label text,
+  registration_number text
 )
 language sql
 stable
@@ -55,7 +60,10 @@ as $function$
     coalesce(cs.public_logo_url, ''),
     coalesce(cs.brand_primary, '#174A6E'),
     coalesce(cs.brand_accent, '#20A4A8'),
-    coalesce(cs.brand_background, '#F1F6F8')
+    coalesce(cs.brand_background, '#F1F6F8'),
+    coalesce(cs.country_code, ''),
+    coalesce(cs.registration_number_label, ''),
+    coalesce(cs.registration_number, '')
   from public.company_settings as cs
   where cs.id = 1
   limit 1;
