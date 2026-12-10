@@ -57,7 +57,7 @@ export function ManagedPublicPage({ slug, children }: { slug: "realisations" | "
       <section className="relative isolate overflow-hidden px-5 py-24 text-white sm:px-8 lg:py-32" style={{ backgroundColor: "var(--company-primary, #174A6E)" }}>
         <div className="absolute inset-0 -z-10" style={{ background: "radial-gradient(circle at 80% 20%, color-mix(in srgb, var(--company-accent, #20A4A8) 30%, transparent), transparent 38%), linear-gradient(120deg, var(--company-primary, #174A6E), color-mix(in srgb, var(--company-primary, #174A6E) 78%, var(--company-accent, #20A4A8)))" }} />
         <div className="mx-auto max-w-7xl">
-          <p className="text-xs font-bold uppercase tracking-[.22em] text-[var(--company-accent,#20A4A8)]">{page.eyebrow}</p>
+          <p className="text-xs font-bold uppercase tracking-[.22em] text-[var(--company-accent-bright,var(--company-accent,#20A4A8))]">{page.eyebrow}</p>
           <h1 className="mt-5 max-w-4xl text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl">{page.hero_title}</h1>
           <p className="mt-6 max-w-3xl text-base leading-8 text-slate-200 sm:text-lg">{page.hero_text}</p>
         </div>
