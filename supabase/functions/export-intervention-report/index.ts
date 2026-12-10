@@ -110,7 +110,7 @@ Deno.serve(async (request: Request) => {
 
   const { data: usedParts, error: usedPartsError } = await admin
     .from("intervention_part_usages")
-    .select("quantity,unit_cost_ht,total_cost_ht,status,spare_parts(reference,designation,unit)")
+    .select("quantity,unit_cost_ht,total_cost_ht,currency,status,spare_parts(reference,designation,unit)")
     .eq("intervention_id", intervention.id)
     .order("created_at", { ascending: true });
   if (usedPartsError) return json(502, { error: "Impossible de récupérer les pièces utilisées." });
@@ -222,14 +222,27 @@ Deno.serve(async (request: Request) => {
 
   section("Pièces détachées utilisées");
   const activeParts = (usedParts ?? []).filter((item) => item.status === "active");
+  const formatCost = (value: unknown, currency: string) =>
+    `${new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value) || 0)} ${currency}`;
+  const currencyFor = (value: unknown) =>
+    typeof value === "string" && /^[A-Z]{3}$/.test(value) ? value : "DEVISE NON RENSEIGNÉE";
   if ((usedParts ?? []).length === 0) line("Pièces", "Aucune pièce enregistrée.");
   for (const item of usedParts ?? []) {
     const part = Array.isArray(item.spare_parts) ? item.spare_parts[0] : item.spare_parts;
     const label = `${part?.reference ?? "Référence"} — ${part?.designation ?? "Pièce"}`;
-    line(item.status === "active" ? "Utilisée" : "Annulée", `${label} · ${item.quantity} ${part?.unit ?? "unité"} · ${Number(item.unit_cost_ht).toFixed(2)} EUR HT/unité · ${Number(item.total_cost_ht).toFixed(2)} EUR HT`);
+    const currency = currencyFor(item.currency);
+    line(item.status === "active" ? "Utilisée" : "Annulée", `${label} · ${item.quantity} ${part?.unit ?? "unité"} · ${formatCost(item.unit_cost_ht, currency)} HT/unité · ${formatCost(item.total_cost_ht, currency)} HT`);
   }
-  const partsTotal = activeParts.reduce((sum, item) => sum + Number(item.total_cost_ht), 0);
-  line("Total des pièces actives HT", `${partsTotal.toFixed(2)} EUR`);
+  // Ne jamais additionner des coûts exprimés dans des devises différentes.
+  const totalsByCurrency = new Map<string, number>();
+  for (const item of activeParts) {
+    const currency = currencyFor(item.currency);
+    totalsByCurrency.set(currency, (totalsByCurrency.get(currency) ?? 0) + Number(item.total_cost_ht));
+  }
+  if (totalsByCurrency.size === 0) line("Total des pièces actives HT", "0,00 — aucune pièce active.");
+  else for (const [currency, total] of totalsByCurrency) {
+    line(`Total des pièces actives HT (${currency})`, formatCost(total, currency));
+  }
 
   section("Checklist technique");
   const checklist = Array.isArray(report.checklist) ? report.checklist as Array<Record<string, unknown>> : [];
