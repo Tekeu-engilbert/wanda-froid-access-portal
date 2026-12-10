@@ -3,7 +3,7 @@ import { RealEquipmentDetail } from "@/components/real-equipment-detail";
 
 export const Route = createFileRoute("/app/equipements/$id")({
   loader: ({ params }) => ({ id: params.id }),
-  head: () => ({ meta: [{ title: "Fiche équipement — Wanda Froid" }] }),
+  head: () => ({ meta: [{ title: "Fiche équipement" }] }),
   component: EquipmentPage,
   notFoundComponent: () => <p className="text-muted-foreground">Équipement introuvable.</p>,
   errorComponent: () => <p className="text-destructive">Cette fiche n'a pas pu s'afficher.</p>,
