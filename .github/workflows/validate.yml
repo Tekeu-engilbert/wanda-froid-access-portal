@@ -18,7 +18,7 @@ jobs:
         run: deno check --no-lock --node-modules-dir=none supabase/functions/public-intake/index.ts supabase/functions/admin-user-management/index.ts supabase/functions/export-intervention-report/index.ts supabase/functions/export-commercial-document/index.ts supabase/functions/send-notification-emails/index.ts
       - name: Check portable runtime configuration
         run: |
-          if grep -RInE 'gfvsdjtnbupckfuxrozy|WANDA FROID|wandafroid[.]fr|logo-wanda-froid[.]svg|Europe/Paris' src supabase/functions supabase/config.toml scripts/e2e --exclude-dir=test; then
+          if grep -RInE --exclude-dir=test 'gfvsdjtnbupckfuxrozy|WANDA FROID|wandafroid[.]fr|logo-wanda-froid[.]svg|Europe/Paris' src supabase/functions supabase/config.toml scripts/e2e; then
             echo "Une valeur propre à WANDA FROID ou un fuseau horaire fixe subsiste dans le code actif." >&2
             exit 1
           fi
