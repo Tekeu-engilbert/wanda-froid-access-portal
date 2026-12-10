@@ -15,7 +15,8 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { businessDateTimeToUtc } from "@/lib/business-time";
+import { businessDateTimeToUtc, getBusinessTimeZone } from "@/lib/business-time";
+import { useCompanyTimezone } from "@/lib/use-company-timezone";
 
 const db = supabase as any;
 const contractsKey = ["business", "contracts"] as const;
@@ -38,6 +39,7 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 export function RealContractsList() {
+  useCompanyTimezone();
   const { roles } = useRole();
   const canCreate = roles.includes("admin") || roles.includes("secretaire");
   const queryClient = useQueryClient();
@@ -82,14 +84,14 @@ export function RealContractsList() {
       return data ?? [];
     },
   });
-  const parisToday = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit",
+  const businessToday = new Intl.DateTimeFormat("en-CA", {
+    timeZone: getBusinessTimeZone(), year: "numeric", month: "2-digit", day: "2-digit",
   }).format(new Date());
-  const horizon = format(addDays(parseISO(parisToday), 30), "yyyy-MM-dd");
+  const horizon = format(addDays(parseISO(businessToday), 30), "yyyy-MM-dd");
   const allVisits = visitOverview.data ?? [];
   const plannedVisits = allVisits.filter((visit: any) => visit.status === "planifiee");
-  const overdueVisits = plannedVisits.filter((visit: any) => visit.scheduled_date < parisToday && visit.interventions?.status !== "annulee");
-  const upcomingVisits = plannedVisits.filter((visit: any) => visit.scheduled_date >= parisToday && visit.scheduled_date <= horizon && visit.interventions?.status !== "annulee");
+  const overdueVisits = plannedVisits.filter((visit: any) => visit.scheduled_date < businessToday && visit.interventions?.status !== "annulee");
+  const upcomingVisits = plannedVisits.filter((visit: any) => visit.scheduled_date >= businessToday && visit.scheduled_date <= horizon && visit.interventions?.status !== "annulee");
   const cancelledVisits = allVisits.filter((visit: any) => visit.status === "annulee");
   const cancelledInterventions = plannedVisits.filter((visit: any) => visit.interventions?.status === "annulee");
   const visitAttentionItems = [
@@ -98,9 +100,9 @@ export function RealContractsList() {
     ...cancelledVisits.map((visit: any) => ({ ...visit, attention: "Visite annulée", attentionType: "cancelled-visit" })),
     ...upcomingVisits.map((visit: any) => ({ ...visit, attention: "À effectuer", attentionType: "upcoming" })),
   ];
-  const contractHorizon = format(addDays(parseISO(parisToday), 60), "yyyy-MM-dd");
-  const expiredContracts = (rows.data ?? []).filter((contract: any) => contract.status === "actif" && contract.end_date < parisToday);
-  const endingSoonContracts = (rows.data ?? []).filter((contract: any) => contract.status === "actif" && contract.end_date >= parisToday && contract.end_date <= contractHorizon);
+  const contractHorizon = format(addDays(parseISO(businessToday), 60), "yyyy-MM-dd");
+  const expiredContracts = (rows.data ?? []).filter((contract: any) => contract.status === "actif" && contract.end_date < businessToday);
+  const endingSoonContracts = (rows.data ?? []).filter((contract: any) => contract.status === "actif" && contract.end_date >= businessToday && contract.end_date <= contractHorizon);
   const highlightedContracts = [...expiredContracts, ...endingSoonContracts].sort((a: any, b: any) => a.end_date.localeCompare(b.end_date)).slice(0, 6);
 
   const create = useMutation({
@@ -123,7 +125,7 @@ export function RealContractsList() {
       setForm({ clientId: "", start: "", end: "", frequency: "trimestrielle", amount: "", description: "", scope: "" });
       setEquipmentIds([]);
       setShowForm(false);
-      toast.success("Contrat enregistré dans la base WANDA FROID.");
+      toast.success("Contrat enregistré dans la base de cette entreprise.");
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "Impossible de créer le contrat."),
   });
@@ -197,7 +199,7 @@ export function RealContractsList() {
         {rows.isError ? <p className="text-sm text-destructive">Impossible de calculer les échéances des contrats.</p> : highlightedContracts.length ? <div className="divide-y">
           {highlightedContracts.map((contract: any) => <Link key={contract.id} to="/app/contrats/$id" params={{ id: contract.id }} className="flex flex-wrap items-center justify-between gap-2 py-2 hover:text-primary">
             <div><p className="font-medium">{contract.reference} · {contract.clients?.display_name ?? "Client"}</p><p className="text-sm text-muted-foreground">Fin prévue : {dateLabel(contract.end_date)}</p></div>
-            <Badge variant={contract.end_date < parisToday ? "destructive" : "secondary"}>{contract.end_date < parisToday ? "Échu — décision requise" : "Échéance proche"}</Badge>
+            <Badge variant={contract.end_date < businessToday ? "destructive" : "secondary"}>{contract.end_date < businessToday ? "Échu — décision requise" : "Échéance proche"}</Badge>
           </Link>)}
         </div> : <p className="text-sm text-muted-foreground">Aucun contrat actif à échéance ou à renouveler dans les 60 prochains jours.</p>}
         {highlightedContracts.length > 6 && <p className="text-xs text-muted-foreground">Affichage des 6 premières échéances.</p>}
