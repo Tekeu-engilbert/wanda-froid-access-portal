@@ -67,6 +67,7 @@ describe("role-based application access", () => {
     expect(isRealWorkflowEnabled("/app/planning")).toBe(true);
     expect(isRealWorkflowEnabled("/app/documents")).toBe(true);
     expect(isRealWorkflowEnabled("/app/documents/bon")).toBe(true);
+    expect(isRealWorkflowEnabled("/app/terrain/456/rapport")).toBe(true);
     expect(isRealWorkflowEnabled("/app/documents/devis")).toBe(true);
     expect(isRealWorkflowEnabled("/app/documents/devis/123")).toBe(true);
     expect(isRealWorkflowEnabled("/app/documents/facture")).toBe(true);
