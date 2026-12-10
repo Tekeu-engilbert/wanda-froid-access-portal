@@ -46,14 +46,14 @@ jobs:
         run: npm install --prefix /tmp/hvac-portal-e2e --no-save playwright
       - name: Install Playwright Chromium
         run: /tmp/hvac-portal-e2e/node_modules/.bin/playwright install --with-deps chromium
-      - name: Start preview server
+      - name: Start browser test server
         env:
           # Deterministic fake project used only by the browser tests; all Supabase
           # HTTP requests are intercepted and answered by scripts/e2e/role-access.mjs.
           VITE_SUPABASE_URL: https://hvac-e2e-mock.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_e2e_mock_key
         run: |
-          bun run preview -- --host 127.0.0.1 --port 4173 > /tmp/hvac-portal-preview.log 2>&1 &
+          bun run dev -- --host 127.0.0.1 --port 4173 > /tmp/hvac-portal-preview.log 2>&1 &
       - name: Wait for preview server
         run: |
           for attempt in {1..30}; do
