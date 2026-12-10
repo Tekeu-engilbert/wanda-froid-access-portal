@@ -60,15 +60,17 @@ export function AdminSettingsPage() {
     setLoading(true);
     setError("");
     const db = supabase as any;
-    const [{ data, error: settingsError }, { data: bankData, error: bankError }, { data: auditData }] = await Promise.all([
-      db.from("company_settings").select("id,company_name,country,country_code,registration_number_label,registration_number,activity_code,siren,siret,vat_number,registered_address,postal_code,city,legal_form,share_capital,registration_details,tax_regime,vat_status,vat_rate_default,contact_phone,contact_email,website,public_tagline,public_description,public_logo_url,brand_primary,brand_accent,brand_background,payment_terms,legal_mentions,timezone,currency,profile_completed,fiscal_information_confirmed,updated_at").eq("id", 1).maybeSingle(),
+    const [{ data, error: settingsError }, { data: bankData, error: bankError }, { data: publicProfileRows, error: publicProfileError }, { data: auditData }] = await Promise.all([
+      db.from("company_settings").select("id,company_name,country,country_code,registration_number_label,registration_number,activity_code,siren,siret,vat_number,registered_address,postal_code,city,legal_form,share_capital,registration_details,tax_regime,vat_status,vat_rate_default,contact_phone,contact_email,website,payment_terms,legal_mentions,timezone,currency,profile_completed,fiscal_information_confirmed,updated_at").eq("id", 1).maybeSingle(),
       db.rpc("get_company_bank_details"),
+      db.rpc("get_public_company_profile"),
       db.from("audit_log").select("id,action,created_at,details").eq("table_name", "company_settings").order("created_at", { ascending: false }).limit(10),
     ]);
-    if (settingsError || bankError) {
+    if (settingsError || bankError || publicProfileError) {
       setError("Impossible de charger les paramètres. Vérifiez votre connexion et vos droits administrateur.");
     } else if (data) {
-      const combined = { ...data, ...(bankData ?? {}) };
+      const publicProfile = Array.isArray(publicProfileRows) ? (publicProfileRows[0] ?? {}) : (publicProfileRows ?? {});
+      const combined = { ...data, ...publicProfile, ...(bankData ?? {}) };
       setForm({
         ...emptySettings,
         ...Object.fromEntries(Object.entries(combined).map(([key, value]) => [key, value == null ? "" : String(value)])),
