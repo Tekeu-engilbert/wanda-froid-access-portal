@@ -341,6 +341,39 @@ try {
           });
           return;
         }
+        if (scenario.roles.includes("client") && url.pathname === "/rest/v1/profiles") {
+          await route.fulfill({
+            status: 200,
+            headers,
+            body: JSON.stringify({
+              prenom: "Test",
+              nom: "Client",
+              telephone: null,
+              actif: true,
+              client_id: "00000000-0000-4000-8000-000000000099",
+            }),
+          });
+          return;
+        }
+        if (scenario.roles.includes("client") && url.pathname === "/rest/v1/clients") {
+          await route.fulfill({
+            status: 200,
+            headers,
+            body: JSON.stringify({
+              id: "00000000-0000-4000-8000-000000000099",
+              display_name: "Client E2E",
+              legal_name: null,
+              contact_name: "Test Client",
+              email: "client@example.test",
+              phone: "+33123456789",
+              billing_address: null,
+              billing_postal_code: null,
+              billing_city: "Paris",
+              status: "actif",
+            }),
+          });
+          return;
+        }
         if (url.pathname.startsWith("/rest/v1/")) {
           await route.fulfill({ status: 200, headers, body: "[]" });
           return;
