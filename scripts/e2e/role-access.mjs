@@ -136,6 +136,20 @@ const scenarios = [
     expectHeading: true,
   },
   {
+    name: "admin: entrée Documents redirigée vers les devis",
+    roles: ["admin"],
+    path: "/app/documents",
+    expected: "/app/documents/devis",
+    expectHeading: true,
+  },
+  {
+    name: "admin: bon d’intervention redirigé vers les interventions",
+    roles: ["admin"],
+    path: "/app/documents/bon",
+    expected: "/app/interventions",
+    expectHeading: true,
+  },
+  {
     name: "admin: éditeur du site vitrine réellement accessible",
     roles: ["admin"],
     path: "/app/site-vitrine",
