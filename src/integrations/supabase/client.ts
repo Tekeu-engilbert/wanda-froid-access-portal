@@ -11,10 +11,11 @@ const hasSupabaseConfiguration = Boolean(configuredUrl && configuredKey);
 // A missing configuration must not crash SSR or the public preview at import time.
 // The app can render its setup/help screens; authenticated data calls will fail
 // until the installer supplies this deployment's own public Supabase values.
-const SUPABASE_URL = configuredUrl || 'http://127.0.0.1:54321';
+// Never fall back to a local Supabase URL: a missing value must surface as an error.
+const SUPABASE_URL = configuredUrl || 'https://invalid.supabase-not-configured';
 const SUPABASE_PUBLISHABLE_KEY = configuredKey || 'missing-deployment-key';
 
-if (!hasSupabaseConfiguration && import.meta.env.DEV) {
+if (!hasSupabaseConfiguration) {
   console.warn(
     'Configuration Supabase absente. Définissez VITE_SUPABASE_URL et VITE_SUPABASE_PUBLISHABLE_KEY pour cette installation.',
   );
