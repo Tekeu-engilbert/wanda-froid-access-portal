@@ -54,13 +54,13 @@ La RPC publique expose uniquement les informations nécessaires au site et aux p
 - Devis capables de conserver un instantané du taux appliqué par ligne.
 - Devises historiques conservées sur les coûts horaires, frais opérationnels et pièces détachées.
 - Contrôles RLS et fonctions RPC dédiées pour les accès autorisés.
-- Les fonctions SQL métier remplacent les anciennes références fixes à `Europe/Paris` par le fuseau configuré via `get_company_timezone()` ; la migration `20261210140000_company_timezone_and_identity_in_functions.sql` est destinée aux nouvelles installations et n'a pas été appliquée à `teko-test`.
+- Les fonctions SQL métier remplacent les références fixes à Europe/Paris par le fuseau configuré via get_company_timezone() ; la migration 20261210140000 est appliquée à teko-test.
 
 ### 2.4 Base Supabase
 
-Les migrations nécessaires à l'identité publique, au fuseau horaire, aux paramètres fiscaux, aux devises des coûts et à la gestion éditoriale du site ont été appliquées au projet Supabase `teko-test` après autorisation explicite de l'utilisateur.
+Le 10 décembre 2026, les 171 migrations du dépôt ont été synchronisées sur teko-test. L'historique cloud contient les 171 versions correspondant aux fichiers du dépôt. Les données WANDA FROID n'ont pas été réinitialisées. La migration corrective 20261210180000 retire l'ancienne politique permissive de lecture des consommations de pièces, après installation de la politique de remplacement.
 
-La ligne de paramètres WANDA FROID et les données métier existantes ont été conservées. La table de pages vitrine a été créée et alimentée avec des pages génériques. Les règles RLS de lecture/écriture du barème fiscal ont été corrigées pour éviter les politiques SELECT concurrentes.
+Un contrôle SQL confirme que toutes les tables de base du schéma public ont RLS activé et au moins une politique. Cela vérifie la présence du mécanisme, pas la justesse de chaque autorisation ; les tests avec de vraies sessions Auth restent obligatoires.
 
 Ne pas réinitialiser le projet ni rejouer manuellement les migrations déjà enregistrées. Pour toute migration future, vérifier d'abord l'historique Supabase et obtenir l'autorisation explicite avant application.
 
@@ -103,7 +103,7 @@ La procédure détaillée est documentée dans le README.
 - Les paiements, avoirs et certaines obligations de facturation électronique ne sont pas encore un cycle complet.
 - Le moteur actuel ne couvre pas toutes les combinaisons fiscales possibles (taxes composées, retenues, exonérations, taxes locales, règles propres à chaque pays).
 - Les taux configurés doivent être validés par l'entreprise avec un professionnel compétent dans son pays.
-- Le portail client ne doit jamais présenter le HT comme un TTC lorsque le taux d'une ligne est absent. La migration `20261210130000_client_quote_tax_totals_require_explicit_rates.sql` et l'affichage « TTC non calculé » sont préparés ; la migration n'a pas été appliquée à `teko-test`.
+- Le portail client ne présente pas le HT comme un TTC lorsque le taux d'une ligne est absent ; la migration 20261210130000 est appliquée à teko-test.
 
 ### 4.3 Rentabilité dans la devise de l'entreprise
 
@@ -119,9 +119,8 @@ Les blocs vitrine acceptent des URL d'images HTTPS. Le téléversement sécuris�
 
 ## 4.6 Valeurs de marque par défaut
 
-Le fichier `supabase/migrations/20261210120000_neutral_public_brand_defaults.sql` définit une palette neutre pour les installations créées à partir de l'ensemble actuel des migrations. Il modifie les valeurs par défaut des colonnes et les replis de la RPC, sans mettre à jour les valeurs déjà enregistrées d'une entreprise.
+La migration 20261210120000 définit une palette neutre pour les nouvelles installations, sans remplacer les couleurs déjà enregistrées. Elle a été appliquée à teko-test ; les couleurs WANDA FROID ont été conservées.
 
-**Cette migration est préparée dans le dépôt, mais n'a pas été appliquée au projet Supabase `teko-test`.** Ne pas l'appliquer à ce projet sans accord explicite. Les couleurs WANDA FROID déjà enregistrées restent inchangées.
 
 
 ### 4.7 Écart entre le dépôt et le projet Supabase actuellement utilisé
