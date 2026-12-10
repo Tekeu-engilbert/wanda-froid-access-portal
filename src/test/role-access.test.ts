@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { menus, type Role } from "@/lib/menus";
 import { appPageFromPath, canAccessAppPage, canManageBusinessRecords, canManageCustomerRecords, defaultRoleFor, isRealWorkflowEnabled, landingPathFor } from "@/lib/role-access";
 
 describe("role-based application access", () => {
@@ -83,6 +84,27 @@ describe("role-based application access", () => {
     expect(isRealWorkflowEnabled("/app/checklists")).toBe(true);
     expect(isRealWorkflowEnabled("/app/pieces")).toBe(true);
     expect(isRealWorkflowEnabled("/app/rentabilite")).toBe(true);
+  });
+
+  it("keeps every sidebar destination connected to a real route", () => {
+    const staticPaths: Record<string, string> = {
+      "tableau-de-bord": "/app/tableau-de-bord",
+      "ma-journee": "/app/ma-journee",
+      clients: "/app/clients",
+      equipements: "/app/equipements",
+      planning: "/app/planning",
+      interventions: "/app/interventions",
+      devis: "/app/documents/devis",
+      factures: "/app/documents/facture",
+      contrats: "/app/contrats",
+    };
+
+    for (const role of Object.keys(menus) as Role[]) {
+      for (const slug of menus[role]) {
+        const path = staticPaths[slug] ?? `/app/${slug}`;
+        expect(isRealWorkflowEnabled(path), `${role} → ${path}`).toBe(true);
+      }
+    }
   });
 
   it("sends each role to its own first permitted workspace", () => {
