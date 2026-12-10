@@ -35,9 +35,9 @@ jobs:
       - name: Build application
         run: bun run build
       - name: Install Playwright package
-        run: npm install --prefix /tmp/wanda-froid-e2e --no-save playwright
+        run: npm install --prefix /tmp/hvac-portal-e2e --no-save playwright
       - name: Install Playwright Chromium
-        run: /tmp/wanda-froid-e2e/node_modules/.bin/playwright install --with-deps chromium
+        run: /tmp/hvac-portal-e2e/node_modules/.bin/playwright install --with-deps chromium
       - name: Start preview server
         env:
           # Deterministic fake project used only by the browser tests; all Supabase
@@ -58,4 +58,4 @@ jobs:
         run: node scripts/e2e/role-access.mjs
         env:
           E2E_BASE_URL: http://127.0.0.1:4173
-          PLAYWRIGHT_PACKAGE_PATH: /tmp/wanda-froid-e2e/node_modules/playwright
+          PLAYWRIGHT_PACKAGE_PATH: /tmp/hvac-portal-e2e/node_modules/playwright
