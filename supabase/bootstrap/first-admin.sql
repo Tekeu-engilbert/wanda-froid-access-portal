@@ -44,5 +44,5 @@ select
 from auth.users as u
 join public.profiles as p on p.id = u.id
 join public.user_roles as r on r.user_id = u.id
-where lower(u.email) = lower('admin@example.com')
-  and r.role = 'admin'::public.app_role;
+where r.role = 'admin'::public.app_role
+order by u.email;
