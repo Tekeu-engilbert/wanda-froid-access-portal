@@ -103,9 +103,9 @@ La procédure détaillée est documentée dans le README.
 - Le moteur actuel ne couvre pas toutes les combinaisons fiscales possibles (taxes composées, retenues, exonérations, taxes locales, règles propres à chaque pays).
 - Les taux configurés doivent être validés par l'entreprise avec un professionnel compétent dans son pays.
 
-### 4.3 Rentabilité multi-devises
+### 4.3 Rentabilité dans la devise de l'entreprise
 
-La rentabilité opérationnelle reste limitée aux agrégats EUR. Les coûts exprimés dans une autre devise sont exclus des sommes EUR et signalés comme incomplets. Il n'y a pas de conversion implicite. Les contributions en XAF ou dans une autre devise ne sont donc pas encore calculées de manière consolidée.
+Les agrégats de rentabilité utilisent la devise de base configurée dans `company_settings.currency`. Les devis acceptés dans d'autres devises restent visibles dans des totaux commerciaux séparés, sans conversion implicite. Les pièces, frais directs et taux horaires dont la devise diffère de la devise de l'entreprise sont exclus des agrégats correspondants et rendent la contribution de l'intervention incomplète. Les exports hebdomadaires affichent la devise configurée. Si aucune devise de base n'est renseignée, les exports sont désactivés et un avertissement est affiché. Il n'y a pas de conversion automatique entre devises.
 
 ### 4.4 Informations légales et confidentialité
 
@@ -131,13 +131,13 @@ Les workflows CI du dépôt exécutent désormais :
 - build ;
 - tests navigateur Playwright multi-rôles, avec scénarios supplémentaires sur un viewport mobile de 390 × 844.
 
-Le dernier pipeline complet du code a réussi après les changements de neutralisation des exports, des identifiants de test, des fuseaux horaires et de la palette publique ; le scénario mobile et le contrôle automatique des références WANDA FROID ont également passé. Les dernières modifications depuis ce pipeline concernent uniquement la documentation et doivent encore terminer leur CI.
+Le dernier pipeline complet du code a réussi après les changements de neutralisation des exports, des identifiants de test, des fuseaux horaires et de la palette publique. Les modifications récentes de rentabilité dans la devise de base configurée ont également passé leur pipeline CI complet, y compris le build, les tests et les scénarios navigateur/mobile.
 
 Les tests navigateur utilisent des réponses Supabase contrôlées ; ils ne prouvent pas à eux seuls qu'une nouvelle installation Supabase indépendante fonctionne réellement.
 
 ## 6. Contrôles encore obligatoires avant déclaration « prêt »
 
-- [ ] Terminer la CI du dernier commit et vérifier tous les jobs, y compris le scénario mobile.
+- [x] Terminer la CI des dernières modifications de rentabilité et vérifier les jobs du pipeline, y compris le scénario mobile.
 - [x] Retirer les identifiants WANDA FROID des parcours actifs contrôlés et ajouter un garde-fou CI pour empêcher leur réintroduction.
 - [ ] Tester une installation vierge sur un projet ou une branche Supabase distincte, sans toucher aux données de `teko-test`.
 - [ ] Créer le premier administrateur avec `supabase/bootstrap/first-admin.sql`, puis vérifier une connexion réelle.
