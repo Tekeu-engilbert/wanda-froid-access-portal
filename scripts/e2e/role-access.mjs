@@ -135,6 +135,24 @@ const scenarios = [
     expected: "/app/documents/facture",
     expectHeading: true,
   },
+  {
+    name: "admin: liste clients sur écran mobile",
+    roles: ["admin"],
+    path: "/app/clients",
+    expected: "/app/clients",
+    expectHeading: true,
+    viewport: { width: 390, height: 844 },
+    assertNoHorizontalOverflow: true,
+  },
+  {
+    name: "client: portail sur écran mobile",
+    roles: ["client"],
+    path: "/app/mon-tableau-de-bord",
+    expected: "/app/mon-tableau-de-bord",
+    expectHeading: true,
+    viewport: { width: 390, height: 844 },
+    assertNoHorizontalOverflow: true,
+  },
 ];
 
 const corsHeaders = {
@@ -150,7 +168,7 @@ let passed = 0;
 
 try {
   for (const scenario of scenarios) {
-    const context = await browser.newContext();
+    const context = await browser.newContext(scenario.viewport ? { viewport: scenario.viewport } : {});
     const page = await context.newPage();
     page.on("pageerror", (error) =>
       console.log(`pageerror [${scenario.name}]: ${error.message}`)
@@ -278,6 +296,18 @@ try {
 
     if (scenario.expectHeading) {
       await page.locator("main h1").first().waitFor({ state: "visible", timeout: 5000 });
+    }
+
+    if (scenario.assertNoHorizontalOverflow) {
+      const dimensions = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }));
+      if (dimensions.scrollWidth > dimensions.clientWidth + 1) {
+        throw new Error(
+          `${scenario.name}: débordement horizontal (${dimensions.scrollWidth}px pour ${dimensions.clientWidth}px).`,
+        );
+      }
     }
 
     console.log(`✓ ${scenario.name}`);
