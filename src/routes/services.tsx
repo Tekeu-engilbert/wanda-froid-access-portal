@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ServicesPage, PublicLayout } from "@/components/public-site";
-import { ManagedPageSections } from "@/components/managed-page-sections";
 
 export const Route = createFileRoute("/services")({
   head: () => ({ meta: [
@@ -9,5 +8,5 @@ export const Route = createFileRoute("/services")({
     { property: "og:title", content: "Services de froid et climatisation" },
     { property: "og:description", content: "Installation, maintenance et dépannage frigorifique et climatisation." },
   ]}),
-  component: () => <PublicLayout><><ServicesPage /><ManagedPageSections slug="services" /></></PublicLayout>,
+  component: () => <PublicLayout><ServicesPage /></PublicLayout>,
 });
