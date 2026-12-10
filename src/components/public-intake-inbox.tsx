@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { Inbox, RefreshCw } from "lucide-react";
+import { getBusinessTimeZone } from "@/lib/business-time";
+import { useCompanyTimezone } from "@/lib/use-company-timezone";
 
 type IntakeStatus = "nouvelle" | "en_cours" | "traitee" | "archivee";
 type ClientRequestStatus = "nouvelle" | "en_cours" | "en_attente" | "traitee" | "archivee";
@@ -65,7 +67,7 @@ function formatDate(value: string) {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? "Date inconnue"
-    : new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Paris" }).format(date);
+    : new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short", timeZone: getBusinessTimeZone() }).format(date);
 }
 
 async function fetchAllRows<T>(
@@ -83,6 +85,7 @@ async function fetchAllRows<T>(
 }
 
 export function PublicIntakeInbox() {
+  useCompanyTimezone();
   const [requests, setRequests] = useState<IntakeRequest[]>([]);
   const [clientRequests, setClientRequests] = useState<ClientServiceRequest[]>([]);
   const [workflows, setWorkflows] = useState<Record<string, IntakeWorkflow>>({});
