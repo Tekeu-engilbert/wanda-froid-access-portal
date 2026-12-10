@@ -95,6 +95,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
     void (async () => {
+      if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY) return;
       const { data, error } = await supabase.rpc("get_public_company_profile");
       if (!active) return;
       const row = error ? undefined : data?.[0];
