@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertCircle, Building2, CalendarDays, CheckCircle2, Cpu, FileText, RefreshCw, UserRound, XCircle } from "lucide-react";
+import { AlertCircle, Building2, CalendarDays, CheckCircle2, Cpu, FileText, RefreshCw, UserRound, XCircle, Snowflake } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { usePublicCompanyIdentity } from "@/lib/use-public-company-identity";
+import { useCompanyTimezone } from "@/lib/use-company-timezone";
+import { getBusinessTimeZone } from "@/lib/business-time";
 
 type ClientPage =
   | "mon-tableau-de-bord" | "mes-appareils" | "suivi-travaux" | "mes-devis"
@@ -175,14 +178,16 @@ const titles: Record<ClientPage, string> = {
 };
 
 const dateLabel = (value: string | null) => value
-  ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeZone: "Europe/Paris" }).format(new Date(value))
+  ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeZone: getBusinessTimeZone() }).format(new Date(value))
   : "Non renseignée";
 
 const dateTimeLabel = (value: string | null) => value
-  ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Paris" }).format(new Date(value))
+  ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short", timeZone: getBusinessTimeZone() }).format(new Date(value))
   : "Non renseignée";
 
 export function ClientPortalLivePage({ page }: { page: string }) {
+  const company = usePublicCompanyIdentity();
+  useCompanyTimezone();
   const current = (page in titles ? page : "mon-tableau-de-bord") as ClientPage;
   const [data, setData] = useState<PortalData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -205,7 +210,7 @@ export function ClientPortalLivePage({ page }: { page: string }) {
       if (error) throw error;
       setRefreshKey((value) => value + 1);
     } catch (responseError) {
-      window.alert(responseError instanceof Error ? responseError.message : "Impossible d’enregistrer votre décision. Contactez WANDA FROID.");
+      window.alert(responseError instanceof Error ? responseError.message : `Impossible d’enregistrer votre décision. Contactez ${company.name}.`);
     } finally {
       setRespondingQuoteId(null);
     }
@@ -226,8 +231,8 @@ export function ClientPortalLivePage({ page }: { page: string }) {
           .eq("id", authData.user.id)
           .maybeSingle();
         if (profileError) throw profileError;
-        if (!profile || !profile.actif) throw new Error("Votre profil est inactif. Contactez Wanda Froid.");
-        if (!profile.client_id) throw new Error("Votre compte n’est pas encore rattaché à une fiche client. Contactez Wanda Froid pour finaliser son activation.");
+        if (!profile || !profile.actif) throw new Error(`Votre profil est inactif. Contactez ${company.name}.`);
+        if (!profile.client_id) throw new Error(`Votre compte n’est pas encore rattaché à une fiche client. Contactez ${company.name} pour finaliser son activation.`);
 
         const [clientResult, sitesResult, equipmentResult, requestsResult, offersResult, trackingResult, quoteTrackingResult, contractTrackingResult] = await Promise.all([
           supabase.from("clients")
@@ -326,12 +331,12 @@ export function ClientPortalLivePage({ page }: { page: string }) {
     <div className="mx-auto max-w-6xl space-y-6">
       <section className="rounded-2xl bg-gradient-to-r from-[#0B2545] to-[#1D6FB8] p-5 text-white sm:p-7">
         <div className="flex items-center gap-3 text-sm text-sky-100">
-          <img src="/logo-wanda-froid.svg" alt="Wanda Froid" className="h-11 w-auto rounded bg-white p-1 object-contain" />
+          {company.logoUrl ? <img src={company.logoUrl} alt={company.name} className="h-11 max-w-40 rounded bg-white p-1 object-contain" /> : <span className="flex items-center gap-2 text-sm font-semibold"><Snowflake className="h-6 w-6" />{company.name}</span>}
           <span className="opacity-60">/</span> ESPACE CLIENT
         </div>
         <p className="mt-4 text-sm text-sky-100">Bienvenue dans votre espace sécurisé,</p>
         <h1 className="text-2xl font-bold sm:text-3xl">{displayName}</h1>
-        <p className="mt-2 max-w-2xl text-sm text-sky-100">Consultez les informations réellement enregistrées dans votre dossier Wanda Froid.</p>
+        <p className="mt-2 max-w-2xl text-sm text-sky-100">Consultez les informations réellement enregistrées dans votre dossier de {company.name}.</p>
       </section>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -371,7 +376,7 @@ export function ClientPortalLivePage({ page }: { page: string }) {
       {!loading && !error && data && current === "suivi-travaux" && <Card>
         <CardHeader>
           <CardTitle className="text-navy">Suivi de mes interventions</CardTitle>
-          <p className="text-sm text-muted-foreground">Retrouvez les rendez-vous planifiés, l’avancement de chaque intervention et les comptes rendus validés par Wanda Froid.</p>
+          <p className="text-sm text-muted-foreground">Retrouvez les rendez-vous planifiés, l’avancement de chaque intervention et les comptes rendus validés par {company.name}.</p>
         </CardHeader>
         <CardContent className="space-y-4">
           {data.interventions.length === 0 ? <div className="rounded-lg border border-dashed p-6 text-center">
@@ -419,7 +424,7 @@ export function ClientPortalLivePage({ page }: { page: string }) {
       {!loading && !error && data && current === "mes-devis" && <Card>
         <CardHeader>
           <CardTitle className="text-navy">Mes devis</CardTitle>
-          <p className="text-sm text-muted-foreground">Consultez les propositions commerciales qui vous ont été transmises par Wanda Froid.</p>
+          <p className="text-sm text-muted-foreground">Consultez les propositions commerciales qui vous ont été transmises par {company.name}.</p>
         </CardHeader>
         <CardContent className="space-y-4">
           {data.quotes.length === 0 ? <div className="rounded-lg border border-dashed p-6 text-center">
@@ -521,19 +526,19 @@ export function ClientPortalLivePage({ page }: { page: string }) {
       </Card>}
 
       {!loading && !error && data && current === "mes-factures" && <Card>
-        <CardHeader><CardTitle className="text-navy">Mes factures</CardTitle><p className="text-sm text-muted-foreground">Retrouvez ici les factures définitivement émises par Wanda Froid.</p></CardHeader>
+        <CardHeader><CardTitle className="text-navy">Mes factures</CardTitle><p className="text-sm text-muted-foreground">Retrouvez ici les factures définitivement émises par {company.name}.</p></CardHeader>
         <CardContent>
           <div className="rounded-lg border border-dashed p-6 text-center">
             <FileText className="mx-auto mb-2 h-8 w-8 text-muted-foreground" />
             <p className="font-medium text-navy">Aucune facture définitive disponible</p>
-            <p className="mt-1 text-sm text-muted-foreground">Les documents en brouillon restent réservés à l’équipe Wanda Froid. Vos factures apparaîtront ici après leur émission officielle.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Les documents en brouillon restent réservés à l’équipe de {company.name}. Vos factures apparaîtront ici après leur émission officielle.</p>
           </div>
         </CardContent>
       </Card>}
 
       {!loading && !error && data && current === "nos-offres" && <section className="space-y-5">
         <div className="rounded-xl border bg-sky-50/70 p-4 text-sm text-slate-700">
-          Découvrez les prestations proposées par WANDA FROID. Les modalités et le prix définitif sont confirmés après étude de votre besoin et établissement d’un devis lorsque nécessaire.
+          Découvrez les prestations proposées par {company.name}. Les modalités et le prix définitif sont confirmés après étude de votre besoin et établissement d’un devis lorsque nécessaire.
         </div>
         {data.offers.length === 0 ? <Card><CardContent className="p-6 text-center text-sm text-muted-foreground">Aucune offre n’est actuellement publiée. Contactez notre équipe pour présenter votre besoin.</CardContent></Card> : <>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -554,13 +559,13 @@ export function ClientPortalLivePage({ page }: { page: string }) {
               </CardContent>
             </Card>)}
           </div>
-          <p className="text-xs text-muted-foreground">Les prix éventuellement affichés sont indicatifs. Le devis transmis par WANDA FROID précise les prestations, quantités, taxes applicables et conditions définitives.</p>
+          <p className="text-xs text-muted-foreground">Les prix éventuellement affichés sont indicatifs. Le devis transmis par {company.name} précise les prestations, quantités, taxes applicables et conditions définitives.</p>
         </>}
       </section>}
 
       {!loading && !error && data && current === "mes-demandes" && <div className="grid gap-5 lg:grid-cols-[.9fr_1.1fr]">
         <Card>
-          <CardHeader><CardTitle className="text-navy">Nouvelle demande</CardTitle><p className="text-sm text-muted-foreground">Votre message sera transmis à l’équipe administrative de Wanda Froid.</p></CardHeader>
+          <CardHeader><CardTitle className="text-navy">Nouvelle demande</CardTitle><p className="text-sm text-muted-foreground">Votre message sera transmis à l’équipe administrative de {company.name}.</p></CardHeader>
           <CardContent>
             <form className="space-y-4" onSubmit={submitClientRequest}>
               <div><label className="mb-1 block text-sm font-medium" htmlFor="client-request-type">Type de demande</label><select id="client-request-type" className="w-full rounded-md border bg-background px-3 py-2 text-sm" value={requestType} onChange={(event) => setRequestType(event.target.value)}><option value="depannage">Dépannage</option><option value="maintenance">Maintenance</option><option value="installation">Installation</option><option value="devis">Demande de devis</option><option value="information">Information</option><option value="autre">Autre</option></select></div>
@@ -585,7 +590,7 @@ export function ClientPortalLivePage({ page }: { page: string }) {
       </div>}
 
       {!loading && !error && data && current === "mon-profil" && <Card>
-        <CardHeader><CardTitle className="text-navy">Coordonnées de votre dossier</CardTitle><p className="text-sm text-muted-foreground">Ces informations proviennent de votre fiche client officielle. Pour les modifier, contactez l’équipe Wanda Froid.</p></CardHeader>
+        <CardHeader><CardTitle className="text-navy">Coordonnées de votre dossier</CardTitle><p className="text-sm text-muted-foreground">Ces informations proviennent de votre fiche client officielle. Pour les modifier, contactez l’équipe de {company.name}.</p></CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <div><p className="text-xs text-muted-foreground">Nom du client</p><p className="font-medium">{data.client.display_name}</p></div>
           <div><p className="text-xs text-muted-foreground">Contact</p><p className="font-medium">{data.client.contact_name || [data.profile.prenom, data.profile.nom].filter(Boolean).join(" ") || "Non renseigné"}</p></div>
