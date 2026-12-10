@@ -616,8 +616,17 @@ try {
   );
   await authNavigationPage.getByLabel("Adresse e-mail").waitFor({ state: "visible" });
   await authNavigationPage.getByLabel("Adresse e-mail").fill("client-e2e@example.test");
+  const recoveryRequest = authNavigationPage.waitForRequest((request) =>
+    request.url().includes("/auth/v1/recover"),
+  );
   await authNavigationPage.getByRole("button", { name: "Envoyer le lien" }).click();
-  await authNavigationPage.getByText(/un e-mail vient d'être envoyé/).waitFor({ state: "visible", timeout: 5000 });
+  const recoveryRequestDetails = await recoveryRequest;
+  const recoverySuccess = authNavigationPage.getByText(/un e-mail vient d'être envoyé/);
+  const recoveryError = authNavigationPage.getByRole("alert");
+  await recoverySuccess.or(recoveryError).waitFor({ state: "visible", timeout: 5000 });
+  if (!(await recoverySuccess.isVisible())) {
+    throw new Error(`Password reset UI returned an error: ${await recoveryError.innerText()} (HTTP request: ${recoveryRequestDetails.url()})`);
+  }
   console.log("✓ Vitrine → connexion réelle → récupération du mot de passe");
   passed += 1;
   await authNavigationContext.close();
