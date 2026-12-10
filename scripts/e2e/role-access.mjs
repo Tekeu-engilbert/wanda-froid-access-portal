@@ -469,8 +469,7 @@ try {
   await intakeForm.getByPlaceholder("Indicatif pays + numéro").fill("+33123456789");
   await intakeForm.getByPlaceholder("Ville de l'installation").fill("Paris");
   await intakeForm.getByPlaceholder("Décrivez l'installation, les symptômes, le contexte et vos attentes…").fill("Test automatisé de réception de demande publique.");
-  const consentCheckbox = intakeForm.locator('input[type="checkbox"]');
-  await consentCheckbox.check({ force: true });
+  await intakeForm.getByText("J'accepte que les informations fournies soient utilisées par l’entreprise pour traiter et suivre ma demande.", { exact: false }).click();
   await intakePage.waitForFunction(() => {
     const submit = document.querySelector('form[aria-label="Formulaire de demande de devis ou d\'intervention"] button[type="submit"]');
     return submit instanceof HTMLButtonElement && !submit.disabled;
