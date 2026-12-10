@@ -160,13 +160,21 @@ export function AdminUsersPage() {
       return;
     }
     setBusyKey(profile.id);
-    const { error } = await supabase.from("profiles").update({ actif: nextActive }).eq("id", profile.id);
-    if (error) toast.error("La modification du statut a été refusée par la base de données.");
-    else {
-      setProfiles((items) => items.map((item) => item.id === profile.id ? { ...item, actif: nextActive } : item));
-      toast.success(nextActive ? "Compte activé." : "Compte désactivé.");
+    try {
+      const { data, error } = await supabase.functions.invoke("admin-user-management", {
+        body: { action: "set-active", user_id: profile.id, active: nextActive },
+      });
+      if (error || data?.error) {
+        toast.error(data?.error || "La modification du statut a été refusée.");
+      } else {
+        setProfiles((items) => items.map((item) => item.id === profile.id ? { ...item, actif: nextActive } : item));
+        toast.success(data?.message || (nextActive ? "Compte activé." : "Compte désactivé."));
+      }
+    } catch {
+      toast.error("Le service de gestion des comptes est momentanément indisponible.");
+    } finally {
+      setBusyKey("");
     }
-    setBusyKey("");
   }
 
   async function changeRole(profile: Profile, role: Role, action: "add" | "remove") {
