@@ -22,11 +22,16 @@ export function ServiceCatalogAdminPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [companyCurrency, setCompanyCurrency] = useState("EUR");
   async function load() {
     setLoading(true);
-    const { data, error } = await supabase.from("service_catalog").select("id,name,category,description,price_ht,unit,currency,active,published,display_order,created_at,updated_at").order("display_order").order("name");
+    const [{ data, error }, { data: companyProfile }] = await Promise.all([
+      supabase.from("service_catalog").select("id,slug,name,category,audience,short_description,description,pricing_mode,price_amount,currency,price_unit,duration_label,is_featured,is_published,display_order,created_at,updated_at").order("display_order").order("name"),
+      supabase.from("company_document_profile").select("currency").maybeSingle(),
+    ]);
     if (error) setFeedback(error.message);
     else setOffers((data ?? []) as Offer[]);
+    setCompanyCurrency(String(companyProfile?.currency ?? "EUR").trim().toUpperCase() || "EUR");
     setLoading(false);
   }
   useEffect(() => { void load(); }, []);
@@ -54,7 +59,7 @@ export function ServiceCatalogAdminPage() {
     const payload = {
       slug, name: form.name.trim(), category: form.category, audience: form.audience,
       short_description: form.short_description.trim(), description: form.description.trim(),
-      pricing_mode: form.pricing_mode, price_amount: amount, currency: "EUR",
+      pricing_mode: form.pricing_mode, price_amount: amount, currency: companyCurrency,
       price_unit: form.price_unit.trim() || null, duration_label: form.duration_label.trim() || null,
       is_featured: form.is_featured, is_published: form.is_published, display_order: Number(form.display_order),
     };
@@ -81,7 +86,7 @@ export function ServiceCatalogAdminPage() {
           <label className="block text-sm">Description courte<input required maxLength={240} className="mt-1 w-full rounded-md border bg-background px-3 py-2" value={form.short_description} onChange={e=>setForm({...form,short_description:e.target.value})}/></label>
           <label className="block text-sm">Description détaillée<textarea required rows={4} className="mt-1 w-full rounded-md border bg-background px-3 py-2" value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/></label>
           <label className="block text-sm">Tarification<select className="mt-1 w-full rounded-md border bg-background px-3 py-2" value={form.pricing_mode} onChange={e=>setForm({...form,pricing_mode:e.target.value as typeof form.pricing_mode})}><option value="sur_devis">Sur devis</option><option value="a_partir_de">À partir de</option><option value="prix_fixe">Prix fixe</option></select></label>
-          {form.pricing_mode !== "sur_devis" && <label className="block text-sm">Montant HT (€)<input required type="number" min="0" step="0.01" className="mt-1 w-full rounded-md border bg-background px-3 py-2" value={form.price_amount} onChange={e=>setForm({...form,price_amount:e.target.value})}/></label>}
+          {form.pricing_mode !== "sur_devis" && <label className="block text-sm">Montant HT ({companyCurrency})<input required type="number" min="0" step="0.01" className="mt-1 w-full rounded-md border bg-background px-3 py-2" value={form.price_amount} onChange={e=>setForm({...form,price_amount:e.target.value})}/></label>}
           <label className="block text-sm">Unité tarifaire (facultatif)<input className="mt-1 w-full rounded-md border bg-background px-3 py-2" placeholder="par équipement, par visite…" value={form.price_unit} onChange={e=>setForm({...form,price_unit:e.target.value})}/></label>
           <label className="block text-sm">Durée indicative<input className="mt-1 w-full rounded-md border bg-background px-3 py-2" value={form.duration_label} onChange={e=>setForm({...form,duration_label:e.target.value})}/></label>
           <label className="block text-sm">Ordre d’affichage<input type="number" className="mt-1 w-full rounded-md border bg-background px-3 py-2" value={form.display_order} onChange={e=>setForm({...form,display_order:Number(e.target.value)})}/></label>
