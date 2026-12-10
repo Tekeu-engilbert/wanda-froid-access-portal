@@ -464,9 +464,9 @@ try {
     }
   });
   await intakePage.goto(`${baseUrl}/contact`, { waitUntil: "domcontentloaded" });
+  const intakeForm = intakePage.getByRole("form", { name: "Formulaire de demande de devis ou d'intervention" });
   await intakeForm.waitFor({ state: "visible" });
   await intakePage.waitForTimeout(750);
-  const intakeForm = intakePage.getByRole("form", { name: "Formulaire de demande de devis ou d'intervention" });
   await intakeForm.getByPlaceholder("Votre nom complet").fill("Demande E2E");
   await intakeForm.getByPlaceholder("Indicatif pays + numéro").fill("+33123456789");
   await intakeForm.getByPlaceholder("Ville de l'installation").fill("Paris");
