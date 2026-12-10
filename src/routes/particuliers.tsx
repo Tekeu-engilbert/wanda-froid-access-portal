@@ -1,12 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { IndividualsPage, PublicLayout } from "@/components/public-site";
+import { loadPublicPageSeo } from "@/lib/public-page-seo";
 
 export const Route = createFileRoute("/particuliers")({
-  head: () => ({ meta: [
-    { title: "Solutions pour les particuliers | Climatisation" },
-    { name: "description", content: "Installation, entretien et dépannage de climatisation résidentielle et solutions de froid domestique." },
-    { property: "og:title", content: "Solutions pour les particuliers | Climatisation" },
-    { property: "og:description", content: "Prestations de climatisation et de froid domestique pour les particuliers." },
-  ]}),
+  loader: () => loadPublicPageSeo("particuliers"),
+  head: ({ loaderData }) => {
+    const title = loaderData?.title || "Solutions pour les particuliers | Climatisation";
+    const description = loaderData?.description || "Installation, entretien et dépannage de climatisation résidentielle et solutions de froid domestique.";
+    return { meta: [
+      { title },
+      { name: "description", content: description },
+      { property: "og:title", content: title },
+      { property: "og:description", content: description },
+      { property: "og:type", content: "website" },
+    ] };
+  },
   component: () => <PublicLayout><IndividualsPage /></PublicLayout>,
 });
