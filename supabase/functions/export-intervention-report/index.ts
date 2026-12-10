@@ -350,7 +350,7 @@ Deno.serve(async (request: Request) => {
   }
 
   const output = await pdf.save();
-  const filename = `WANDA-FROID-${String(report.reference ?? intervention.reference ?? "rapport").replace(/[^a-zA-Z0-9_-]/g, "-")}.pdf`;
+  const filename = `RAPPORT-${String(report.reference ?? intervention.reference ?? "rapport").replace(/[^a-zA-Z0-9_-]/g, "-")}.pdf`;
   return new Response(output as unknown as BodyInit, {
     status: 200,
     headers: {
