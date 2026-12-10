@@ -18,6 +18,7 @@ export function usePublicCompanyIdentity(): PublicCompanyIdentity {
   const [identity, setIdentity] = useState<PublicCompanyIdentity>(fallback);
 
   useEffect(() => {
+    if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY) return;
     let active = true;
     void supabase.rpc("get_public_company_profile").then(({ data, error }) => {
       if (!active || error) return;
