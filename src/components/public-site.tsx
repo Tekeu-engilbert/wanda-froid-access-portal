@@ -333,8 +333,14 @@ function LegalSection({ title, children }: { title: string; children: ReactNode 
 
 export function LegalNoticePage() {
  const companyProfile = useContext(PublicCompanyContext);
+ const page = useContext(PublicSiteContentContext).pages["mentions-legales"];
  const missing = !companyProfile.company_name || !companyProfile.registered_address || !companyProfile.contact_email;
- return <LegalPageShell title="Mentions légales" intro={`Informations relatives à ${companyProfile.company_name} et à la publication de ce site.`}>
+ if (page?.content_blocks?.length) {
+  return <LegalPageShell title={page.hero_title || "Mentions légales"} intro={page.hero_text || "Informations légales relatives à l’éditeur et à la publication de ce site."}>
+   <p className="text-sm leading-7 text-slate-600">Le contenu de cette page est administré depuis l’espace de gestion du site vitrine.</p>
+  </LegalPageShell>;
+ }
+ return <LegalPageShell title={page?.hero_title || "Mentions légales"} intro={page?.hero_text || `Informations relatives à ${companyProfile.company_name} et à la publication de ce site.`}>
   {missing && <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm leading-7 text-amber-900"><strong>Informations à compléter.</strong> Les coordonnées et informations officielles manquantes doivent être renseignées dans l’administration avant publication définitive.</div>}
   <LegalSection title="Éditeur du site">
    <p>Dénomination : {companyProfile.company_name || "À renseigner"}.</p>
@@ -346,7 +352,7 @@ export function LegalNoticePage() {
    </> : companyProfile.registration_number && <p>{companyProfile.registration_number_label || "Numéro d’immatriculation"} : {companyProfile.registration_number}.</p>}
    {companyProfile.activity_code && <p>Code d’activité : {companyProfile.activity_code}.</p>}
    {companyProfile.vat_number && <p>Identifiant TVA / fiscal : {companyProfile.vat_number}.</p>}
-   {companyProfile.registration_details && <p>Immatriculation complémentaire : {companyProfile.registration_details}.</p>}
+   {companyProfile.registration_details && <p>{companyProfile.registration_details}</p>}
    <p>Adresse : {[companyProfile.registered_address, companyProfile.postal_code, companyProfile.city, companyProfile.country].filter(Boolean).join(", ") || "À renseigner"}.</p>
    <p>Contact : {[companyProfile.contact_phone, companyProfile.contact_email].filter(Boolean).join(" · ") || "À renseigner"}.</p>
    {companyProfile.legal_mentions && <p>{companyProfile.legal_mentions}</p>}
@@ -358,14 +364,20 @@ export function LegalNoticePage() {
 }
 
 export function PrivacyPage() {
- return <LegalPageShell title="Politique de confidentialité" intro="Cette page décrit les données recueillies via le formulaire de contact actif et les informations de traitement qui doivent encore être précisées par l’entreprise.">
-  <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm leading-7 text-amber-900"><strong>Informations à compléter.</strong> Le formulaire de contact est actif. l’entreprise doit encore confirmer et publier les coordonnées du responsable de traitement, les durées de conservation, le contact pour l’exercice des droits et les informations détaillées sur les prestataires destinataires.</div>
+ const page = useContext(PublicSiteContentContext).pages.confidentialite;
+ if (page?.content_blocks?.length) {
+  return <LegalPageShell title={page.hero_title || "Politique de confidentialité"} intro={page.hero_text || "Informations sur les données personnelles traitées dans le cadre de l’utilisation du site."}>
+   <p className="text-sm leading-7 text-slate-600">Le contenu de cette page est administré depuis l’espace de gestion du site vitrine.</p>
+  </LegalPageShell>;
+ }
+ return <LegalPageShell title={page?.hero_title || "Politique de confidentialité"} intro={page?.hero_text || "Cette page décrit les données recueillies via le formulaire de contact actif et les informations de traitement qui doivent encore être précisées par l’entreprise."}>
+  <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm leading-7 text-amber-900"><strong>Informations à compléter.</strong> Le formulaire de contact est actif. L’entreprise doit encore confirmer et publier les coordonnées du responsable de traitement, les durées de conservation, le contact pour l’exercice des droits et les informations détaillées sur les prestataires destinataires.</div>
   <LegalSection title="Responsable du traitement"><p>Responsable pressenti : l’entreprise. La dénomination juridique exacte, l'adresse du responsable et le contact dédié aux demandes relatives aux données doivent être confirmés et publiés dans cette politique de confidentialité.</p></LegalSection>
   <LegalSection title="Données demandées"><p>Le formulaire de contact est conçu pour recueillir le profil (professionnel ou particulier), le nom et prénom, le téléphone, l'adresse e-mail facultative, la ville, le nom de l'entreprise si le demandeur est professionnel, le type de demande, le niveau d'urgence, l'équipement, l'adresse ou le quartier du site et un message décrivant le besoin.</p><p>Selon le motif sélectionné, le message transmis peut aussi contenir la marque, le modèle, les symptômes observés ou la période / fréquence souhaitée. Ces précisions sont regroupées dans le champ de description avant enregistrement.</p><p>Le dispositif anti-abus du formulaire utilise également une empreinte cryptographique d'une adresse IP pour appliquer une limitation de fréquence. La durée de conservation de ces données techniques doit être documentée et validée avant ouverture.</p></LegalSection>
   <LegalSection title="Finalités et base du traitement"><p>Les informations du formulaire sont prévues pour recevoir, qualifier et suivre une demande de devis, dépannage, installation, maintenance ou autre prestation, puis permettre à l'équipe autorisée de recontacter le demandeur. Le formulaire prévoit une case de consentement à cette utilisation. Le responsable doit confirmer la base juridique applicable et les mentions définitives avant activation.</p></LegalSection>
   <LegalSection title="Destinataires et prestataires"><p>Les demandes sont destinées aux personnes habilitées de l’entreprise chargées de leur traitement. Le service technique s'appuie sur Supabase pour la fonction de réception et le stockage applicatif. Les entités juridiques des prestataires, leurs rôles, leurs éventuels sous-traitants, la région d'hébergement, les transferts éventuels hors de l'Espace économique européen et les garanties associées doivent être confirmés et décrits avant collecte réelle.</p></LegalSection>
-  <LegalSection title="Durée de conservation"><p>La durée de conservation des demandes, des journaux techniques et des données de limitation anti-abus, les règles d'archivage ainsi que les procédures de suppression ou d'anonymisation restent à définir. Elles restent à définir, valider et publier.</p></LegalSection>
-  <LegalSection title="Droits et contact"><p>Les modalités d'exercice des droits d'accès, de rectification, d'effacement, de limitation et d'opposition, selon le droit applicable, ainsi que les éventuelles voies de réclamation auprès de l'autorité compétente, doivent être confirmées par l’entreprise.</p><p>Contact relatif aux données personnelles : [adresse e-mail officielle à renseigner].</p></LegalSection>
+  <LegalSection title="Durée de conservation"><p>La durée de conservation des demandes, des journaux techniques et des données de limitation anti-abus, les règles d'archivage ainsi que les procédures de suppression ou d'anonymisation restent à définir, valider et publier.</p></LegalSection>
+  <LegalSection title="Droits et contact"><p>Les modalités d'exercice des droits d'accès, de rectification, d'effacement, de limitation et d'opposition, selon le droit applicable, ainsi que les éventuelles voies de réclamation auprès de l'autorité compétente, doivent être confirmées par l’entreprise.</p><p>Contact relatif aux données personnelles : adresse e-mail officielle à renseigner.</p></LegalSection>
   <LegalSection title="Sécurité et pièces jointes"><p>Le formulaire public ne permet pas actuellement de joindre des fichiers. Ne transmettez pas de mot de passe, de donnée bancaire ni d’information sensible dans le message. Tout futur ajout de pièces jointes nécessitera un stockage privé et des règles de conservation spécifiques.</p></LegalSection>
  </LegalPageShell>;
 }
