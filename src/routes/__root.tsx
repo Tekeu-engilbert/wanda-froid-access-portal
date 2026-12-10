@@ -88,7 +88,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Logiciel de gestion | Froid & climatisation" },
       { name: "description", content: "Présentation des prestations de froid commercial, chambres froides, climatisation, installation, entretien et dépannage." },
-      { name: "theme-color", content: "#0B2545" },
+      { name: "theme-color", content: "#174A6E" },
       { property: "og:locale", content: "fr_FR" },
       { property: "og:site_name", content: "Entreprise" },
       { name: "author", content: "Entreprise" },
@@ -99,6 +99,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
     ],
     links: [
+      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;700&display=swap" },
