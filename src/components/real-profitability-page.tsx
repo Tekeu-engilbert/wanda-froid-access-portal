@@ -21,7 +21,7 @@ type OperationalCostRow = { intervention_id: string; travel_minutes: number; tra
 type WeeklyInterventionDetail = { interventionId: string; reference: string; visitDate: string; arrivalTime: string; departureTime: string; grossMinutes: number; breakMinutes: number; netMinutes: number; overtimeMinutes: number; billableMinutes: number; laborCost: number | null; overtimePremiumCost: number | null };
 type WeeklyTechnicianSummary = { key: string; technicianId: string; technician: string; weekStart: string; grossMinutes: number; breakMinutes: number; netMinutes: number; overtimeMinutes: number; billableMinutes: number; laborCost: number; overtimePremiumCost: number; unconfiguredOvertimePremiumReports: number; details: WeeklyInterventionDetail[] };
 type QuoteItemRow = { quote_id: string; line_total_ht: number | null; quantity: number; unit_price: number; discount_percent: number; unit_cost_ht_snapshot: number | null };
-type Dataset = { quotes: QuoteRow[]; items: QuoteItemRow[]; interventions: InterventionRow[]; usages: UsageRow[]; clients: ClientRow[]; profiles: ProfileRow[]; reports: ReportRow[]; rates: RateRow[]; overtimePremiums: OvertimePremiumRow[]; operationalCosts: OperationalCostRow[] };
+type Dataset = { currency: string; quotes: QuoteRow[]; items: QuoteItemRow[]; interventions: InterventionRow[]; usages: UsageRow[]; clients: ClientRow[]; profiles: ProfileRow[]; reports: ReportRow[]; rates: RateRow[]; overtimePremiums: OvertimePremiumRow[]; operationalCosts: OperationalCostRow[] };
 
 const money = (value: number, currency: string) => new Intl.NumberFormat("fr-FR", { style: "currency", currency, maximumFractionDigits: 2 }).format(value);
 const number = (value: unknown) => Number(value ?? 0) || 0;
@@ -53,7 +53,7 @@ export function RealProfitabilityPage() {
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
-    const [quotes, items, interventions, usages, clients, profiles, reports, rates, overtimePremiums, operationalCosts] = await Promise.all([
+    const [quotes, items, interventions, usages, clients, profiles, reports, rates, overtimePremiums, operationalCosts, companySettings] = await Promise.all([
       fetchAllRows<QuoteRow>(() => supabase.from("quotes").select("id,reference,client_id,intervention_id,subject,issue_date,currency").eq("status", "accepte").is("archived_at", null).order("issue_date", { ascending: false })),
       fetchAllRows<QuoteItemRow>(() => supabase.from("quote_items").select("quote_id,line_total_ht,quantity,unit_price,discount_percent,unit_cost_ht_snapshot")),
       fetchAllRows<InterventionRow>(() => supabase.from("interventions").select("id,reference,client_id,assigned_technician_id,status")),
@@ -64,10 +64,11 @@ export function RealProfitabilityPage() {
       fetchAllRows<RateRow>(() => supabase.from("technician_cost_rate_history").select("technician_id,hourly_cost_ht,currency,effective_from,effective_to")),
       fetchAllRows<OvertimePremiumRow>(() => supabase.from("technician_overtime_premium_history").select("technician_id,premium_percent,effective_from,effective_to")),
       fetchAllRows<OperationalCostRow>(() => supabase.from("intervention_operational_costs").select("intervention_id,travel_minutes,travel_cost_ht,other_cost_ht,currency")),
+      supabase.from("company_settings").select("currency").eq("id", 1).maybeSingle(),
     ]);
-    const failed = [quotes, items, interventions, usages, clients, profiles, reports, rates, overtimePremiums, operationalCosts].find((r) => r.error);
+    const failed = [quotes, items, interventions, usages, clients, profiles, reports, rates, overtimePremiums, operationalCosts, companySettings].find((r) => r.error);
     if (failed?.error) { setData(null); setError("Impossible de charger les indicateurs. Vérifiez que votre compte administrateur est actif, puis réessayez."); }
-    else setData({ quotes: quotes.data ?? [], items: items.data ?? [], interventions: interventions.data ?? [], usages: usages.data ?? [], clients: clients.data ?? [], profiles: profiles.data ?? [], reports: reports.data ?? [], rates: rates.data ?? [], overtimePremiums: overtimePremiums.data ?? [], operationalCosts: operationalCosts.data ?? [] });
+    else setData({ currency: companySettings.data?.currency?.toUpperCase() ?? "", quotes: quotes.data ?? [], items: items.data ?? [], interventions: interventions.data ?? [], usages: usages.data ?? [], clients: clients.data ?? [], profiles: profiles.data ?? [], reports: reports.data ?? [], rates: rates.data ?? [], overtimePremiums: overtimePremiums.data ?? [], operationalCosts: operationalCosts.data ?? [] });
     setLoading(false);
   }, []);
 
@@ -112,8 +113,12 @@ export function RealProfitabilityPage() {
     printWindow.focus();
   };
 
+  const currency = data?.currency || "EUR";
+  const currencyConfigured = Boolean(data?.currency);
+
   const report = useMemo(() => {
     if (!data) return null;
+    const currency = data.currency || "EUR";
     const clientNames = new Map(data.clients.map((c) => [c.id, c.display_name]));
     const profileNames = new Map(data.profiles.map((p) => [p.id, [p.prenom, p.nom].filter(Boolean).join(" ") || "Technicien sans nom"]));
     const interventions = new Map(data.interventions.map((i) => [i.id, i]));
