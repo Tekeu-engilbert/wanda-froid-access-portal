@@ -3,7 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, Mail, MessageSquareText, Plus, Phone, Users, NotebookText } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { businessDateTimeToUtc, formatBusinessDateTimeLocal } from "@/lib/business-time";
+import { businessDateTimeToUtc, formatBusinessDateTimeLocal, getBusinessTimeZone } from "@/lib/business-time";
+import { useCompanyTimezone } from "@/lib/use-company-timezone";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -22,10 +23,11 @@ const statusLabels: Record<EventStatus,string> = { prepare:"Préparé", envoye:"
 const eventIcons = { email:Mail, appel:Phone, sms:MessageSquareText, reunion:Users, relance:CalendarClock, note:NotebookText };
 
 function parisDateTime(value: string) {
-  return new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium",timeStyle:"short",timeZone:"Europe/Paris"}).format(new Date(value));
+  return new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium",timeStyle:"short",timeZone:getBusinessTimeZone()}).format(new Date(value));
 }
 
 export function QuoteCommunicationJournal({ quoteId, disabled=false }: { quoteId:string; disabled?:boolean }) {
+  useCompanyTimezone();
   const qc=useQueryClient();
   const initial=useMemo(()=>formatBusinessDateTimeLocal(new Date()),[]);
   const [draft,setDraft]=useState<{event_type:EventType;direction:Direction;status:EventStatus;subject:string;details:string;date:string;time:string}>({
