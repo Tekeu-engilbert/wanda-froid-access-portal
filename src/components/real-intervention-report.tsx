@@ -189,7 +189,7 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
       const objectUrl = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = objectUrl;
-      anchor.download = `WANDA-FROID-${(report.reference || intervention.reference).replace(/[^a-zA-Z0-9_-]/g, "-")}.pdf`;
+      anchor.download = `RAPPORT-${(report.reference || intervention.reference).replace(/[^a-zA-Z0-9_-]/g, "-")}.pdf`;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
