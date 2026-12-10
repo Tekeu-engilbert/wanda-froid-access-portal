@@ -34,4 +34,13 @@ for (const [path, expected] of checks) {
 if (failures.length) {
   throw new Error(`Contrôle des parcours métier échoué :\\n${failures.join("\\n")}`);
 }
+const reportExportSource = await readFile("supabase/functions/export-intervention-report/index.ts", "utf8");
+if (
+  !reportExportSource.includes('["admin", "secretaire"].includes(role)') ||
+  reportExportSource.includes('"employe"')
+) {
+  throw new Error("Export des rapports : les droits doivent être limités à l’administration, au secrétariat et au technicien affecté.");
+}
+console.log("✓ Export des rapports : contrôle des rôles autorisés.");
+
 console.log(`✓ ${checks.length} modules métier contrôlés (présence des formulaires et opérations Supabase).`);
