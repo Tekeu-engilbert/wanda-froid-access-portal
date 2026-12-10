@@ -12,6 +12,7 @@ export type PublicPageSeo = {
  * each route's neutral metadata and must never prevent the page from rendering.
  */
 export async function loadPublicPageSeo(slug: string): Promise<PublicPageSeo | null> {
+  if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY) return null;
   try {
     const { data, error } = await supabase.rpc("get_public_site_content");
     if (error || !data || typeof data !== "object" || Array.isArray(data)) return null;
