@@ -151,7 +151,7 @@ Deno.serve(async (request: Request) => {
     y -= 5;
   };
 
-  page.drawText(safeText(companySettings.company_name || "WANDA FROID"), { x: margin, y, size: 19, font: bold, color: rgb(0.04, 0.16, 0.3) });
+  page.drawText(safeText(companySettings.company_name || "Votre entreprise"), { x: margin, y, size: 19, font: bold, color: rgb(0.04, 0.16, 0.3) });
   page.drawText("BON D'INTERVENTION", { x: 360, y: y + 2, size: 11, font: bold, color: rgb(0.04, 0.16, 0.3) });
   y -= 20;
   const companyAddress = [companySettings.registered_address, companySettings.postal_code, companySettings.city, companySettings.country].filter(Boolean).join(", ");
@@ -273,7 +273,7 @@ Deno.serve(async (request: Request) => {
     }
   }
   y -= 8;
-  page.drawText("Document généré depuis l'espace WANDA FROID. Les noms saisis ne constituent pas une signature électronique.", {
+  page.drawText("Document généré depuis l'espace de gestion de l’entreprise. Les noms saisis ne constituent pas une signature électronique.", {
     x: margin, y, size: 7, font: regular, color: rgb(0.4, 0.4, 0.4),
   });
 
