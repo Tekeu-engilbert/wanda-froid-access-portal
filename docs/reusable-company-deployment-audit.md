@@ -54,6 +54,7 @@ La RPC publique expose uniquement les informations nécessaires au site et aux p
 - Devis capables de conserver un instantané du taux appliqué par ligne.
 - Devises historiques conservées sur les coûts horaires, frais opérationnels et pièces détachées.
 - Contrôles RLS et fonctions RPC dédiées pour les accès autorisés.
+- Les fonctions SQL métier remplacent les anciennes références fixes à `Europe/Paris` par le fuseau configuré via `get_company_timezone()` ; la migration `20261210140000_company_timezone_and_identity_in_functions.sql` est destinée aux nouvelles installations et n'a pas été appliquée à `teko-test`.
 
 ### 2.4 Base Supabase
 
@@ -102,6 +103,7 @@ La procédure détaillée est documentée dans le README.
 - Les paiements, avoirs et certaines obligations de facturation électronique ne sont pas encore un cycle complet.
 - Le moteur actuel ne couvre pas toutes les combinaisons fiscales possibles (taxes composées, retenues, exonérations, taxes locales, règles propres à chaque pays).
 - Les taux configurés doivent être validés par l'entreprise avec un professionnel compétent dans son pays.
+- Le portail client ne doit jamais présenter le HT comme un TTC lorsque le taux d'une ligne est absent. La migration `20261210130000_client_quote_tax_totals_require_explicit_rates.sql` et l'affichage « TTC non calculé » sont préparés ; la migration n'a pas été appliquée à `teko-test`.
 
 ### 4.3 Rentabilité dans la devise de l'entreprise
 
@@ -124,7 +126,7 @@ Le fichier `supabase/migrations/20261210120000_neutral_public_brand_defaults.sql
 ## 5. Vérifications déjà passées
 
 Les workflows CI du dépôt exécutent désormais :
-- contrôle des 158 migrations SQL : noms conformes, versions uniques et ordre chronologique ;
+- contrôle des 160 migrations SQL : noms conformes, versions uniques et ordre chronologique ;
 - garde-fou statique sur les formulaires et opérations principales de 11 modules métier (création, modification, suppression ou RPC selon le module) ;
 - vérification Deno des Edge Functions ;
 - contrôle automatique des identifiants WANDA FROID, des chemins de logos spécifiques et des fuseaux horaires fixes dans le code actif ;
@@ -132,9 +134,11 @@ Les workflows CI du dépôt exécutent désormais :
 - tests unitaires ;
 - build ;
 - tests navigateur Playwright multi-rôles, avec scénarios supplémentaires sur un viewport mobile de 390 × 844 ;
+- 50 scénarios navigateur : navigation par rôle, restrictions d'accès, huit rubriques client, dix pages publiques, création d'un client simulée et transmission du formulaire public simulée ;
+- contrôle statique empêchant un employé non autorisé d'exporter un rapport d'intervention ;
 - parcours mobile sans connexion sur les dix pages publiques, avec contrôle du titre principal, des erreurs JavaScript et du débordement horizontal.
 
-Le dernier pipeline complet du code a réussi après les changements de neutralisation des exports, des identifiants de test, des fuseaux horaires et de la palette publique. Les modifications récentes de rentabilité dans la devise de base configurée ont également passé leur pipeline CI complet, y compris le build, les tests et les scénarios navigateur/mobile.
+Le pipeline `48501152066` a réussi après la correction du calcul TTC du portail client, avec ESLint, 11 fichiers de tests unitaires, build, vérification Deno et les 50 scénarios navigateur. Le pipeline `48500809838` a également validé les 50 scénarios multi-rôles et publics. La migration de portabilité des fonctions SQL `20261210140000` est en cours de validation CI au moment de cette mise à jour.
 
 Les tests navigateur utilisent des réponses Supabase contrôlées ; ils ne prouvent pas à eux seuls qu'une nouvelle installation Supabase indépendante fonctionne réellement.
 
@@ -145,17 +149,21 @@ Les tests navigateur utilisent des réponses Supabase contrôlées ; ils ne prou
 - [x] Contrôler automatiquement les noms, versions uniques et l'ordre des 158 migrations SQL.
 - [x] Ajouter un garde-fou CI sur les opérations de base des 11 modules métier ; ce contrôle est statique et ne prouve pas les écritures réelles.
 - [x] Parcourir les dix pages publiques sur un viewport mobile Playwright et contrôler les erreurs JavaScript et débordements.
+- [x] Vérifier par Playwright les 50 scénarios de navigation, restrictions d'accès et formulaires simulés, y compris les huit rubriques du portail client.
+- [x] Corriger le blocage d'accès à l'éditeur du site vitrine pour l'administrateur.
+- [x] Restreindre l'export des rapports aux administrateurs, secrétaires et techniciens affectés ; le rôle employé ne peut plus exporter un rapport.
 - [ ] Tester une installation vierge sur un projet ou une branche Supabase distincte, sans toucher aux données de `teko-test`.
 - [ ] Créer le premier administrateur avec `supabase/bootstrap/first-admin.sql`, puis vérifier une connexion réelle.
 - [ ] Configurer une entreprise fictive et vérifier son identité sur la vitrine, la connexion, l'ERP, le portail client, les devis, les rapports et les PDF.
-- [ ] Tester les cinq rôles et les comptes multi-rôles avec de vraies sessions Auth et les règles RLS.
-- [ ] Déployer les dernières versions des Edge Functions sur l'instance cible et tester l'envoi réel du formulaire public avec ses secrets et domaines autorisés.
+- [ ] Tester les cinq rôles et les comptes multi-rôles avec de vraies sessions Auth et les règles RLS ; les 50 tests Playwright utilisent des identités et réponses Supabase simulées.
+- [ ] Déployer les dernières versions des Edge Functions sur l'instance cible (notamment export de rapport : devise réelle et contrôle des rôles) et tester l'envoi réel du formulaire public avec ses secrets et domaines autorisés.
 - [ ] Vérifier la création d'une demande publique dans l'ERP, puis les créations, modifications, affectations, absences, interventions et rapports sur des données de test.
 - [x] Charger les titres et descriptions SEO configurés dans les métadonnées des routes côté serveur ; il reste à vérifier le HTML publié.
 - [ ] Vérifier le rendu du contenu éditorial complet, encore hydraté côté navigateur, et contrôler les aperçus sociaux.
 - [ ] Tester sur de vrais ordinateurs et téléphones, navigation clavier, formulaires, liens, images et erreurs réseau. Les tests mobiles Playwright ne remplacent pas ces essais physiques.
 - [ ] Faire valider les informations légales/fiscales et la politique de confidentialité propres à l'entreprise.
 - [ ] Vérifier l'hébergement réel, le domaine, HTTPS, les sauvegardes et la restauration.
+- [ ] Appliquer les migrations `20261210130000` (totaux TTC explicites) et `20261210140000` (fuseau horaire et messages génériques) à `teko-test` uniquement après accord explicite ; elles ne sont pas nécessaires pour une nouvelle installation qui applique toutes les migrations du dépôt.
 - [ ] Appliquer la migration de palette neutre à `teko-test` uniquement après accord explicite ; elle n'est pas nécessaire pour une nouvelle installation qui applique toutes les migrations du dépôt.
 
 ## 7. Règles de protection des données existantes
