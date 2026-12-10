@@ -12,10 +12,10 @@ import type { Role } from "@/lib/menus";
 export const Route = createFileRoute("/connexion")({
   head: () => ({
     meta: [
-      { title: "Connexion — Wanda Froid" },
-      { name: "description", content: "Connexion à l'espace de gestion Wanda Froid." },
-      { property: "og:title", content: "Connexion — Wanda Froid" },
-      { property: "og:description", content: "Connexion à l'espace de gestion Wanda Froid." },
+      { title: "Connexion — Votre entreprise" },
+      { name: "description", content: "Connexion à l'espace de gestion de votre entreprise." },
+      { property: "og:title", content: "Connexion — Votre entreprise" },
+      { property: "og:description", content: "Connexion à l'espace de gestion de votre entreprise." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
