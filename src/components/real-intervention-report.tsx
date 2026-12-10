@@ -167,11 +167,11 @@ export function RealInterventionReport({ intervention, clientName, siteName, sit
     try {
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       if (sessionError || !sessionData.session?.access_token) throw new Error("Session expirée. Reconnectez-vous.");
-      const response = await fetch(`${supabase.supabaseUrl}/functions/v1/export-intervention-report`, {
+      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/export-intervention-report`, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${sessionData.session.access_token}`,
-          apikey: supabase.supabaseKey,
+          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ report_id: report.id }),

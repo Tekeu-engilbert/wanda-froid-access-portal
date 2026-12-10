@@ -20,7 +20,7 @@ export function usePublicCompanyIdentity(): PublicCompanyIdentity {
   useEffect(() => {
     if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY) return;
     let active = true;
-    void supabase.rpc("get_public_company_profile").then(({ data, error }) => {
+    void Promise.resolve(supabase.rpc("get_public_company_profile")).then(({ data, error }) => {
       if (!active || error) return;
       const row = (data as unknown as Array<{ company_name?: string; public_logo_url?: string; contact_email?: string }> | null)?.[0];
       if (!row) return;

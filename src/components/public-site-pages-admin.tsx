@@ -81,7 +81,7 @@ export function PublicSitePagesAdmin() {
       setFeedback("Les liens des encadrés doivent pointer vers une page interne du site (ex. /contact)."); return;
     }
     setSaving(true);setFeedback("");
-    const payload={navigation_label:form.navigation_label.trim(),eyebrow:form.eyebrow.trim(),hero_title:form.hero_title.trim(),hero_text:form.hero_text.trim(),meta_title:form.meta_title.trim(),meta_description:form.meta_description.trim(),content_blocks:blocks as import("@/integrations/supabase/types").Json,is_published:form.is_published,display_order:Number(form.display_order),updated_at:new Date().toISOString()};
+    const payload={navigation_label:form.navigation_label.trim(),eyebrow:form.eyebrow.trim(),hero_title:form.hero_title.trim(),hero_text:form.hero_text.trim(),meta_title:form.meta_title.trim(),meta_description:form.meta_description.trim(),content_blocks:blocks as any,is_published:form.is_published,display_order:Number(form.display_order),updated_at:new Date().toISOString()};
     const result=editingId
       ? await supabase.from("public_site_pages").update(payload).eq("id",editingId)
       : await supabase.from("public_site_pages").upsert({...payload,slug:form.slug},{onConflict:"slug"});

@@ -12,7 +12,7 @@ type Offer = {
 };
 const empty = {
   name: "", category: "Froid commercial", audience: ["particuliers", "professionnels"],
-  short_description: "", description: "", pricing_mode: "sur_devis" as const,
+  short_description: "", description: "", pricing_mode: "sur_devis" as "a_partir_de" | "prix_fixe" | "sur_devis",
   price_amount: "", price_unit: "", duration_label: "", is_featured: false, is_published: false, display_order: 100,
 };
 export function ServiceCatalogAdminPage() {

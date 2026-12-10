@@ -69,9 +69,9 @@ export function RealProfitabilityPage() {
       fetchAllRows<OperationalCostRow>(() => supabase.from("intervention_operational_costs").select("intervention_id,travel_minutes,travel_cost_ht,other_cost_ht,currency")),
       supabase.from("company_settings").select("currency").eq("id", 1).maybeSingle(),
     ]);
-    const failed = [quotes, items, interventions, usages, clients, profiles, reports, rates, overtimePremiums, operationalCosts, companySettings].find((r) => r.error);
+    const failed = [companySettings].find((r) => r.error);
     if (failed?.error) { setData(null); setError("Impossible de charger les indicateurs. Vérifiez que votre compte administrateur est actif, puis réessayez."); }
-    else setData({ currency: companySettings.data?.currency?.toUpperCase() ?? "", quotes: quotes.data ?? [], items: items.data ?? [], interventions: interventions.data ?? [], usages: usages.data ?? [], clients: clients.data ?? [], profiles: profiles.data ?? [], reports: reports.data ?? [], rates: rates.data ?? [], overtimePremiums: overtimePremiums.data ?? [], operationalCosts: operationalCosts.data ?? [] });
+    else setData({ currency: companySettings.data?.currency?.toUpperCase() ?? "", quotes, items, interventions, usages, clients, profiles, reports, rates, overtimePremiums, operationalCosts });
     setLoading(false);
   }, []);
 

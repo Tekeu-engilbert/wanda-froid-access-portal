@@ -41,7 +41,7 @@ export function CompanyTaxRatesSettings() {
       if (label.trim().length < 2 || !Number.isFinite(numericRate) || numericRate < 0 || numericRate > 100) {
         throw new Error("Renseignez un libellé et un taux compris entre 0 et 100.");
       }
-      const { error } = await db.from("company_tax_rates").insert({
+      const { error } = await supabase.from("company_tax_rates").insert({
         label: label.trim(),
         tax_type: taxType.trim() || "Taxe sur vente",
         tax_code: taxCode.trim() || null,
@@ -69,7 +69,7 @@ export function CompanyTaxRatesSettings() {
   });
   const toggleActive = useMutation({
     mutationFn: async (item: TaxRate) => {
-      const { error } = await db.from("company_tax_rates").update({ is_active: !item.is_active, is_default: false }).eq("id", item.id);
+      const { error } = await supabase.from("company_tax_rates").update({ is_active: !item.is_active, is_default: false }).eq("id", item.id);
       if (error) throw error;
     },
     onSuccess: async () => {

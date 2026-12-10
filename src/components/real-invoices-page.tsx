@@ -92,7 +92,7 @@ export function RealInvoicesPage() {
     await Promise.all([qc.invalidateQueries({ queryKey: ["business", "invoices"] }), qc.invalidateQueries({ queryKey: ["business", "invoices", "accepted-quotes"] })]);
     setSelectedId(id); toast.success("Projet de facture créé à partir du devis accepté.");
   }, onError: (error) => toast.error(error instanceof Error ? error.message : "Création impossible.") });
-  const clientMap = useMemo(() => new Map((clients.data ?? []).map((c: any) => [c.id, c])), [clients.data]);
+  const clientMap = useMemo(() => new Map<string, any>((clients.data ?? []).map((c: any) => [c.id, c])), [clients.data]);
   const selected = (invoices.data ?? []).find((invoice: any) => invoice.id === selectedId);
   const selectedClient = selected ? clientMap.get(selected.client_id) : null;
   const total = (items.data ?? []).reduce((sum: any, item: any) => sum + Number(item.line_total_ht ?? 0), 0);
@@ -107,7 +107,7 @@ export function RealInvoicesPage() {
     group.vat += Number(item.line_tax_amount ?? 0);
     groups[key] = group;
     return groups;
-  }, {})).sort((a, b) => a.rate - b.rate) as Array<{ rate: number; base: number; vat: number }>) : [];
+  }, {})).sort((a: any, b: any) => a.rate - b.rate) as Array<{ rate: number; base: number; vat: number }>) : [];
   const partsMargin = (items.data ?? []).reduce((sum: any, item: any) => item.unit_cost_ht_snapshot == null ? sum : sum + (Number(item.unit_price)-Number(item.unit_cost_ht_snapshot))*Number(item.quantity)*(1-Number(item.discount_percent)/100), 0);
   const businessToday = new Intl.DateTimeFormat("sv-SE", { timeZone: getBusinessTimeZone(), year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const horizon = new Date(businessToday + "T12:00:00");
@@ -196,11 +196,11 @@ export function RealInvoicesPage() {
       <div className="hidden print:block"><CompanyHeader docTitle="Projet de facture" number={selected.internal_reference} lines={[["Date du projet",dateLabel(selected.issue_date)],["Échéance",selected.due_date?dateLabel(selected.due_date):"Non définie"],["Statut","Brouillon interne"]]}/></div>
       <div className="border-2 border-amber-500 p-3 text-center text-sm font-bold uppercase tracking-wide text-amber-800">Projet de facture — brouillon non fiscal</div>
       {issuePreview.data?.invoice_id === selected.id && <div role="status" className="space-y-2 rounded-lg border p-3 text-sm">
-        <p className="font-semibold">{issuePreview.data.preparation_checks_passed ? "Contrôles de préparation renseignés" : "Préparation incomplète"}</p>
-        {issuePreview.data.blockers.length > 0 && <div><p className="font-medium text-amber-800">Points bloquants :</p><ul className="list-disc pl-5">{issuePreview.data.blockers.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
-        {issuePreview.data.warnings.length > 0 && <div><p className="font-medium">À vérifier :</p><ul className="list-disc pl-5">{issuePreview.data.warnings.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
-        <div><p className="font-medium text-amber-800">Émission désactivée dans cette version :</p><ul className="list-disc pl-5">{issuePreview.data.issuance_blockers.map((item, index) => <li key={index}>{item}</li>)}</ul></div>
-        <p className="text-xs text-muted-foreground">{issuePreview.data.message}</p>
+        <p className="font-semibold">{issuePreview.data!.preparation_checks_passed ? "Contrôles de préparation renseignés" : "Préparation incomplète"}</p>
+        {issuePreview.data!.blockers.length > 0 && <div><p className="font-medium text-amber-800">Points bloquants :</p><ul className="list-disc pl-5">{issuePreview.data!.blockers.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
+        {issuePreview.data!.warnings.length > 0 && <div><p className="font-medium">À vérifier :</p><ul className="list-disc pl-5">{issuePreview.data!.warnings.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
+        <div><p className="font-medium text-amber-800">Émission désactivée dans cette version :</p><ul className="list-disc pl-5">{issuePreview.data!.issuance_blockers.map((item, index) => <li key={index}>{item}</li>)}</ul></div>
+        <p className="text-xs text-muted-foreground">{issuePreview.data!.message}</p>
       </div>}
       
       <div className="rounded border p-3"><p className="text-xs uppercase text-muted-foreground">Client</p><p className="font-semibold">{selectedClient?.legal_name || selectedClient?.display_name || "Client"}</p><p>{selectedClient?.billing_address ?? ""}</p><p>{[selectedClient?.billing_postal_code, selectedClient?.billing_city].filter(Boolean).join(" ")}</p><p className="text-sm">{selectedClient?.phone ?? ""} {selectedClient?.email ?? ""}</p></div>

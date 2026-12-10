@@ -71,14 +71,14 @@ function formatDate(value: string) {
 }
 
 async function fetchAllRows<T>(
-  fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
+  fetchPage: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>,
 ): Promise<T[]> {
   const rows: T[] = [];
   const pageSize = 500;
   for (let from = 0; ; from += pageSize) {
     const { data, error } = await fetchPage(from, from + pageSize - 1);
     if (error) throw error;
-    const page = data ?? [];
+    const page = (data ?? []) as T[];
     rows.push(...page);
     if (page.length < pageSize) return rows;
   }
@@ -224,7 +224,7 @@ export function PublicIntakeInbox() {
         created_quote_id: null,
         created_intervention_id: null,
         updated_at: new Date().toISOString(),
-        ...current[requestId],
+        ...(current[requestId] as IntakeWorkflow | undefined),
         ...patch,
       },
     }));
@@ -267,7 +267,7 @@ export function PublicIntakeInbox() {
     try {
       const { data, error } = await supabase.rpc("convert_public_intake_request", {
         p_request_id: requestId,
-        p_existing_client_id: createClient ? null : selectedClientIds[requestId],
+        p_existing_client_id: createClient ? undefined : (selectedClientIds[requestId] ?? undefined),
         p_create_client: createClient,
       });
       if (error) throw error;

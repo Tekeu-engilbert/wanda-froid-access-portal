@@ -33,9 +33,9 @@ export type ReconciliationCheck = {
   count: number;
 };
 
-export function getCommercialReconciliation( input: {
-  quotes: ReconciliationQuote[];
-  invoices: ReconciliationInvoice[];
+export function getCommercialReconciliation<Q extends ReconciliationQuote, I extends ReconciliationInvoice>(input: {
+  quotes: Q[];
+  invoices: I[];
   interventions: ReconciliationIntervention[];
   reports: ReconciliationReport[];
 }) {

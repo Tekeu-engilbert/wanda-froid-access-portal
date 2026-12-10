@@ -32,3 +32,5 @@ use the editor.
 ## Project rules
 - Management app lives under /app: layout `src/routes/app.tsx`, one dynamic page `app.$page.tsx`; menus and page titles are defined in `src/lib/menus.ts` (single source for role menus).
 - The "Voir en tant que" role switcher (`src/lib/role-context.tsx`) is a mock-only stand-in for real auth; remove it when sign-in exists.
+
+- TypeScript runs with strict but without exactOptionalPropertyTypes/noUncheckedIndexedAccess/noPropertyAccessFromIndexSignature/noImplicitReturns: these extra flags clashed with generated Supabase types and blocked the build.
