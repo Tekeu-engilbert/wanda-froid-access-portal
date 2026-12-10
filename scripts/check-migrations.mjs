@@ -18,7 +18,7 @@ for (const file of files) {
   }
 
   const content = await readFile(join(directory, file), "utf8");
-  if (/\\\\[nr]\\s*$/.test(content)) {
+  if (/\\[nr]\s*$/.test(content)) {
     throw new Error(`Caractère d'échappement littéral en fin de migration : ${file}.`);
   }
 
