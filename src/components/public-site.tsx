@@ -343,9 +343,7 @@ export function LegalNoticePage() {
  const page = useContext(PublicSiteContentContext).pages["mentions-legales"];
  const missing = !companyProfile.company_name || !companyProfile.registered_address || !companyProfile.contact_email;
  if (page?.content_blocks?.length) {
-  return <LegalPageShell title={page.hero_title || "Mentions légales"} intro={page.hero_text || "Informations légales relatives à l’éditeur et à la publication de ce site."}>
-   
-  </LegalPageShell>;
+  return <Hero eyebrow="Informations légales" title={page.hero_title || "Mentions légales"} text={page.hero_text || "Informations légales relatives à l’éditeur et à la publication de ce site."} image="https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=2000&q=85"/>;
  }
  return <LegalPageShell title={page?.hero_title || "Mentions légales"} intro={page?.hero_text || `Informations relatives à ${companyProfile.company_name} et à la publication de ce site.`}>
   {missing && <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm leading-7 text-amber-900"><strong>Informations à compléter.</strong> Les coordonnées et informations officielles manquantes doivent être renseignées dans l’administration avant publication définitive.</div>}
@@ -373,9 +371,7 @@ export function LegalNoticePage() {
 export function PrivacyPage() {
  const page = useContext(PublicSiteContentContext).pages.confidentialite;
  if (page?.content_blocks?.length) {
-  return <LegalPageShell title={page.hero_title || "Politique de confidentialité"} intro={page.hero_text || "Informations sur les données personnelles traitées dans le cadre de l’utilisation du site."}>
-   <p className="text-sm leading-7 text-slate-600">Le contenu de cette page est administré depuis l’espace de gestion du site vitrine.</p>
-  </LegalPageShell>;
+  return <Hero eyebrow="Confidentialité" title={page.hero_title || "Politique de confidentialité"} text={page.hero_text || "Informations sur les données personnelles traitées dans le cadre de l’utilisation du site."} image="https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=2000&q=85"/>;
  }
  return <LegalPageShell title={page?.hero_title || "Politique de confidentialité"} intro={page?.hero_text || "Cette page décrit les données recueillies via le formulaire de contact actif et les informations de traitement qui doivent encore être précisées par l’entreprise."}>
   <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm leading-7 text-amber-900"><strong>Informations à compléter.</strong> Le formulaire de contact est actif. L’entreprise doit encore confirmer et publier les coordonnées du responsable de traitement, les durées de conservation, le contact pour l’exercice des droits et les informations détaillées sur les prestataires destinataires.</div>
