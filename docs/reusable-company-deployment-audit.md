@@ -133,7 +133,7 @@ Le nouveau code de l'interface de gestion des utilisateurs appelle l'action `set
 ## 5. Vérifications déjà passées
 
 Les workflows CI du dépôt exécutent désormais :
-- contrôle des 170 migrations SQL du dépôt : noms conformes, versions uniques et ordre chronologique ;
+- contrôle des 171 migrations SQL du dépôt : noms conformes, versions uniques et ordre chronologique ;
 - garde-fou statique sur les formulaires et opérations principales de 11 modules métier (création, modification, suppression ou RPC selon le module) ;
 - vérification Deno des Edge Functions ;
 - contrôle automatique des identifiants WANDA FROID, des chemins de logos spécifiques et des fuseaux horaires fixes dans le code actif ;
@@ -146,11 +146,11 @@ Les workflows CI du dépôt exécutent désormais :
 - parcours mobile sans connexion sur les dix pages publiques, avec contrôle du titre principal, des erreurs JavaScript et du débordement horizontal ;
 - navigation de la vitrine vers la vraie route de connexion, puis vers la récupération du mot de passe (navigation contrôlée, sans envoi réel d'e-mail).
 
-Le workflow CI `48527598065` a réussi le 10 décembre 2026 : les 170 migrations du dépôt ont été appliquées sur une instance Supabase locale vierge, puis le schéma `public,private` a passé `supabase db lint`. Le même workflow a validé les Edge Functions, les garde-fous de portabilité et de statut de compte, ESLint (0 erreur, 138 avertissements), 65 tests unitaires dans 11 fichiers, le build et 61 scénarios Playwright multi-rôles. Les tests navigateur utilisent des réponses Supabase contrôlées et le serveur Vite de développement après compilation ; ils ne remplacent ni les essais avec de vrais comptes Auth et des données réelles, ni un test navigateur sur l'hébergement final.
+Le workflow CI `48537858301` a réussi le 10 décembre 2026 : les 170 migrations du dépôt ont été appliquées sur une instance Supabase locale vierge, puis le schéma `public,private` a passé `supabase db lint`. Le même workflow a validé les Edge Functions, les garde-fous de portabilité et de statut de compte, ESLint (0 erreur, 138 avertissements), 65 tests unitaires dans 11 fichiers, le build et 61 scénarios Playwright multi-rôles. Les tests navigateur utilisent des réponses Supabase contrôlées et le serveur Vite de développement après compilation ; ils ne remplacent ni les essais avec de vrais comptes Auth et des données réelles, ni un test navigateur sur l'hébergement final.
 
 Le projet Supabase `teko-test` a été relu sans modification : statut `ACTIVE_HEALTHY`, 158 migrations enregistrées et 12 migrations du dépôt en attente d'application. Les cinq Edge Functions sont actives. Attention : `admin-user-management` est encore sur la version distante 35 ; le nouveau code de `main` ajoute l'action sécurisée `set-active` et n'a pas encore été déployé. Le projet Lovable connecté pointe sur le commit GitHub `0a3447d31495c67edeeabbf587917c383f6951cd` ; l'aperçu à utiliser reste l'adresse `id-preview--...`, pas l'ancien `id-preview-1--...`.
 
-Les anciens pipelines restent un historique ; le contrôle de référence est `48527598065` et couvre 170 migrations sur une base locale vierge.
+Les anciens pipelines restent un historique ; le contrôle de référence est `48537858301` et couvre 171 migrations sur une base locale vierge.
 
 Les tests navigateur utilisent des réponses Supabase contrôlées ; ils ne prouvent pas à eux seuls qu'une nouvelle installation Supabase indépendante fonctionne réellement.
 
