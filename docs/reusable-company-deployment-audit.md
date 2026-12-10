@@ -25,6 +25,7 @@ Ce n'est pas un système multi-entreprises partageant une base unique. Aucun `or
 - Les exports PDF, les notifications et les messages de confirmation utilisent des libellés neutres ou les données configurées ; les replis WANDA FROID ont été supprimés des parcours actifs contrôlés.
 - L'ancien logo et l'ancien favicon spécifiques ont été retirés des actifs utilisés ; un favicon générique est fourni par défaut.
 - Les nouvelles installations disposent de valeurs neutres. Les données déjà configurées de WANDA FROID ont été conservées.
+- Contrôle de la ligne actuelle `teko-test` : `public_logo_url`, `public_tagline` et `public_description` sont vides. Le logiciel affiche donc volontairement le symbole générique et les textes de repli jusqu'à ce que ces champs soient renseignés depuis l'administration.
 
 ### 2.2 Site vitrine administrable
 
