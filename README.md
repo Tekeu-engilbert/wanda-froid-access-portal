@@ -37,6 +37,7 @@ supabase functions deploy public-intake
 supabase functions deploy admin-user-management
 supabase functions deploy export-intervention-report
 supabase functions deploy export-commercial-document
+supabase functions deploy send-notification-emails
 ```
 
 6. Créer le premier compte dans Supabase Dashboard → Authentication → Users (adresse e-mail et mot de passe temporaire, ou invitation si l'envoi d'e-mails est configuré).
@@ -63,6 +64,8 @@ supabase secrets set PUBLIC_SITE_ORIGINS="https://www.exemple.fr,https://exemple
 ```
 
 Remplacer les domaines par ceux réellement utilisés et générer le secret hors du dépôt. Ne jamais placer ces valeurs dans une variable `VITE_*`, dans le navigateur ou dans Git. Les variables système `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` restent gérées côté serveur par Supabase Edge Functions. Après configuration, tester un envoi réel et vérifier la réception de la demande dans l'ERP.
+
+Pour l'envoi des notifications applicatives, configurer également les secrets `RESEND_API_KEY` et `EMAIL_FROM` dans Supabase. Cette fonction d'envoi est distincte du SMTP Auth utilisé pour les invitations et les réinitialisations de mot de passe.
 
 ## Accès et rôles
 
