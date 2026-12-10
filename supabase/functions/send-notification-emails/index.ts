@@ -68,8 +68,8 @@ Deno.serve(async (request: Request) => {
   let sent = 0;
   let failed = 0;
   for (const item of batch ?? []) {
-    const subject = String(item.title ?? "Mise à jour WANDA FROID");
-    const body = String(item.body ?? "Une mise à jour est disponible dans votre espace WANDA FROID.");
+    const subject = String(item.title ?? "Mise à jour de votre entreprise");
+    const body = String(item.body ?? "Une mise à jour est disponible dans votre espace de gestion.");
     try {
       const response = await fetch("https://api.resend.com/emails", {
         method: "POST",
@@ -82,8 +82,8 @@ Deno.serve(async (request: Request) => {
           from,
           to: [item.recipient_email],
           subject,
-          text: `${body}\n\nConsultez votre espace WANDA FROID pour plus de détails.`,
-          html: `<div style="font-family:Arial,sans-serif;line-height:1.6;color:#172b43"><h2>${escapeHtml(subject)}</h2><p>${escapeHtml(body)}</p><p>Consultez votre espace WANDA FROID pour plus de détails.</p></div>`,
+          text: `${body}\n\nConsultez votre espace de gestion pour plus de détails.`,
+          html: `<div style="font-family:Arial,sans-serif;line-height:1.6;color:#172b43"><h2>${escapeHtml(subject)}</h2><p>${escapeHtml(body)}</p><p>Consultez votre espace de gestion pour plus de détails.</p></div>`,
         }),
       });
       const result = await response.json().catch(() => ({}));
