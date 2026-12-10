@@ -38,7 +38,10 @@ export function SparePartsManagementPage() {
   const savePart = useMutation({
     mutationFn: async () => {
       const values = { reference: form.reference.trim(), designation: form.designation.trim(), category: form.category.trim(), unit: form.unit, unit_cost_ht: Number(form.unit_cost_ht), unit_sale_price_ht: Number(form.unit_sale_price_ht), currency: form.currency.trim().toUpperCase(), minimum_stock: Number(form.minimum_stock), notes: form.notes.trim() || null, active: form.active };
-      const result = selectedId ? await db.from("spare_parts").update(values).eq("id", selectedId) : await db.from("spare_parts").insert(values);
+      const { currency: _existingCurrency, ...editableValues } = values;
+      const result = selectedId
+        ? await db.from("spare_parts").update(editableValues).eq("id", selectedId)
+        : await db.from("spare_parts").insert(values);
       if (result.error) throw result.error;
     },
     onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["business", "spare-parts"] }); setShowForm(false); setSelectedId(""); setForm(emptyForm); toast.success("Référence de pièce enregistrée."); },
