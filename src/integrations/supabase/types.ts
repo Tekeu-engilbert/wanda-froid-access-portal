@@ -247,14 +247,15 @@ export type Database = {
           activity_code: string
           bank_name: string | null
           bic: string | null
+          brand_accent: string
+          brand_background: string
+          brand_primary: string
           city: string | null
           company_name: string
           contact_email: string | null
           contact_phone: string | null
           country: string
           country_code: string | null
-          registration_number_label: string
-          registration_number: string
           created_at: string
           currency: string
           fiscal_information_confirmed: boolean
@@ -265,8 +266,13 @@ export type Database = {
           payment_terms: string | null
           postal_code: string | null
           profile_completed: boolean
+          public_description: string
+          public_logo_url: string | null
+          public_tagline: string
           registered_address: string | null
           registration_details: string | null
+          registration_number: string
+          registration_number_label: string
           share_capital: string | null
           siren: string
           siret: string
@@ -284,14 +290,15 @@ export type Database = {
           activity_code?: string
           bank_name?: string | null
           bic?: string | null
+          brand_accent?: string
+          brand_background?: string
+          brand_primary?: string
           city?: string | null
           company_name?: string
           contact_email?: string | null
           contact_phone?: string | null
           country?: string
           country_code?: string | null
-          registration_number_label?: string
-          registration_number?: string
           created_at?: string
           currency?: string
           fiscal_information_confirmed?: boolean
@@ -302,8 +309,13 @@ export type Database = {
           payment_terms?: string | null
           postal_code?: string | null
           profile_completed?: boolean
+          public_description?: string
+          public_logo_url?: string | null
+          public_tagline?: string
           registered_address?: string | null
           registration_details?: string | null
+          registration_number?: string
+          registration_number_label?: string
           share_capital?: string | null
           siren?: string
           siret?: string
@@ -320,11 +332,15 @@ export type Database = {
           activity_code?: string
           bank_name?: string | null
           bic?: string | null
+          brand_accent?: string
+          brand_background?: string
+          brand_primary?: string
           city?: string | null
           company_name?: string
           contact_email?: string | null
           contact_phone?: string | null
           country?: string
+          country_code?: string | null
           created_at?: string
           currency?: string
           fiscal_information_confirmed?: boolean
@@ -335,8 +351,13 @@ export type Database = {
           payment_terms?: string | null
           postal_code?: string | null
           profile_completed?: boolean
+          public_description?: string
+          public_logo_url?: string | null
+          public_tagline?: string
           registered_address?: string | null
           registration_details?: string | null
+          registration_number?: string
+          registration_number_label?: string
           share_capital?: string | null
           siren?: string
           siret?: string
@@ -366,6 +387,7 @@ export type Database = {
           valid_from: string | null
           valid_until: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -736,6 +758,68 @@ export type Database = {
           },
         ]
       }
+      equipment_refrigerant_movements: {
+        Row: {
+          added_kg: number
+          created_at: string
+          equipment_id: string
+          id: string
+          intervention_id: string
+          occurred_on: string
+          recorded_by: string
+          recovered_kg: number
+          refrigerant_code: string
+          report_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_kg?: number
+          created_at?: string
+          equipment_id: string
+          id?: string
+          intervention_id: string
+          occurred_on: string
+          recorded_by: string
+          recovered_kg?: number
+          refrigerant_code: string
+          report_id: string
+        }
+        Update: {
+          added_kg?: number
+          created_at?: string
+          equipment_id?: string
+          id?: string
+          intervention_id?: string
+          occurred_on?: string
+          recorded_by?: string
+          recovered_kg?: number
+          refrigerant_code?: string
+          report_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "equipment_refrigerant_movements_equipment_id_fkey"
+            columns: ["equipment_id"]
+            isOneToOne: false
+            referencedRelation: "equipments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "equipment_refrigerant_movements_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: false
+            referencedRelation: "interventions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "equipment_refrigerant_movements_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: true
+            referencedRelation: "intervention_reports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       equipments: {
         Row: {
           asset_code: string
@@ -881,8 +965,8 @@ export type Database = {
       }
       intervention_operational_costs: {
         Row: {
-          intervention_id: string
           currency: string
+          intervention_id: string
           note: string | null
           other_cost_ht: number
           travel_cost_ht: number
@@ -892,8 +976,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          intervention_id: string
           currency?: string
+          intervention_id: string
           note?: string | null
           other_cost_ht?: number
           travel_cost_ht?: number
@@ -902,8 +986,8 @@ export type Database = {
           updated_by?: string
         }
         Update: {
-          intervention_id?: string
           currency?: string
+          intervention_id?: string
           note?: string | null
           other_cost_ht?: number
           travel_cost_ht?: number
@@ -928,6 +1012,7 @@ export type Database = {
           cancelled_by: string | null
           created_at: string
           created_by: string
+          currency: string
           equipment_id: string | null
           id: string
           intervention_id: string
@@ -945,6 +1030,7 @@ export type Database = {
           cancelled_by?: string | null
           created_at?: string
           created_by?: string
+          currency?: string
           equipment_id?: string | null
           id?: string
           intervention_id: string
@@ -961,6 +1047,7 @@ export type Database = {
           cancelled_by?: string | null
           created_at?: string
           created_by?: string
+          currency?: string
           equipment_id?: string | null
           id?: string
           intervention_id?: string
@@ -1204,14 +1291,14 @@ export type Database = {
           id: string
           invoice_id: string
           item_type: string
-          line_total_ht: number | null
           line_tax_amount: number | null
+          line_total_ht: number | null
           line_total_ttc: number | null
-          tax_rate: number | null
           position: number
           quantity: number
           source_usage_id: string | null
           spare_part_id: string | null
+          tax_rate: number | null
           unit: string
           unit_cost_ht_snapshot: number | null
           unit_price: number
@@ -1224,14 +1311,14 @@ export type Database = {
           id?: string
           invoice_id: string
           item_type: string
-          line_total_ht?: never
           line_tax_amount?: never
+          line_total_ht?: never
           line_total_ttc?: never
-          tax_rate?: number | null
           position: number
           quantity: number
           source_usage_id?: string | null
           spare_part_id?: string | null
+          tax_rate?: number | null
           unit?: string
           unit_cost_ht_snapshot?: number | null
           unit_price: number
@@ -1243,14 +1330,14 @@ export type Database = {
           id?: string
           invoice_id?: string
           item_type?: string
-          line_total_ht?: never
           line_tax_amount?: never
+          line_total_ht?: never
           line_total_ttc?: never
-          tax_rate?: number | null
           position?: number
           quantity?: number
           source_usage_id?: string | null
           spare_part_id?: string | null
+          tax_rate?: number | null
           unit?: string
           unit_cost_ht_snapshot?: number | null
           unit_price?: number
@@ -1443,6 +1530,97 @@ export type Database = {
           },
         ]
       }
+      public_intake_intervention_drafts: {
+        Row: {
+          client_id: string
+          created_at: string
+          created_by: string
+          description: string | null
+          equipment_id: string | null
+          id: string
+          intervention_id: string | null
+          intervention_type: string
+          preferred_timing: string | null
+          request_id: string
+          site_id: string
+          status: string
+          title: string
+          updated_at: string
+          urgency: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          created_at?: string
+          created_by: string
+          description?: string | null
+          equipment_id?: string | null
+          id?: string
+          intervention_id?: string | null
+          intervention_type: string
+          preferred_timing?: string | null
+          request_id: string
+          site_id: string
+          status?: string
+          title: string
+          updated_at?: string
+          urgency: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          equipment_id?: string | null
+          id?: string
+          intervention_id?: string | null
+          intervention_type?: string
+          preferred_timing?: string | null
+          request_id?: string
+          site_id?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          urgency?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "public_intake_intervention_drafts_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "public_intake_intervention_drafts_equipment_client_fk"
+            columns: ["equipment_id", "client_id"]
+            isOneToOne: false
+            referencedRelation: "equipments"
+            referencedColumns: ["id", "client_id"]
+          },
+          {
+            foreignKeyName: "public_intake_intervention_drafts_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: true
+            referencedRelation: "interventions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "public_intake_intervention_drafts_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: true
+            referencedRelation: "public_intake_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "public_intake_intervention_drafts_site_client_fk"
+            columns: ["site_id", "client_id"]
+            isOneToOne: false
+            referencedRelation: "client_sites"
+            referencedColumns: ["id", "client_id"]
+          },
+        ]
+      }
       public_intake_requests: {
         Row: {
           city: string | null
@@ -1455,14 +1633,14 @@ export type Database = {
           equipment: string | null
           equipment_brand: string | null
           equipment_model: string | null
-          installation_address: string | null
-          preferred_timing: string | null
-          symptoms: string | null
           id: string
+          installation_address: string | null
           message: string
           phone: string
+          preferred_timing: string | null
           request_type: string
           status: string
+          symptoms: string | null
           urgency: string
         }
         ComputedFields: never
@@ -1477,14 +1655,14 @@ export type Database = {
           equipment?: string | null
           equipment_brand?: string | null
           equipment_model?: string | null
-          installation_address?: string | null
-          preferred_timing?: string | null
-          symptoms?: string | null
           id?: string
+          installation_address?: string | null
           message: string
           phone: string
+          preferred_timing?: string | null
           request_type: string
           status?: string
+          symptoms?: string | null
           urgency?: string
         }
         Update: {
@@ -1498,15 +1676,209 @@ export type Database = {
           equipment?: string | null
           equipment_brand?: string | null
           equipment_model?: string | null
-          installation_address?: string | null
-          preferred_timing?: string | null
-          symptoms?: string | null
           id?: string
+          installation_address?: string | null
           message?: string
           phone?: string
+          preferred_timing?: string | null
           request_type?: string
           status?: string
+          symptoms?: string | null
           urgency?: string
+        }
+        Relationships: []
+      }
+      public_intake_workflow_events: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          details: NonNullable<Json>
+          event_type: string
+          id: number
+          request_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          event_type: string
+          id?: never
+          request_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          event_type?: string
+          id?: never
+          request_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "public_intake_workflow_events_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "public_intake_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      public_intake_workflows: {
+        Row: {
+          assigned_to: string | null
+          created_at: string
+          created_intervention_id: string | null
+          created_quote_id: string | null
+          id: string
+          internal_note: string | null
+          matched_client_id: string | null
+          matched_equipment_id: string | null
+          matched_site_id: string | null
+          qualification_status: string
+          qualified_at: string | null
+          qualified_by: string | null
+          request_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_to?: string | null
+          created_at?: string
+          created_intervention_id?: string | null
+          created_quote_id?: string | null
+          id?: string
+          internal_note?: string | null
+          matched_client_id?: string | null
+          matched_equipment_id?: string | null
+          matched_site_id?: string | null
+          qualification_status?: string
+          qualified_at?: string | null
+          qualified_by?: string | null
+          request_id: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_to?: string | null
+          created_at?: string
+          created_intervention_id?: string | null
+          created_quote_id?: string | null
+          id?: string
+          internal_note?: string | null
+          matched_client_id?: string | null
+          matched_equipment_id?: string | null
+          matched_site_id?: string | null
+          qualification_status?: string
+          qualified_at?: string | null
+          qualified_by?: string | null
+          request_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "public_intake_workflow_site_client_fk"
+            columns: ["matched_site_id", "matched_client_id"]
+            isOneToOne: false
+            referencedRelation: "client_sites"
+            referencedColumns: ["id", "client_id"]
+          },
+          {
+            foreignKeyName: "public_intake_workflows_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "public_intake_workflows_created_intervention_id_fkey"
+            columns: ["created_intervention_id"]
+            isOneToOne: false
+            referencedRelation: "interventions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "public_intake_workflows_created_quote_id_fkey"
+            columns: ["created_quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "public_intake_workflows_matched_client_id_fkey"
+            columns: ["matched_client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "public_intake_workflows_matched_equipment_fk"
+            columns: ["matched_equipment_id"]
+            isOneToOne: false
+            referencedRelation: "equipments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "public_intake_workflows_matched_site_id_fkey"
+            columns: ["matched_site_id"]
+            isOneToOne: false
+            referencedRelation: "client_sites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "public_intake_workflows_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: true
+            referencedRelation: "public_intake_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      public_site_pages: {
+        Row: {
+          content_blocks: NonNullable<Json>
+          created_at: string
+          display_order: number
+          eyebrow: string
+          hero_text: string
+          hero_title: string
+          id: string
+          is_published: boolean
+          meta_description: string
+          meta_title: string
+          navigation_label: string
+          slug: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          content_blocks?: NonNullable<Json>
+          created_at?: string
+          display_order?: number
+          eyebrow?: string
+          hero_text?: string
+          hero_title?: string
+          id?: string
+          is_published?: boolean
+          meta_description?: string
+          meta_title?: string
+          navigation_label: string
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          content_blocks?: NonNullable<Json>
+          created_at?: string
+          display_order?: number
+          eyebrow?: string
+          hero_text?: string
+          hero_title?: string
+          id?: string
+          is_published?: boolean
+          meta_description?: string
+          meta_title?: string
+          navigation_label?: string
+          slug?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -1857,6 +2229,7 @@ export type Database = {
           payment_terms: string | null
           reference: string
           sent_at: string | null
+          source_intervention_report_id: string | null
           status: string
           subject: string
           updated_at: string
@@ -1883,6 +2256,7 @@ export type Database = {
           payment_terms?: string | null
           reference?: string
           sent_at?: string | null
+          source_intervention_report_id?: string | null
           status?: string
           subject: string
           updated_at?: string
@@ -1908,6 +2282,7 @@ export type Database = {
           payment_terms?: string | null
           reference?: string
           sent_at?: string | null
+          source_intervention_report_id?: string | null
           status?: string
           subject?: string
           updated_at?: string
@@ -1928,55 +2303,14 @@ export type Database = {
             referencedRelation: "interventions"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "quotes_source_intervention_report_id_fkey"
+            columns: ["source_intervention_report_id"]
+            isOneToOne: false
+            referencedRelation: "intervention_reports"
+            referencedColumns: ["id"]
+          },
         ]
-      }
-      public_site_pages: {
-        Row: {
-          content_blocks: Json
-          created_at: string
-          display_order: number
-          eyebrow: string
-          hero_text: string
-          hero_title: string
-          id: string
-          is_published: boolean
-          meta_description: string
-          meta_title: string
-          navigation_label: string
-          slug: string
-          updated_at: string
-        }
-        Insert: {
-          content_blocks?: Json
-          created_at?: string
-          display_order?: number
-          eyebrow?: string
-          hero_text?: string
-          hero_title?: string
-          id?: string
-          is_published?: boolean
-          meta_description?: string
-          meta_title?: string
-          navigation_label: string
-          slug: string
-          updated_at?: string
-        }
-        Update: {
-          content_blocks?: Json
-          created_at?: string
-          display_order?: number
-          eyebrow?: string
-          hero_text?: string
-          hero_title?: string
-          id?: string
-          is_published?: boolean
-          meta_description?: string
-          meta_title?: string
-          navigation_label?: string
-          slug?: string
-          updated_at?: string
-        }
-        Relationships: []
       }
       service_catalog: {
         Row: {
@@ -2110,6 +2444,7 @@ export type Database = {
           category: string
           created_at: string
           created_by: string | null
+          currency: string
           current_stock: number
           designation: string
           id: string
@@ -2127,6 +2462,7 @@ export type Database = {
           category?: string
           created_at?: string
           created_by?: string | null
+          currency?: string
           current_stock?: number
           designation: string
           id?: string
@@ -2143,6 +2479,7 @@ export type Database = {
           category?: string
           created_at?: string
           created_by?: string | null
+          currency?: string
           current_stock?: number
           designation?: string
           id?: string
@@ -2923,8 +3260,6 @@ export type Database = {
           contact_phone: string | null
           country: string | null
           country_code: string | null
-          registration_number_label: string | null
-          registration_number: string | null
           currency: string | null
           fiscal_information_confirmed: boolean | null
           legal_form: string | null
@@ -2933,6 +3268,8 @@ export type Database = {
           postal_code: string | null
           registered_address: string | null
           registration_details: string | null
+          registration_number: string | null
+          registration_number_label: string | null
           share_capital: string | null
           siren: string | null
           siret: string | null
@@ -2951,8 +3288,6 @@ export type Database = {
           contact_phone?: string | null
           country?: string | null
           country_code?: string | null
-          registration_number_label?: string | null
-          registration_number?: string | null
           currency?: string | null
           fiscal_information_confirmed?: boolean | null
           legal_form?: string | null
@@ -2961,6 +3296,8 @@ export type Database = {
           postal_code?: string | null
           registered_address?: string | null
           registration_details?: string | null
+          registration_number?: string | null
+          registration_number_label?: string | null
           share_capital?: string | null
           siren?: string | null
           siret?: string | null
@@ -2977,6 +3314,7 @@ export type Database = {
           contact_email?: string | null
           contact_phone?: string | null
           country?: string | null
+          country_code?: string | null
           currency?: string | null
           fiscal_information_confirmed?: boolean | null
           legal_form?: string | null
@@ -2985,6 +3323,8 @@ export type Database = {
           postal_code?: string | null
           registered_address?: string | null
           registration_details?: string | null
+          registration_number?: string | null
+          registration_number_label?: string | null
           share_capital?: string | null
           siren?: string | null
           siret?: string | null
@@ -2998,47 +3338,17 @@ export type Database = {
       }
     }
     Functions: {
-      set_company_tax_rate_default: { Args: { p_tax_rate_id: string }; Returns: undefined }
-      get_company_timezone: {
-        Args: Record<PropertyKey, never>
-        Returns: string | null
-      }
-      get_public_site_content: {
-        Args: Record<PropertyKey, never>
-        Returns: Json
-      }
-      get_public_company_profile: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          company_name: string
-          country: string
-          activity_code: string
-          siren: string
-          siret: string
-          vat_number: string
-          legal_form: string
-          registration_details: string
-          legal_mentions: string
-          contact_phone: string
-          contact_email: string
-          website: string
-          registered_address: string
-          postal_code: string
-          city: string
-          public_tagline: string
-          public_description: string
-          public_logo_url: string
-          brand_primary: string
-          brand_accent: string
-          brand_background: string
-          country_code: string
-          registration_number_label: string
-          registration_number: string
-        }[]
-      }
       cancel_intervention_part_usage: {
         Args: { p_reason: string; p_usage_id: string }
         Returns: undefined
+      }
+      check_technician_assignment_availability: {
+        Args: {
+          p_planned_end: string
+          p_planned_start: string
+          p_technician_id: string
+        }
+        Returns: Json
       }
       claim_notification_email_batch: {
         Args: { p_limit?: number }
@@ -3051,38 +3361,28 @@ export type Database = {
           title: string
         }[]
       }
-      confirm_quote_email_sent: { Args: { p_quote_id: string }; Returns: Json }
-      convert_public_intake_request: {
-        Args: { p_create_client?: boolean; p_existing_client_id?: string | null; p_request_id: string }
-        Returns: Json
-      }
-      create_site_from_public_intake_request: {
-        Args: { p_address: string; p_city: string; p_request_id: string; p_site_name: string }
-        Returns: Json
-      }
-      create_equipment_from_public_intake_request: {
-        Args: { p_category: string; p_designation: string; p_request_id: string }
-        Returns: Json
-      }
-      link_equipment_to_public_intake_request: {
-        Args: { p_equipment_id: string; p_request_id: string }
-        Returns: Json
-      }
-      create_public_intake_intervention_draft: {
-        Args: { p_request_id: string }
-        Returns: Json
-      }
-      preview_public_intake_draft_assignment: {
-        Args: { p_draft_id: string; p_end_time: string; p_local_date: string; p_start_time: string; p_technician_id: string }
-        Returns: Json
-      }
       confirm_public_intake_intervention_draft: {
-        Args: { p_draft_id: string; p_end_time: string; p_local_date: string; p_start_time: string; p_technician_id: string }
+        Args: {
+          p_draft_id: string
+          p_end_time: string
+          p_local_date: string
+          p_start_time: string
+          p_technician_id: string
+        }
         Returns: Json
       }
+      confirm_quote_email_sent: { Args: { p_quote_id: string }; Returns: Json }
       consume_public_intake_rate_limit: {
         Args: { _ip_hash: string }
         Returns: boolean
+      }
+      convert_public_intake_request: {
+        Args: {
+          p_create_client?: boolean
+          p_existing_client_id?: string
+          p_request_id: string
+        }
+        Returns: Json
       }
       create_contract: {
         Args: {
@@ -3096,6 +3396,14 @@ export type Database = {
           _start_date: string
         }
         Returns: string
+      }
+      create_equipment_from_public_intake_request: {
+        Args: {
+          p_category: string
+          p_designation: string
+          p_request_id: string
+        }
+        Returns: Json
       }
       create_intervention_from_contract_visit: {
         Args: {
@@ -3112,8 +3420,8 @@ export type Database = {
         Args: { _due_date?: string; _quote_id: string }
         Returns: string
       }
-      preview_customer_invoice_issue: {
-        Args: { p_invoice_id: string }
+      create_public_intake_intervention_draft: {
+        Args: { p_request_id: string }
         Returns: Json
       }
       create_purchase_order: {
@@ -3126,6 +3434,19 @@ export type Database = {
           p_supplier_id: string
         }
         Returns: string
+      }
+      create_quote_draft_from_validated_intervention_report: {
+        Args: { p_report_id: string }
+        Returns: string
+      }
+      create_site_from_public_intake_request: {
+        Args: {
+          p_address: string
+          p_city: string
+          p_request_id: string
+          p_site_name: string
+        }
+        Returns: Json
       }
       generate_contract_visits: {
         Args: { p_contract_id: string }
@@ -3147,11 +3468,48 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      get_company_timezone: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       get_equipment_internal_notes: {
         Args: { p_equipment_id: string }
         Returns: string
       }
       get_notification_email_queue_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_public_company_profile: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          activity_code: string
+          brand_accent: string
+          brand_background: string
+          brand_primary: string
+          city: string
+          company_name: string
+          contact_email: string
+          contact_phone: string
+          country: string
+          country_code: string
+          legal_form: string
+          legal_mentions: string
+          postal_code: string
+          public_description: string
+          public_logo_url: string
+          public_tagline: string
+          registered_address: string
+          registration_details: string
+          registration_number: string
+          registration_number_label: string
+          siren: string
+          siret: string
+          vat_number: string
+          website: string
+        }[]
+      }
+      get_public_site_content: {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
@@ -3163,6 +3521,10 @@ export type Database = {
         Returns: boolean
       }
       is_profile_active: { Args: { _user_id?: string }; Returns: boolean }
+      link_equipment_to_public_intake_request: {
+        Args: { p_equipment_id: string; p_request_id: string }
+        Returns: Json
+      }
       list_active_technicians: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3170,10 +3532,6 @@ export type Database = {
           nom: string
           prenom: string
         }[]
-      }
-      check_technician_assignment_availability: {
-        Args: { p_planned_end: string; p_planned_start: string; p_technician_id: string }
-        Returns: Json
       }
       list_employee_planning_interventions: {
         Args: { p_ends_at: string; p_starts_at: string }
@@ -3206,6 +3564,20 @@ export type Database = {
           starts_at: string
           technician_id: string
         }[]
+      }
+      preview_customer_invoice_issue: {
+        Args: { p_invoice_id: string }
+        Returns: Json
+      }
+      preview_public_intake_draft_assignment: {
+        Args: {
+          p_draft_id: string
+          p_end_time: string
+          p_local_date: string
+          p_start_time: string
+          p_technician_id: string
+        }
+        Returns: Json
       }
       receive_purchase_order: {
         Args: {
@@ -3291,6 +3663,10 @@ export type Database = {
           p_reversal_date?: string
         }
         Returns: string
+      }
+      set_company_tax_rate_default: {
+        Args: { p_tax_rate_id: string }
+        Returns: undefined
       }
       submit_purchase_order: {
         Args: { p_order_id: string }
