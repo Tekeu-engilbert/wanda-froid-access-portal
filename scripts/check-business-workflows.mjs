@@ -12,6 +12,9 @@ const checks = [
   ["src/components/real-quote-detail.tsx", ['from("quote_items")', ".insert(", ".delete(", 'from("quotes")', ".update("]],
   ["src/components/real-contracts-page.tsx", ['rpc("create_contract"', 'from("contract_visits")', ".update("]],
   ["src/components/real-invoices-page.tsx", ['rpc("create_invoice_draft_from_quote"', "preview_customer_invoice_issue"]],
+  ["src/components/admin-users-page.tsx", ['action: "set-active"', "user_id: profile.id", "active: nextActive"]],
+  ["supabase/functions/admin-user-management/index.ts", ['if (action === "set-active")', "userId === caller.id", '.from("profiles").update({ actif: nextActive })']],
+  ["supabase/migrations/20261210160000_profiles_status_server_only.sql", ["revoke update (actif)", "from authenticated"]],
 ];
 
 const failures = [];
