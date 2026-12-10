@@ -122,33 +122,34 @@ Le fichier `supabase/migrations/20261210120000_neutral_public_brand_defaults.sql
 
 ## 5. Vérifications déjà passées
 
-Les workflows CI du dépôt exécutent :
-- vérification des Edge Functions ;
+Les workflows CI du dépôt exécutent désormais :
+- vérification Deno des Edge Functions ;
+- contrôle automatique des identifiants WANDA FROID, des chemins de logos spécifiques et des fuseaux horaires fixes dans le code actif ;
 - ESLint ;
 - tests unitaires ;
 - build ;
-- tests navigateur Playwright multi-rôles.
+- tests navigateur Playwright multi-rôles, avec scénarios supplémentaires sur un viewport mobile de 390 × 844.
 
-Les exécutions des commits de gestion éditoriale des pages (dont les pages d'accueil, services et audiences) ont réussi, y compris les tests navigateur multi-rôles.
+Les validations précédentes de gestion éditoriale, de rendu des métadonnées SEO, de palette publique configurable et de parcours multi-rôles ont réussi. Le scénario mobile a également passé une exécution complète. Les commits les plus récents de neutralisation des exports, des identifiants de test et de la migration de palette doivent encore terminer leur propre pipeline avant validation finale.
 
-Le commit de correction du formulaire public et le commit de correction des textes génériques sont en cours de validation CI au moment de cette mise à jour documentaire. Ne pas annoncer leur réussite avant la fin de tous les jobs.
-
-Les tests navigateur multi-rôles utilisent des réponses Supabase contrôlées ; ils ne prouvent pas à eux seuls qu'une nouvelle installation Supabase indépendante fonctionne réellement.
+Les tests navigateur utilisent des réponses Supabase contrôlées ; ils ne prouvent pas à eux seuls qu'une nouvelle installation Supabase indépendante fonctionne réellement.
 
 ## 6. Contrôles encore obligatoires avant déclaration « prêt »
 
-- [ ] Terminer la CI du dernier commit et vérifier tous les jobs.
-- [ ] Faire un inventaire final des noms, URL, logos, identifiants et valeurs propres à WANDA FROID qui resteraient codés en dur dans les parcours actifs.
-- [ ] Tester une installation vierge sur un projet Supabase distinct, sans toucher au projet `teko-test`.
-- [ ] Créer un compte administrateur sur cette instance propre et terminer l'assistant/configuration initiale.
-- [ ] Configurer une entreprise fictive et vérifier l'affichage de son identité sur la vitrine, l'ERP, les devis, les rapports et les PDF.
+- [ ] Terminer la CI du dernier commit et vérifier tous les jobs, y compris le scénario mobile.
+- [x] Retirer les identifiants WANDA FROID des parcours actifs contrôlés et ajouter un garde-fou CI pour empêcher leur réintroduction.
+- [ ] Tester une installation vierge sur un projet ou une branche Supabase distincte, sans toucher aux données de `teko-test`.
+- [ ] Créer le premier administrateur avec `supabase/bootstrap/first-admin.sql`, puis vérifier une connexion réelle.
+- [ ] Configurer une entreprise fictive et vérifier son identité sur la vitrine, la connexion, l'ERP, le portail client, les devis, les rapports et les PDF.
 - [ ] Tester les cinq rôles et les comptes multi-rôles avec de vraies sessions Auth et les règles RLS.
-- [ ] Tester l'envoi réel du formulaire public avec les secrets et domaines autorisés, puis vérifier la création de la demande dans l'ERP.
-- [ ] Vérifier les créations, modifications, affectations, absences, interventions et rapports sur des données de test.
-- [ ] Finaliser le SEO côté serveur et contrôler les balises HTML initiales.
-- [ ] Tester ordinateur et téléphone, navigation clavier, formulaires, liens, images et erreurs réseau.
+- [ ] Déployer les dernières versions des Edge Functions sur l'instance cible et tester l'envoi réel du formulaire public avec ses secrets et domaines autorisés.
+- [ ] Vérifier la création d'une demande publique dans l'ERP, puis les créations, modifications, affectations, absences, interventions et rapports sur des données de test.
+- [x] Charger les titres et descriptions SEO configurés dans les métadonnées des routes côté serveur ; il reste à vérifier le HTML publié.
+- [ ] Vérifier le rendu du contenu éditorial complet, encore hydraté côté navigateur, et contrôler les aperçus sociaux.
+- [ ] Tester sur de vrais ordinateurs et téléphones, navigation clavier, formulaires, liens, images et erreurs réseau. Les tests mobiles Playwright ne remplacent pas ces essais physiques.
 - [ ] Faire valider les informations légales/fiscales et la politique de confidentialité propres à l'entreprise.
-- [ ] Vérifier hébergement réel, domaine, HTTPS, sauvegardes et restauration.
+- [ ] Vérifier l'hébergement réel, le domaine, HTTPS, les sauvegardes et la restauration.
+- [ ] Appliquer la migration de palette neutre à `teko-test` uniquement après accord explicite ; elle n'est pas nécessaire pour une nouvelle installation qui applique toutes les migrations du dépôt.
 
 ## 7. Règles de protection des données existantes
 
