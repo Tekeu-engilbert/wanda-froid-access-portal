@@ -10,9 +10,9 @@ import { authErrorMessage } from "@/lib/auth-messages";
 export const Route = createFileRoute("/mot-de-passe-oublie")({
   head: () => ({
     meta: [
-      { title: "Mot de passe oublié — Wanda Froid" },
+      { title: "Mot de passe oublié — Votre entreprise" },
       { name: "description", content: "Recevoir un lien pour choisir un nouveau mot de passe." },
-      { property: "og:title", content: "Mot de passe oublié — Wanda Froid" },
+      { property: "og:title", content: "Mot de passe oublié — Votre entreprise" },
       { property: "og:description", content: "Recevoir un lien pour choisir un nouveau mot de passe." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
