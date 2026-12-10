@@ -24,7 +24,7 @@ export function ServiceCatalogAdminPage() {
   const [feedback, setFeedback] = useState<string | null>(null);
   async function load() {
     setLoading(true);
-    const { data, error } = await supabase.from("service_catalog").select("*").order("display_order").order("name");
+    const { data, error } = await supabase.from("service_catalog").select("id,name,category,description,price_ht,unit,currency,active,published,display_order,created_at,updated_at").order("display_order").order("name");
     if (error) setFeedback(error.message);
     else setOffers((data ?? []) as Offer[]);
     setLoading(false);
@@ -57,7 +57,6 @@ export function ServiceCatalogAdminPage() {
       pricing_mode: form.pricing_mode, price_amount: amount, currency: "EUR",
       price_unit: form.price_unit.trim() || null, duration_label: form.duration_label.trim() || null,
       is_featured: form.is_featured, is_published: form.is_published, display_order: Number(form.display_order),
-      updated_at: new Date().toISOString(),
     };
     const result = editingId
       ? await supabase.from("service_catalog").update(payload).eq("id", editingId)
