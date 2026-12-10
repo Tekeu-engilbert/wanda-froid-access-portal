@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { IndividualsPage, PublicLayout } from "@/components/public-site";
-import { ManagedPageSections } from "@/components/managed-page-sections";
 
 export const Route = createFileRoute("/particuliers")({
   head: () => ({ meta: [
@@ -9,5 +8,5 @@ export const Route = createFileRoute("/particuliers")({
     { property: "og:title", content: "Solutions pour les particuliers | Climatisation" },
     { property: "og:description", content: "Prestations de climatisation et de froid domestique pour les particuliers." },
   ]}),
-  component: () => <PublicLayout><><IndividualsPage /><ManagedPageSections slug="particuliers" /></></PublicLayout>,
+  component: () => <PublicLayout><IndividualsPage /></PublicLayout>,
 });
