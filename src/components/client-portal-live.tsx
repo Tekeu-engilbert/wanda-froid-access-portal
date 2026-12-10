@@ -231,8 +231,8 @@ export function ClientPortalLivePage({ page }: { page: string }) {
           .eq("id", authData.user.id)
           .maybeSingle();
         if (profileError) throw profileError;
-        if (!profile || !profile.actif) throw new Error(`Votre profil est inactif. Contactez ${company.name}.`);
-        if (!profile.client_id) throw new Error(`Votre compte n’est pas encore rattaché à une fiche client. Contactez ${company.name} pour finaliser son activation.`);
+        if (!profile || !profile.actif) throw new Error("Votre profil est inactif. Contactez l’administrateur de votre entreprise.");
+        if (!profile.client_id) throw new Error("Votre compte n’est pas encore rattaché à une fiche client. Contactez l’administrateur de votre entreprise pour finaliser son activation.");
 
         const [clientResult, sitesResult, equipmentResult, requestsResult, offersResult, trackingResult, quoteTrackingResult, contractTrackingResult] = await Promise.all([
           supabase.from("clients")
