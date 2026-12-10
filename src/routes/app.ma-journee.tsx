@@ -25,7 +25,7 @@ const statusLabels: Record<string, string> = {
 const urgencyLabels: Record<string, string> = { normale: "Normale", urgente: "Urgente", critique: "Critique" };
 
 export const Route = createFileRoute("/app/ma-journee")({
-  head: () => ({ meta: [{ title: "Ma journée — Wanda Froid" }] }),
+  head: () => ({ meta: [{ title: "Ma journée" }] }),
   component: MyDay,
 });
 
