@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useRole } from "@/lib/role-context";
 
 export const Route = createFileRoute("/app/tableau-de-bord")({
-  head: () => ({ meta: [{ title: "Tableau de bord — Wanda Froid" }] }),
+  head: () => ({ meta: [{ title: "Tableau de bord" }] }),
   component: Dashboard,
 });
 
@@ -96,7 +96,7 @@ function Dashboard() {
         <div>
           <h1 className="text-2xl font-bold text-navy sm:text-3xl">Tableau de bord</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Vue d'ensemble des données enregistrées dans l'espace WANDA FROID.
+            Vue d'ensemble des données enregistrées dans votre entreprise.
           </p>
         </div>
         <Button variant="outline" onClick={() => void loadDashboard()} disabled={loading}>
