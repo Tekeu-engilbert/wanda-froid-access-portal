@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { useRole } from "@/lib/role-context";
+import { useCompanyTimezone } from "@/lib/use-company-timezone";
 
 export const Route = createFileRoute("/app/tableau-de-bord")({
   head: () => ({ meta: [{ title: "Tableau de bord" }] }),
@@ -25,6 +26,7 @@ type DashboardCounts = {
 };
 
 function Dashboard() {
+  const { timeZone } = useCompanyTimezone();
   const { roles } = useRole();
   const canViewCommercial = roles.includes("admin") || roles.includes("secretaire");
   const [counts, setCounts] = useState<DashboardCounts | null>(null);
@@ -34,7 +36,7 @@ function Dashboard() {
   const loadDashboard = useCallback(async () => {
     setLoading(true);
     setError("");
-    const parisToday = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    const businessToday = new Intl.DateTimeFormat("sv-SE", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
     const results = await Promise.all([
       supabase.from("clients").select("id", { count: "exact", head: true }),
       supabase.from("equipments").select("id", { count: "exact", head: true }),
@@ -44,8 +46,8 @@ function Dashboard() {
       supabase.from("quotes").select("id", { count: "exact", head: true }),
       ...(canViewCommercial ? [
         supabase.from("quotes").select("id", { count: "exact", head: true }).eq("status", "envoye"),
-        supabase.from("quotes").select("id", { count: "exact", head: true }).eq("status", "envoye").not("next_reminder_at", "is", null).lte("next_reminder_at", parisToday),
-        supabase.from("quotes").select("id", { count: "exact", head: true }).eq("status", "envoye").not("valid_until", "is", null).lt("valid_until", parisToday),
+        supabase.from("quotes").select("id", { count: "exact", head: true }).eq("status", "envoye").not("next_reminder_at", "is", null).lte("next_reminder_at", businessToday),
+        supabase.from("quotes").select("id", { count: "exact", head: true }).eq("status", "envoye").not("valid_until", "is", null).lt("valid_until", businessToday),
         supabase.from("invoices").select("id", { count: "exact", head: true }).eq("status", "brouillon"),
       ] : []),
     ]);
@@ -69,7 +71,7 @@ function Dashboard() {
       });
     }
     setLoading(false);
-  }, [canViewCommercial]);
+  }, [canViewCommercial, timeZone]);
 
   useEffect(() => {
     void loadDashboard();
