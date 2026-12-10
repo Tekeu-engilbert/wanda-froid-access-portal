@@ -371,6 +371,60 @@ try {
     passed += 1;
     await context.close();
   }
+
+  // Admin client creation: exercise the form, Supabase request and success feedback.
+  const crudContext = await browser.newContext();
+  const crudPage = await crudContext.newPage();
+  const createdClientId = "00000000-0000-4000-8000-000000000099";
+  let capturedClientPayload = null;
+  await crudPage.route(`https://${projectRef}.supabase.co/**`, async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const headers = { ...corsHeaders, "content-type": "application/json" };
+    if (request.method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+    } else if (url.pathname === "/auth/v1/user") {
+      await route.fulfill({ status: 200, headers, body: JSON.stringify(user) });
+    } else if (url.pathname === "/rest/v1/rpc/is_profile_active") {
+      await route.fulfill({ status: 200, headers, body: "true" });
+    } else if (url.pathname === "/rest/v1/user_roles") {
+      await route.fulfill({ status: 200, headers, body: JSON.stringify([{ role: "admin" }]) });
+    } else if (url.pathname === "/rest/v1/clients" && request.method() === "POST") {
+      capturedClientPayload = request.postDataJSON();
+      await route.fulfill({
+        status: 201,
+        headers: { ...headers, "content-range": "0-0/*" },
+        body: JSON.stringify({
+          id: createdClientId,
+          ...capturedClientPayload,
+          status: "actif",
+          created_at: "2026-12-10T00:00:00.000Z",
+          updated_at: "2026-12-10T00:00:00.000Z",
+        }),
+      });
+    } else if (url.pathname.startsWith("/rest/v1/")) {
+      await route.fulfill({ status: 200, headers, body: "[]" });
+    } else {
+      await route.fulfill({ status: 200, headers, body: JSON.stringify({}) });
+    }
+  });
+  await crudPage.addInitScript(
+    ({ key, value }) => window.localStorage.setItem(key, JSON.stringify(value)),
+    { key: storageKey, value: session },
+  );
+  await crudPage.goto(`${baseUrl}/app/clients`, { waitUntil: "domcontentloaded" });
+  await crudPage.getByRole("button", { name: "Nouveau client" }).click();
+  const clientForm = crudPage.locator("form");
+  await clientForm.locator("input").nth(0).fill("Client E2E Test");
+  await clientForm.locator("input").nth(2).fill("+33123456789");
+  await crudPage.getByRole("button", { name: "Enregistrer le client" }).click();
+  await crudPage.getByText("Fiche client enregistrée dans la base de cette entreprise.").waitFor({ state: "visible", timeout: 7000 });
+  if (!capturedClientPayload || capturedClientPayload.display_name !== "Client E2E Test" || capturedClientPayload.phone !== "+33123456789") {
+    throw new Error("La création client n'a pas envoyé les données attendues à Supabase.");
+  }
+  console.log("✓ Création client : formulaire, requête Supabase et confirmation");
+  passed += 1;
+  await crudContext.close();
 } finally {
   await browser.close();
 }
