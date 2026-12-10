@@ -153,8 +153,10 @@ Le workflow `.github/workflows/validate.yml` exécute :
 3. Tests unitaires.
 4. Compilation de l'application.
 5. Tests navigateur Playwright.
+6. Contrôle des 158 migrations SQL (noms, versions uniques et ordre chronologique) avec `scripts/check-migrations.mjs`.
+7. Garde-fou de présence des opérations principales de 11 modules métier avec `scripts/check-business-workflows.mjs`.
 
-Les tests navigateur multi-rôles interceptent les appels Supabase avec des réponses contrôlées. Ils valident les redirections, les permissions et l'absence de l'ancien accès démo ; **ils ne remplacent pas les essais d'écriture avec une vraie session Auth sur le projet Supabase**.
+Les tests navigateur multi-rôles interceptent les appels Supabase avec des réponses contrôlées. Ils valident les redirections, les permissions, l'absence de l'ancien accès démo et le rendu mobile des dix pages publiques. Ils ne remplacent pas les essais d'écriture avec une vraie session Auth sur le projet Supabase. Le contrôle des modules métier est statique : il vérifie que les formulaires et appels de création/modification attendus existent dans le code, pas qu'ils fonctionnent contre une base réelle.
 
 Un contrôle transactionnel RLS (insert/update, puis rollback) a aussi été réalisé directement sur le projet pour les opérations Client, Site et Équipement.
 
