@@ -46,7 +46,7 @@ export function RealQuoteDetail({id}:{id:string}) {
  const [followUpDraft,setFollowUpDraft]=useState({date:"",note:""});
  const quoteQuery=useQuery({queryKey:["business","quotes",id],queryFn:async()=>{const {data,error}=await supabase.from("quotes").select("*").eq("id",id).single();if(error)throw error;return data as Quote;}});
  const quote=quoteQuery.data;
- useEffect(()=>{if(quote)setFollowUpDraft({date:(quote as any).next_reminder_at??"",note:(quote as any).follow_up_note??""});},[quote?.id,(quote as any)?.next_reminder_at,(quote as any)?.follow_up_note]);
+ useEffect(()=>{if(quote)setFollowUpDraft({date:(quote as any).next_reminder_at??"",note:(quote as any).follow_up_note??""});},[quote]);
  const canEdit=canManage&&!(quote as any)?.archived_at;
  const reportQuery=useQuery({
   queryKey:["business","quotes",id,"validated-intervention-report",quote?.intervention_id],
