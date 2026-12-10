@@ -126,9 +126,19 @@ Le fichier `supabase/migrations/20261210120000_neutral_public_brand_defaults.sql
 
 ### 4.7 Écart entre le dépôt et le projet Supabase actuellement utilisé
 
-Le dépôt `main` contient 170 migrations et l'installation locale vierge les applique toutes avec succès. Le projet cloud `teko-test` en a 158 enregistrées : 12 migrations sont en attente. Elles ne sont pas appliquées automatiquement. En conséquence, certaines corrections présentes dans le dépôt ne sont pas encore actives sur le projet cloud : calcul TTC du portail client, fonctions SQL utilisant le fuseau horaire configuré, restriction serveur de la modification du statut des profils et assertions de sécurité. Les tables clients, équipements, interventions, devis, factures et demandes publiques sont actuellement vides ; seul le compte administrateur est présent. Les tests métier réels avec des clients et techniciens ne peuvent donc pas être considérés comme effectués.
+Le dépôt main contient 171 migrations et les 171 versions correspondantes sont enregistrées dans teko-test : aucune migration du dépôt ne reste en attente. Le projet Supabase est ACTIVE_HEALTHY. Les tables contiennent actuellement un seul profil administrateur et un rôle, mais aucun client, équipement, intervention, devis, facture ni demande publique. Dix pages vitrine et une ligne de paramètres entreprise existent. Les tests avec de vrais dossiers métier et plusieurs comptes Auth restent donc à réaliser ; aucune donnée de démonstration n'a été injectée dans la base réelle.
 
-Le nouveau code de l'interface de gestion des utilisateurs appelle l'action `set-active` de l'Edge Function `admin-user-management`. La version actuellement déployée sur `teko-test` est encore la version 35, antérieure à cette action. Tant que la fonction n'est pas redéployée, le changement de statut des comptes depuis l'aperçu récent n'est pas validé. La migration `20261210160000_profiles_status_server_only.sql` n'est pas non plus appliquée à `teko-test`.
+La fonction admin-user-management est déployée en version 36. Les cinq Edge Functions sont actives et leurs fichiers index.ts distants ont été comparés aux fichiers main : les cinq contenus correspondent exactement.
+
+
+### 4.8 Constats supplémentaires du contrôle global
+
+- Le contrôle SQL ne trouve aucune table publique sans RLS activé ou sans politique déclarée. Cela vérifie la présence du mécanisme, pas la justesse de chaque autorisation ; les tests d'isolement par rôle et par client avec de vraies sessions restent obligatoires.
+- Le contrôle de sécurité Supabase remonte deux fonctions SECURITY DEFINER exécutables par anon, quatre exécutables par authenticated et la protection des mots de passe compromis désactivée. Les RPC de vitrine sont publiques par conception et doivent être limitées à des champs publics ; les autres fonctions doivent conserver leurs contrôles internes d'identité active et de rôle. Les privilèges exacts et la configuration Auth restent à valider avant production.
+- Le contrôle de performance remonte 26 clés étrangères sans index, 16 avertissements de réévaluation de fonctions Auth dans les politiques RLS et 101 index non utilisés. Les index non utilisés ne doivent pas être supprimés sans mesure réelle de charge ; les clés étrangères et politiques doivent être revues par priorité.
+- ESLint passe sans erreur, mais signale 138 avertissements (types any, dépendances de hooks React, Fast Refresh et regex). Le seuil CI est de 140 avertissements : la marge n'est que de deux. Les avertissements de dépendances useEffect doivent être revus car ils peuvent masquer des actualisations manquantes.
+- GitHub signale la dépréciation de Node.js 20 dans certaines actions du workflow et des avertissements de dépendances Deno. À planifier pour éviter une future rupture CI.
+- La configuration réelle des secrets PUBLIC_SITE_ORIGINS, PUBLIC_INTAKE_RATE_LIMIT_SALT, de l'envoi d'e-mails et du SMTP n'est pas vérifiable par la seule comparaison du code ; le formulaire public et les e-mails ne sont donc pas certifiés en conditions réelles.
 
 ## 5. Vérifications déjà passées
 
@@ -146,9 +156,9 @@ Les workflows CI du dépôt exécutent désormais :
 - parcours mobile sans connexion sur les dix pages publiques, avec contrôle du titre principal, des erreurs JavaScript et du débordement horizontal ;
 - navigation de la vitrine vers la vraie route de connexion, puis vers la récupération du mot de passe (navigation contrôlée, sans envoi réel d'e-mail).
 
-Le workflow CI `48537858301` a réussi le 10 décembre 2026 : les 170 migrations du dépôt ont été appliquées sur une instance Supabase locale vierge, puis le schéma `public,private` a passé `supabase db lint`. Le même workflow a validé les Edge Functions, les garde-fous de portabilité et de statut de compte, ESLint (0 erreur, 138 avertissements), 65 tests unitaires dans 11 fichiers, le build et 61 scénarios Playwright multi-rôles. Les tests navigateur utilisent des réponses Supabase contrôlées et le serveur Vite de développement après compilation ; ils ne remplacent ni les essais avec de vrais comptes Auth et des données réelles, ni un test navigateur sur l'hébergement final.
+Le workflow CI 48538348752 a réussi le 10 décembre 2026 : les 171 migrations du dépôt ont été appliquées sur une instance Supabase locale vierge, puis le schéma public,private a passé supabase db lint. Le même workflow a validé les cinq Edge Functions avec Deno, les garde-fous statiques, ESLint (0 erreur, 138 avertissements), 65 tests unitaires dans 11 fichiers, les builds et 61 scénarios Playwright multi-rôles. Les tests navigateur interceptent les appels Supabase et simulent les réponses : ils vérifient les écrans, les permissions d'interface, la création client et le transfert du formulaire, mais ne prouvent pas que les écritures réussissent dans la base cloud réelle.
 
-Le projet Supabase `teko-test` a été relu sans modification : statut `ACTIVE_HEALTHY`, 158 migrations enregistrées et 12 migrations du dépôt en attente d'application. Les cinq Edge Functions sont actives. Attention : `admin-user-management` est encore sur la version distante 35 ; le nouveau code de `main` ajoute l'action sécurisée `set-active` et n'a pas encore été déployé. Le projet Lovable connecté pointe sur le commit GitHub `0a3447d31495c67edeeabbf587917c383f6951cd` ; l'aperçu à utiliser reste l'adresse `id-preview--...`, pas l'ancien `id-preview-1--...`.
+Le projet Supabase teko-test est synchronisé : statut ACTIVE_HEALTHY, 171 migrations enregistrées et aucune en attente. Les cinq Edge Functions sont actives et leur source distante correspond au dépôt main. Le projet Lovable connecté pointe sur le commit c9b8bcb34068bd8934a970d09bd2113fe08f5f57 ; l'aperçu à utiliser reste l'adresse id-preview--..., pas l'ancien id-preview-1--....
 
 Les anciens pipelines restent un historique ; le contrôle de référence est `48537858301` et couvre 171 migrations sur une base locale vierge.
 
@@ -158,19 +168,19 @@ Les tests navigateur utilisent des réponses Supabase contrôlées ; ils ne prou
 
 - [x] Terminer la CI des dernières modifications de rentabilité et vérifier les jobs du pipeline, y compris le scénario mobile.
 - [x] Retirer les identifiants WANDA FROID des parcours actifs contrôlés et ajouter un garde-fou CI pour empêcher leur réintroduction.
-- [x] Contrôler automatiquement les noms, versions uniques et l'ordre des 170 migrations SQL du dépôt ; vérifier séparément les 158 migrations enregistrées dans `teko-test` et identifier les 12 migrations en attente, sans les appliquer.
+- [x] Contrôler les 171 migrations du dépôt et confirmer que les 171 versions correspondantes sont enregistrées dans teko-test.
 - [x] Ajouter un garde-fou CI sur les opérations de base des 11 modules métier ; ce contrôle est statique et ne prouve pas les écritures réelles.
 - [x] Parcourir les dix pages publiques sur un viewport mobile Playwright et contrôler les erreurs JavaScript et débordements.
 - [x] Vérifier par Playwright les 61 scénarios de navigation, restrictions d'accès et formulaires simulés, y compris les tableaux de bord, la boîte de réception des demandes, les huit rubriques du portail client, les documents et les redirections.
 - [x] Corriger le blocage d'accès à l'éditeur du site vitrine pour l'administrateur.
 - [x] Corriger et tester les redirections des rubriques Documents et des anciens liens terrain pour éviter leur blocage par le contrôle de fonctionnalités.
 - [x] Corriger le code source de l'export des rapports pour limiter les droits aux administrateurs, secrétaires et techniciens affectés ; le rôle employé est exclu. La version Edge Function active doit encore être comparée au code et redéployée si nécessaire.
-- [x] Appliquer les 170 migrations sur une instance Supabase locale vierge dans le workflow CI, puis contrôler le schéma `public,private` avec `supabase db lint` (workflow `48527598065`, réussite le 10 décembre 2026).
+- [x] Appliquer les 171 migrations sur une instance Supabase locale vierge et contrôler le schéma public,private avec supabase db lint (workflow 48538348752, réussite le 10 décembre 2026).
 - [ ] Tester une installation vierge sur un projet Supabase cloud distinct, sans toucher aux données de `teko-test` (aucune branche payante n'a été créée).
 - [ ] Créer le premier administrateur avec `supabase/bootstrap/first-admin.sql`, puis vérifier une connexion réelle.
 - [ ] Configurer une entreprise fictive et vérifier son identité sur la vitrine, la connexion, l'ERP, le portail client, les devis, les rapports et les PDF.
-- [ ] Tester les cinq rôles et les comptes multi-rôles avec de vraies sessions Auth et les règles RLS ; les 50 tests Playwright utilisent des identités et réponses Supabase simulées.
-- [ ] Déployer la nouvelle version de `admin-user-management` après autorisation : la version distante 35 ne contient pas encore l'action `set-active` utilisée par le nouveau code de l'interface.
+- [ ] Tester les cinq rôles et les comptes multi-rôles avec de vraies sessions Auth et les règles RLS ; les 61 scénarios Playwright utilisent des identités et réponses Supabase simulées.
+- [x] Déployer admin-user-management en version 36 et comparer les cinq Edge Functions actives au dépôt : leurs fichiers index.ts correspondent exactement.
 - [ ] Tester l'envoi réel du formulaire public avec ses secrets et domaines autorisés ; le test CI ne fait qu'une simulation.
 - [ ] Vérifier la création d'une demande publique dans l'ERP, puis les créations, modifications, affectations, absences, interventions et rapports sur des données de test.
 - [x] Charger les titres et descriptions SEO configurés dans les métadonnées des routes côté serveur ; il reste à vérifier le HTML publié.
@@ -178,8 +188,8 @@ Les tests navigateur utilisent des réponses Supabase contrôlées ; ils ne prou
 - [ ] Tester sur de vrais ordinateurs et téléphones, navigation clavier, formulaires, liens, images et erreurs réseau. Les tests mobiles Playwright ne remplacent pas ces essais physiques.
 - [ ] Faire valider les informations légales/fiscales et la politique de confidentialité propres à l'entreprise.
 - [ ] Vérifier l'hébergement réel, le domaine, HTTPS, les sauvegardes et la restauration.
-- [ ] Appliquer les migrations en attente à `teko-test` uniquement après accord explicite. Les correctifs particulièrement importants sont `20261210130000` (ne pas présenter le HT comme TTC si le taux est absent), `20261210140000` (fuseau horaire et messages génériques), `20261210160000` (statut de compte réservé au serveur) et `20261210170000` (assertions de portabilité/sécurité). Une nouvelle installation applique déjà les 170 migrations.
-- [ ] Appliquer `20261210120000` (palette neutre) et `20261210150000` (consolidation RLS) à `teko-test` uniquement après accord explicite ; elles sont incluses dans les nouvelles installations.
+- [x] Appliquer les 12 migrations initialement en attente et la migration corrective RLS 20261210180000 sur teko-test, sans réinitialiser les données.
+- [x] Vérifier que les migrations de palette neutre et de consolidation RLS sont appliquées et que les couleurs WANDA FROID déjà enregistrées sont conservées.
 
 ## 7. Règles de protection des données existantes
 
