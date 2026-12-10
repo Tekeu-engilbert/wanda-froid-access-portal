@@ -6,6 +6,8 @@ describe("role-based application access", () => {
     expect(appPageFromPath("/app/clients/123")).toBe("clients");
     expect(appPageFromPath("/app/terrain/456/rapport")).toBe("interventions");
     expect(appPageFromPath("/app/documents/facture")).toBe("factures");
+    expect(appPageFromPath("/app/documents/bon")).toBe("interventions");
+    expect(appPageFromPath("/app/documents")).toBe("documents");
     expect(appPageFromPath("/app/documents/devis/123")).toBe("devis");
     expect(appPageFromPath("/app/demandes")).toBe("demandes");
     expect(appPageFromPath("/app/checklists")).toBe("checklists");
@@ -34,6 +36,9 @@ describe("role-based application access", () => {
     expect(canAccessAppPage("factures", ["technicien"])).toBe(false);
     expect(canAccessAppPage("devis", ["secretaire"])).toBe(true);
     expect(canAccessAppPage("devis", ["technicien"])).toBe(false);
+    expect(canAccessAppPage("documents", ["admin"])).toBe(true);
+    expect(canAccessAppPage("documents", ["secretaire"])).toBe(true);
+    expect(canAccessAppPage("documents", ["technicien"])).toBe(false);
     expect(canAccessAppPage("mes-factures", ["client"])).toBe(true);
     expect(canAccessAppPage("clients", ["client"])).toBe(false);
     expect(canAccessAppPage("utilisateurs", ["admin"])).toBe(true);
