@@ -12,6 +12,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+      - name: Validate Supabase migration sequence
+        run: node scripts/check-migrations.mjs
       - name: Install Deno
         uses: denoland/setup-deno@v2
       - name: Check Supabase Edge Functions
