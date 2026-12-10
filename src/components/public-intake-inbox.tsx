@@ -483,7 +483,7 @@ export function PublicIntakeInbox() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-navy sm:text-3xl">Demandes entrantes</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Demandes reçues depuis le site public WANDA FROID.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Demandes reçues depuis le site public de l’entreprise.</p>
         </div>
         <Button variant="outline" onClick={() => void loadRequests()} disabled={loading}>
           <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
