@@ -19,6 +19,7 @@ Ce n'est pas un système multi-entreprises partageant une base unique. Aucun `or
 
 - `src/lib/company.ts` ne doit conserver que des valeurs neutres de compatibilité.
 - Le client Supabase utilise `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY`, sans URL ni clé de projet propre à WANDA FROID dans le code client.
+- `supabase/config.toml` porte un identifiant local générique (`hvac-erp-template`) ; le projet distant est choisi explicitement par `supabase link --project-ref`. Les tests navigateur utilisent un hôte Supabase fictif séparé, jamais le projet WANDA FROID.
 - Le nom, le pays, les coordonnées, les identifiants légaux, le logo public, l'accroche et les couleurs sont lus depuis `public.company_settings`.
 - L'identité publique est partagée par la vitrine, l'écran de connexion, l'en-tête de l'espace privé, le menu latéral, le portail client et les documents concernés via `get_public_company_profile()`.
 - Les exports PDF, les notifications et les messages de confirmation utilisent des libellés neutres ou les données configurées ; les replis WANDA FROID ont été supprimés des parcours actifs contrôlés.
