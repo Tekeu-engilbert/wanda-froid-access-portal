@@ -1,4 +1,4 @@
-project_id = "gfvsdjtnbupckfuxrozy"
+project_id = "hvac-erp-template"
 
 [functions.public-intake]
 # Endpoint public : validation, CORS, honeypot et limitation de débit dans le code.
