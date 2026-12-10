@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { displayFirstName } from "@/lib/auth-messages";
 import { useEffect, useState } from "react";
-import { LogOut, Search, ChevronDown, Eye } from "lucide-react";
+import { LogOut, Search, ChevronDown, Eye, Snowflake } from "lucide-react";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { NotificationBell } from "@/components/notification-bell";
@@ -22,10 +22,10 @@ import type { Role } from "@/lib/menus";
 export const Route = createFileRoute("/app")({
   head: () => ({
     meta: [
-      { title: "Wanda Froid — Espace de gestion" },
-      { name: "description", content: "Espace de gestion Wanda Froid." },
-      { property: "og:title", content: "Wanda Froid — Espace de gestion" },
-      { property: "og:description", content: "Espace de gestion Wanda Froid." },
+      { title: "Espace de gestion — Votre entreprise" },
+      { name: "description", content: "Espace de gestion de votre entreprise." },
+      { property: "og:title", content: "Espace de gestion — Votre entreprise" },
+      { property: "og:description", content: "Espace de gestion de votre entreprise." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -71,6 +71,21 @@ function AppLayout() {
   const { user, roles } = Route.useRouteContext();
   const [role, setRoleState] = useState<Role>(() => defaultRoleFor(roles));
   const firstName = displayFirstName(user);
+  const [companyBrand, setCompanyBrand] = useState({ name: "Votre entreprise", logo: "" });
+
+  useEffect(() => {
+    let active = true;
+    void supabase.rpc("get_public_company_profile").then(({ data, error }) => {
+      if (!active || error) return;
+      const row = (data as unknown as Array<{ company_name?: string; public_logo_url?: string }> | null)?.[0];
+      if (!row) return;
+      setCompanyBrand({
+        name: typeof row.company_name === "string" && row.company_name.trim() ? row.company_name.trim() : "Votre entreprise",
+        logo: typeof row.public_logo_url === "string" && /^https:\/\//i.test(row.public_logo_url) ? row.public_logo_url : "",
+      });
+    });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (!roles.includes(role)) setRoleState(defaultRoleFor(roles));
@@ -109,7 +124,7 @@ function AppLayout() {
           <div className="flex min-w-0 flex-1 flex-col">
             <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-card px-3 sm:gap-3 sm:px-4">
               <SidebarTrigger aria-label="Ouvrir ou fermer le menu" />
-              <img src="/logo-wanda-froid.svg" alt="Wanda Froid" className="hidden h-11 w-auto shrink-0 object-contain md:block" />
+              {companyBrand.logo ? <img src={companyBrand.logo} alt={companyBrand.name} className="hidden h-11 max-w-40 shrink-0 object-contain md:block" /> : <Snowflake className="hidden h-7 w-7 shrink-0 text-primary md:block" aria-label="Identité de l’entreprise" />}
               <div className="relative min-w-24 flex-1 md:max-w-sm">
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
@@ -123,7 +138,7 @@ function AppLayout() {
                     void navigate({ to: target as never });
                   }}
                   placeholder="Rechercher : clients, équipements, contrats…"
-                  aria-label="Rechercher dans Wanda Froid"
+                  aria-label={`Rechercher dans ${companyBrand.name}`}
                   className="pl-8"
                 />
               </div>
@@ -174,7 +189,7 @@ function AppLayout() {
               ) : realFeatureUnavailable ? (
                 <div role="status" className="m-6 rounded-xl border border-amber-300 bg-amber-50 p-8 text-center text-amber-950">
                   <h1 className="text-xl font-bold">Module en cours de raccordement</h1>
-                  <p className="mx-auto mt-2 max-w-2xl text-sm">Cette rubrique n’est pas encore entièrement reliée à la base métier WANDA FROID. Ses actions sont temporairement indisponibles afin d’éviter toute saisie non enregistrée. Les autres rubriques connectées restent accessibles.</p>
+                  <p className="mx-auto mt-2 max-w-2xl text-sm">Cette rubrique n’est pas encore entièrement reliée à la base métier de cette installation. Ses actions sont temporairement indisponibles afin d’éviter toute saisie non enregistrée. Les autres rubriques connectées restent accessibles.</p>
                   {(roles.includes("admin") || roles.includes("secretaire")) && <Button className="mt-4" onClick={() => void navigate({ to: "/app/$page", params: { page: "demandes" } })}>Ouvrir les demandes réellement reçues</Button>}
                 </div>
               ) : role === "client" && !clientPath ? (
