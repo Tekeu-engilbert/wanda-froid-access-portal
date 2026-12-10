@@ -134,11 +134,11 @@ Les workflows CI du dépôt exécutent désormais :
 - tests unitaires ;
 - build ;
 - tests navigateur Playwright multi-rôles, avec scénarios supplémentaires sur un viewport mobile de 390 × 844 ;
-- 50 scénarios navigateur : navigation par rôle, restrictions d'accès, huit rubriques client, dix pages publiques, création d'un client simulée et transmission du formulaire public simulée ;
+- 56 scénarios navigateur : navigation par rôle, restrictions d'accès, huit rubriques client, dix pages publiques, création d'un client simulée, transmission du formulaire public simulée, accès aux devis/factures par la secrétaire, refus d'accès du technicien et redirections des documents/anciens liens terrain ;
 - contrôle statique empêchant un employé non autorisé d'exporter un rapport d'intervention ;
 - parcours mobile sans connexion sur les dix pages publiques, avec contrôle du titre principal, des erreurs JavaScript et du débordement horizontal.
 
-Le pipeline `48501669207` a réussi après l'ajout du helper de fuseau horaire serveur : 160 fichiers de migration contrôlés pour leurs noms, versions uniques et ordre, vérification Deno, ESLint, 11 fichiers de tests unitaires, build et 50 scénarios navigateur. Le contrôle des 160 migrations valide leur séquence dans le dépôt ; il ne les applique pas à Supabase et ne remplace pas un test sur une base vierge. Le pipeline `48500809838` avait également validé les 50 scénarios multi-rôles et publics.
+Le pipeline `48502459294` a réussi : 160 fichiers de migration contrôlés pour leurs noms, versions uniques et ordre, vérification Deno, ESLint (0 erreur, 138 avertissements), 11 fichiers de tests unitaires, build et 56 scénarios navigateur. Le contrôle des 160 migrations valide leur séquence dans le dépôt ; il ne les applique pas à Supabase et ne remplace pas un test sur une base vierge.
 
 Les tests navigateur utilisent des réponses Supabase contrôlées ; ils ne prouvent pas à eux seuls qu'une nouvelle installation Supabase indépendante fonctionne réellement.
 
@@ -149,8 +149,9 @@ Les tests navigateur utilisent des réponses Supabase contrôlées ; ils ne prou
 - [x] Contrôler automatiquement les noms, versions uniques et l'ordre des 158 migrations SQL.
 - [x] Ajouter un garde-fou CI sur les opérations de base des 11 modules métier ; ce contrôle est statique et ne prouve pas les écritures réelles.
 - [x] Parcourir les dix pages publiques sur un viewport mobile Playwright et contrôler les erreurs JavaScript et débordements.
-- [x] Vérifier par Playwright les 50 scénarios de navigation, restrictions d'accès et formulaires simulés, y compris les huit rubriques du portail client.
+- [x] Vérifier par Playwright les 56 scénarios de navigation, restrictions d'accès et formulaires simulés, y compris les huit rubriques du portail client, les documents et les redirections.
 - [x] Corriger le blocage d'accès à l'éditeur du site vitrine pour l'administrateur.
+- [x] Corriger et tester les redirections des rubriques Documents et des anciens liens terrain pour éviter leur blocage par le contrôle de fonctionnalités.
 - [x] Corriger le code source de l'export des rapports pour limiter les droits aux administrateurs, secrétaires et techniciens affectés ; le rôle employé est exclu. La version Edge Function active doit encore être comparée au code et redéployée si nécessaire.
 - [ ] Tester une installation vierge sur un projet ou une branche Supabase distincte, sans toucher aux données de `teko-test`.
 - [ ] Créer le premier administrateur avec `supabase/bootstrap/first-admin.sql`, puis vérifier une connexion réelle.
