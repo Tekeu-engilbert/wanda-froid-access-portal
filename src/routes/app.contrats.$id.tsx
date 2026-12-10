@@ -3,7 +3,7 @@ import { RealContractDetail } from "@/components/real-contracts-page";
 
 export const Route = createFileRoute("/app/contrats/$id")({
   loader: ({ params }) => ({ id: params.id }),
-  head: () => ({ meta: [{ title: "Fiche contrat — Wanda Froid" }] }),
+  head: () => ({ meta: [{ title: "Fiche contrat" }] }),
   component: ContractPage,
   notFoundComponent: () => <p className="text-muted-foreground">Contrat introuvable.</p>,
   errorComponent: () => <p className="text-destructive">Cette fiche n'a pas pu s'afficher.</p>,
