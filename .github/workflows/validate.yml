@@ -37,6 +37,10 @@ jobs:
       - name: Run unit tests
         run: bun run test
       - name: Build application
+        env:
+          # Vite injects these values at build time; browser tests intercept every request.
+          VITE_SUPABASE_URL: https://hvac-e2e-mock.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_e2e_mock_key
         run: bun run build
       - name: Install Playwright package
         run: npm install --prefix /tmp/hvac-portal-e2e --no-save playwright
