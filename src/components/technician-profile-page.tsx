@@ -95,7 +95,7 @@ export function TechnicianProfilePage() {
       <div className="space-y-1">
         <p className="flex items-center gap-2 text-sm text-muted-foreground"><UserRound className="h-4 w-4" />Espace technicien</p>
         <h1 className="text-3xl font-bold text-navy">Mon profil</h1>
-        <p className="text-sm text-muted-foreground">Gérez les informations de contact rattachées à votre compte WANDA FROID.</p>
+        <p className="text-sm text-muted-foreground">Gérez les informations de contact rattachées à votre compte dans cette entreprise.</p>
       </div>
 
       {loading ? (
