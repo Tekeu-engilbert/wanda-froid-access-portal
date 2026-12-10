@@ -4,6 +4,7 @@ import { CalendarDays, Clock, MapPin, RefreshCw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { businessDateTimeToUtc, businessWeekday } from "@/lib/business-time";
+import { useCompanyTimezone } from "@/lib/use-company-timezone";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -11,12 +12,11 @@ type Intervention = Tables<"interventions">;
 type Client = Pick<Tables<"clients">, "id" | "display_name">;
 type Site = Pick<Tables<"client_sites">, "id" | "name" | "address" | "city">;
 
-const BUSINESS_TIME_ZONE = "Europe/Paris";
-const todayInParis = () => new Intl.DateTimeFormat("en-CA", {
-  timeZone: BUSINESS_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit",
+const todayInBusinessZone = (timeZone: string) => new Intl.DateTimeFormat("en-CA", {
+  timeZone, year: "numeric", month: "2-digit", day: "2-digit",
 }).format(new Date());
-const timeLabel = (value: string) => new Intl.DateTimeFormat("fr-FR", {
-  timeZone: BUSINESS_TIME_ZONE, hour: "2-digit", minute: "2-digit",
+const timeLabel = (value: string, timeZone: string) => new Intl.DateTimeFormat("fr-FR", {
+  timeZone, hour: "2-digit", minute: "2-digit",
 }).format(new Date(value));
 const statusLabels: Record<string, string> = {
   planifiee: "Planifiée", confirmee: "Confirmée", en_route: "En route",
@@ -30,12 +30,13 @@ export const Route = createFileRoute("/app/ma-journee")({
 });
 
 function MyDay() {
-  const date = todayInParis();
+  const { timeZone } = useCompanyTimezone();
+  const date = todayInBusinessZone(timeZone);
   const start = businessDateTimeToUtc(date, "00:00").toISOString();
   const endDate = businessDateTimeToUtc(date, "12:00");
   endDate.setUTCDate(endDate.getUTCDate() + 1);
   const end = businessDateTimeToUtc(new Intl.DateTimeFormat("en-CA", {
-    timeZone: BUSINESS_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit",
+    timeZone, year: "numeric", month: "2-digit", day: "2-digit",
   }).format(endDate), "00:00").toISOString();
 
   const userQuery = useQuery({
@@ -108,10 +109,10 @@ function MyDay() {
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <div className="space-y-1">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground"><CalendarDays className="h-4 w-4" />Planning personnel · Europe/Paris</div>
+        <div className="flex items-center gap-2 text-sm text-muted-foreground"><CalendarDays className="h-4 w-4" />Planning personnel · {timeZone}</div>
         <h1 className="text-3xl font-bold text-navy">Ma journée</h1>
         <p className="text-lg font-medium text-foreground">{new Intl.DateTimeFormat("fr-FR", {
-          timeZone: BUSINESS_TIME_ZONE, weekday: "long", day: "numeric", month: "long", year: "numeric",
+          timeZone, weekday: "long", day: "numeric", month: "long", year: "numeric",
         }).format(new Date())}</p>
         {!isLoading && !isError && <p className="text-sm text-muted-foreground">{rows.length} intervention{rows.length > 1 ? "s" : ""} affectée{rows.length > 1 ? "s" : ""} aujourd’hui</p>}
       </div>
@@ -132,7 +133,7 @@ function MyDay() {
           </CardContent></Card>
           {(absencesQuery.data ?? []).map((absence) => <Card key={absence.id} className="border-amber-300 bg-amber-50"><CardContent className="p-4 text-sm text-amber-950">
             <strong>Indisponibilité enregistrée</strong>
-            <p>{timeLabel(absence.starts_at)} – {timeLabel(absence.ends_at)} · {absence.note || "Période d’absence"}</p>
+            <p>{timeLabel(absence.starts_at, timeZone)} – {timeLabel(absence.ends_at, timeZone)} · {absence.note || "Période d’absence"}</p>
           </CardContent></Card>)}
           {rows.length === 0 ? <Card><CardContent className="space-y-2 p-8 text-center text-muted-foreground">
             <CalendarDays className="mx-auto h-8 w-8" />
@@ -145,7 +146,7 @@ function MyDay() {
                 <Card className="overflow-hidden border-l-4 border-l-primary">
                   <CardContent className="space-y-3 p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="flex items-center gap-2 text-lg font-bold text-navy"><Clock className="h-5 w-5" />{timeLabel(job.planned_start)} – {timeLabel(job.planned_end)}</span>
+                      <span className="flex items-center gap-2 text-lg font-bold text-navy"><Clock className="h-5 w-5" />{timeLabel(job.planned_start, timeZone)} – {timeLabel(job.planned_end, timeZone)}</span>
                       <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold">{urgencyLabels[job.urgency] ?? job.urgency}</span>
                     </div>
                     <div><p className="text-xs text-muted-foreground">{job.reference} · {statusLabels[job.status] ?? job.status}</p><h2 className="text-xl font-bold text-navy">{job.title}</h2></div>
