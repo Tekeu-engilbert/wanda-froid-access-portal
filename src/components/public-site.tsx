@@ -96,8 +96,8 @@ export function PublicLayout({ children }: { children: ReactNode }) {
     let active = true;
     void (async () => {
       const { data, error } = await supabase.rpc("get_public_company_profile");
-      if (!active || error) return;
-      const row = data?.[0];
+      if (!active) return;
+      const row = error ? undefined : data?.[0];
       if (row) setCompanyProfile({
         ...defaultPublicCompany,
         ...row,
