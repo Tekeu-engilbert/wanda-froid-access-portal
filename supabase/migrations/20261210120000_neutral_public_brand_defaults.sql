@@ -71,3 +71,5 @@ $function$;
 
 revoke all on function public.get_public_company_profile() from public, anon, authenticated;
 grant execute on function public.get_public_company_profile() to anon, authenticated;
+comment on function public.get_public_company_profile() is
+  'Returns only the company legal/contact/branding fields intended for public display. Never returns bank coordinates, internal tax settings, tax-rate catalogue, or audit data.';
