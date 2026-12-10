@@ -124,12 +124,15 @@ Le fichier `supabase/migrations/20261210120000_neutral_public_brand_defaults.sql
 ## 5. Vérifications déjà passées
 
 Les workflows CI du dépôt exécutent désormais :
+- contrôle des 158 migrations SQL : noms conformes, versions uniques et ordre chronologique ;
+- garde-fou statique sur les formulaires et opérations principales de 11 modules métier (création, modification, suppression ou RPC selon le module) ;
 - vérification Deno des Edge Functions ;
 - contrôle automatique des identifiants WANDA FROID, des chemins de logos spécifiques et des fuseaux horaires fixes dans le code actif ;
 - ESLint ;
 - tests unitaires ;
 - build ;
-- tests navigateur Playwright multi-rôles, avec scénarios supplémentaires sur un viewport mobile de 390 × 844.
+- tests navigateur Playwright multi-rôles, avec scénarios supplémentaires sur un viewport mobile de 390 × 844 ;
+- parcours mobile sans connexion sur les dix pages publiques, avec contrôle du titre principal, des erreurs JavaScript et du débordement horizontal.
 
 Le dernier pipeline complet du code a réussi après les changements de neutralisation des exports, des identifiants de test, des fuseaux horaires et de la palette publique. Les modifications récentes de rentabilité dans la devise de base configurée ont également passé leur pipeline CI complet, y compris le build, les tests et les scénarios navigateur/mobile.
 
@@ -139,6 +142,9 @@ Les tests navigateur utilisent des réponses Supabase contrôlées ; ils ne prou
 
 - [x] Terminer la CI des dernières modifications de rentabilité et vérifier les jobs du pipeline, y compris le scénario mobile.
 - [x] Retirer les identifiants WANDA FROID des parcours actifs contrôlés et ajouter un garde-fou CI pour empêcher leur réintroduction.
+- [x] Contrôler automatiquement les noms, versions uniques et l'ordre des 158 migrations SQL.
+- [x] Ajouter un garde-fou CI sur les opérations de base des 11 modules métier ; ce contrôle est statique et ne prouve pas les écritures réelles.
+- [x] Parcourir les dix pages publiques sur un viewport mobile Playwright et contrôler les erreurs JavaScript et débordements.
 - [ ] Tester une installation vierge sur un projet ou une branche Supabase distincte, sans toucher aux données de `teko-test`.
 - [ ] Créer le premier administrateur avec `supabase/bootstrap/first-admin.sql`, puis vérifier une connexion réelle.
 - [ ] Configurer une entreprise fictive et vérifier son identité sur la vitrine, la connexion, l'ERP, le portail client, les devis, les rapports et les PDF.
