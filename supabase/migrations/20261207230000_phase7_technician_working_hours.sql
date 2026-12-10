@@ -55,4 +55,4 @@ for delete to authenticated
 using (private.is_profile_active() and (
   private.has_role((select auth.uid()), 'admin'::public.app_role)
   or private.has_role((select auth.uid()), 'secretaire'::public.app_role)
-));\n
+));
