@@ -584,6 +584,41 @@ try {
     await context.close();
   }
 
+  // Public client-area link must open the real login form and recovery route.
+  const authNavigationContext = await browser.newContext();
+  const authNavigationPage = await authNavigationContext.newPage();
+  await authNavigationPage.route(`https://${projectRef}.supabase.co/**`, async (route) => {
+    const request = route.request();
+    const headers = { ...corsHeaders, "content-type": "application/json" };
+    if (request.method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+    } else if (new URL(request.url()).pathname.startsWith("/rest/v1/")) {
+      await route.fulfill({ status: 200, headers, body: "[]" });
+    } else {
+      await route.fulfill({ status: 200, headers, body: JSON.stringify({}) });
+    }
+  });
+  await authNavigationPage.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
+  await authNavigationPage.getByRole("link", { name: "Espace client" }).first().click();
+  await authNavigationPage.waitForFunction(
+    () => window.location.pathname === "/connexion",
+    null,
+    { timeout: 5000 },
+  );
+  await authNavigationPage.getByLabel("Adresse e-mail").waitFor({ state: "visible" });
+  await authNavigationPage.getByLabel("Mot de passe").waitFor({ state: "visible" });
+  await authNavigationPage.getByRole("button", { name: "Se connecter" }).waitFor({ state: "visible" });
+  await authNavigationPage.getByRole("link", { name: "Mot de passe oublié ?" }).click();
+  await authNavigationPage.waitForFunction(
+    () => window.location.pathname === "/mot-de-passe-oublie",
+    null,
+    { timeout: 5000 },
+  );
+  await authNavigationPage.getByLabel("Adresse e-mail").waitFor({ state: "visible" });
+  console.log("✓ Vitrine → connexion réelle → récupération du mot de passe");
+  passed += 1;
+  await authNavigationContext.close();
+
   // Admin client creation: exercise the form, Supabase request and success feedback.
   const crudContext = await browser.newContext();
   const crudPage = await crudContext.newPage();
