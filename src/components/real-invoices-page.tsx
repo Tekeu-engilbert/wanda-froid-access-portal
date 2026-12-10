@@ -128,7 +128,7 @@ export function RealInvoicesPage() {
     </div>
     {allowed && <Card><CardContent className="space-y-4 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><h2 className="font-semibold">Dossier entreprise — contrôle préalable</h2><p className="text-sm text-muted-foreground">État des paramètres officiels enregistrés dans WANDA FROID.</p></div>
+        <div><h2 className="font-semibold">Dossier entreprise — contrôle préalable</h2><p className="text-sm text-muted-foreground">État des paramètres officiels enregistrés pour cette entreprise.</p></div>
         <Badge variant={companyProfileQuery.isPending ? "outline" : companyFiscalProfileComplete ? "default" : "secondary"}>{companyProfileQuery.isPending ? "Vérification…" : companyFiscalProfileComplete ? "Informations confirmées" : "À compléter"}</Badge>
       </div>
       {companyProfileQuery.isError ? <p role="alert" className="text-sm text-destructive">Impossible de lire le profil documentaire sécurisé. Vérifiez vos droits administrateur et réessayez.</p>
