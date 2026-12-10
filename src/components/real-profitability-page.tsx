@@ -55,8 +55,10 @@ export function RealProfitabilityPage() {
   const [weeklyToFilter, setWeeklyToFilter] = useState("");
 
   const load = useCallback(async () => {
-    setLoading(true); setError("");
-    const [quotes, items, interventions, usages, clients, profiles, reports, rates, overtimePremiums, operationalCosts, companySettings] = await Promise.all([
+    setLoading(true);
+    setError("");
+    try {
+      const [quotes, items, interventions, usages, clients, profiles, reports, rates, overtimePremiums, operationalCosts, companySettings] = await Promise.all([
       fetchAllRows<QuoteRow>(() => supabase.from("quotes").select("id,reference,client_id,intervention_id,subject,issue_date,currency").eq("status", "accepte").is("archived_at", null).order("issue_date", { ascending: false })),
       fetchAllRows<QuoteItemRow>(() => supabase.from("quote_items").select("quote_id,line_total_ht,quantity,unit_price,discount_percent,unit_cost_ht_snapshot")),
       fetchAllRows<InterventionRow>(() => supabase.from("interventions").select("id,reference,client_id,assigned_technician_id,status")),
@@ -69,10 +71,15 @@ export function RealProfitabilityPage() {
       fetchAllRows<OperationalCostRow>(() => supabase.from("intervention_operational_costs").select("intervention_id,travel_minutes,travel_cost_ht,other_cost_ht,currency")),
       supabase.from("company_settings").select("currency").eq("id", 1).maybeSingle(),
     ]);
-    const failed = [companySettings].find((r) => r.error);
-    if (failed?.error) { setData(null); setError("Impossible de charger les indicateurs. Vérifiez que votre compte administrateur est actif, puis réessayez."); }
-    else setData({ currency: companySettings.data?.currency?.toUpperCase() ?? "", quotes, items, interventions, usages, clients, profiles, reports, rates, overtimePremiums, operationalCosts });
-    setLoading(false);
+      if (companySettings.error) throw companySettings.error;
+      setData({ currency: companySettings.data?.currency?.toUpperCase() ?? "", quotes, items, interventions, usages, clients, profiles, reports, rates, overtimePremiums, operationalCosts });
+    } catch (cause) {
+      console.error("Profitability data loading failed:", cause);
+      setData(null);
+      setError("Impossible de charger les indicateurs. Vérifiez vos autorisations et votre connexion, puis réessayez.");
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => { void load(); }, [load]);
