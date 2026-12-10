@@ -45,14 +45,14 @@ jobs:
           VITE_SUPABASE_URL: https://hvac-e2e-mock.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_e2e_mock_key
         run: |
-          bun run dev -- --host 127.0.0.1 --port 4173 > /tmp/wanda-froid-preview.log 2>&1 &
+          bun run dev -- --host 127.0.0.1 --port 4173 > /tmp/hvac-portal-preview.log 2>&1 &
       - name: Wait for preview server
         run: |
           for attempt in {1..30}; do
             if curl --connect-timeout 1 --max-time 2 --fail --silent http://127.0.0.1:4173/connexion > /dev/null; then exit 0; fi
             sleep 1
           done
-          cat /tmp/wanda-froid-preview.log
+          cat /tmp/hvac-portal-preview.log
           exit 1
       - name: Run multi-role browser tests
         run: node scripts/e2e/role-access.mjs
