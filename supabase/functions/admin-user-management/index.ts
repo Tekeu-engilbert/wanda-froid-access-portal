@@ -55,6 +55,38 @@ Deno.serve(async (request: Request) => {
   }
 
   const action = clean(body.action, 32);
+  if (action === "set-active") {
+    const userId = clean(body.user_id, 64);
+    const nextActive = body.active;
+    if (!/^[0-9a-f-]{36}$/i.test(userId) || typeof nextActive !== "boolean") {
+      return reply(400, { error: "Identifiant du compte ou statut invalide." });
+    }
+    if (userId === caller.id) {
+      return reply(400, { error: "Vous ne pouvez pas modifier le statut de votre propre compte." });
+    }
+    const [{ data: target, error: targetError }, { data: targetRoles, error: targetRolesError }] = await Promise.all([
+      admin.from("profiles").select("id,actif").eq("id", userId).maybeSingle(),
+      admin.from("user_roles").select("role").eq("user_id", userId),
+    ]);
+    if (targetError || targetRolesError) return reply(503, { error: "Impossible de vérifier le compte à modifier." });
+    if (!target) return reply(404, { error: "Ce compte est introuvable." });
+    if (!nextActive && target.actif && targetRoles?.some((item) => item.role === "admin")) {
+      const { data: activeAdminRoles, error: activeAdminRolesError } = await admin
+        .from("user_roles").select("user_id").eq("role", "admin");
+      if (activeAdminRolesError) return reply(503, { error: "Impossible de vérifier les administrateurs actifs." });
+      const adminIds = [...new Set((activeAdminRoles ?? []).map((item) => item.user_id))];
+      const { count, error: activeProfilesError } = await admin
+        .from("profiles").select("id", { count: "exact", head: true }).eq("actif", true).in("id", adminIds);
+      if (activeProfilesError) return reply(503, { error: "Impossible de vérifier les administrateurs actifs." });
+      if ((count ?? 0) <= 1) return reply(409, { error: "Impossible de désactiver le dernier administrateur actif." });
+    }
+    const { error: updateError } = await admin.from("profiles").update({ actif: nextActive }).eq("id", userId);
+    if (updateError) {
+      console.error("Profile activation update failed:", updateError.message);
+      return reply(409, { error: "Le statut du compte n'a pas pu être modifié. Vérifiez qu'un administrateur actif sera conservé." });
+    }
+    return reply(200, { ok: true, message: nextActive ? "Compte activé." : "Compte désactivé." });
+  }
   if (action === "list-users") {
     const authUsers = [];
     for (let page = 1; page <= 20; page += 1) {
