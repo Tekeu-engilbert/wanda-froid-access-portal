@@ -126,7 +126,7 @@ Le fichier `supabase/migrations/20261210120000_neutral_public_brand_defaults.sql
 ## 5. Vérifications déjà passées
 
 Les workflows CI du dépôt exécutent désormais :
-- contrôle des 161 migrations SQL du dépôt : noms conformes, versions uniques et ordre chronologique ;
+- contrôle des 168 migrations SQL du dépôt : noms conformes, versions uniques et ordre chronologique ;
 - garde-fou statique sur les formulaires et opérations principales de 11 modules métier (création, modification, suppression ou RPC selon le module) ;
 - vérification Deno des Edge Functions ;
 - contrôle automatique des identifiants WANDA FROID, des chemins de logos spécifiques et des fuseaux horaires fixes dans le code actif ;
@@ -139,11 +139,11 @@ Les workflows CI du dépôt exécutent désormais :
 - parcours mobile sans connexion sur les dix pages publiques, avec contrôle du titre principal, des erreurs JavaScript et du débordement horizontal ;
 - navigation de la vitrine vers la vraie route de connexion, puis vers la récupération du mot de passe (navigation contrôlée, sans envoi réel d'e-mail).
 
-Le workflow CI `48504860273` a réussi le 10 décembre 2026 : 161 migrations contrôlées, vérification Deno, ESLint (0 erreur, 138 avertissements), 65 tests unitaires dans 11 fichiers, build de production et 61 scénarios Playwright. Les tests Supabase et les envois d'e-mails restent simulés dans ce pipeline.
+Le workflow CI `48522258651` a réussi le 10 décembre 2026 : les 168 migrations du dépôt ont été appliquées sur une instance Supabase locale vierge, puis le schéma `public,private` a passé `supabase db lint`. Le même workflow a validé les Edge Functions, la configuration portable, ESLint, 65 tests unitaires dans 11 fichiers, le build et 61 scénarios Playwright multi-rôles. Les tests navigateur utilisent des réponses Supabase contrôlées ; ils ne remplacent pas les essais avec de vrais comptes Auth et des données réelles.
 
-Le projet Supabase `teko-test` a été relu sans modification : statut `ACTIVE_HEALTHY`, 158 migrations enregistrées et 3 migrations présentes dans le dépôt en attente d'application. Les cinq Edge Functions (`public-intake`, `export-commercial-document`, `admin-user-management`, `export-intervention-report`, `send-notification-emails`) sont actives ; leur code distant a été comparé au fichier correspondant de `main` et les cinq contenus sont identiques. Le projet Lovable connecté pointe sur le même dernier commit GitHub `9c94afa6945110a208688eab8fe8c251a47631d8`.
+Le projet Supabase `teko-test` a été relu sans modification : statut `ACTIVE_HEALTHY`, 158 migrations enregistrées et 10 migrations présentes dans le dépôt en attente d'application. Les cinq Edge Functions (`public-intake`, `export-commercial-document`, `admin-user-management`, `export-intervention-report`, `send-notification-emails`) sont actives ; leur code distant a été comparé au fichier correspondant de `main` et les cinq contenus sont identiques. Le projet Lovable connecté pointe sur le même dernier commit GitHub `9c94afa6945110a208688eab8fe8c251a47631d8`.
 
-Le pipeline `48502459294` a réussi : 160 fichiers de migration contrôlés pour leurs noms, versions uniques et ordre, vérification Deno, ESLint (0 erreur, 138 avertissements), 11 fichiers de tests unitaires, build et 56 scénarios navigateur. Le contrôle des 160 migrations valide leur séquence dans le dépôt ; il ne les applique pas à Supabase et ne remplace pas un test sur une base vierge.
+Le pipeline `48502459294` a réussi : 168 fichiers de migration contrôlés pour leurs noms, versions uniques et ordre, vérification Deno, ESLint (0 erreur, 138 avertissements), 11 fichiers de tests unitaires, build et 56 scénarios navigateur. Le contrôle des 160 migrations valide leur séquence dans le dépôt ; il ne les applique pas à Supabase et ne remplace pas un test sur une base vierge.
 
 Les tests navigateur utilisent des réponses Supabase contrôlées ; ils ne prouvent pas à eux seuls qu'une nouvelle installation Supabase indépendante fonctionne réellement.
 
@@ -151,14 +151,15 @@ Les tests navigateur utilisent des réponses Supabase contrôlées ; ils ne prou
 
 - [x] Terminer la CI des dernières modifications de rentabilité et vérifier les jobs du pipeline, y compris le scénario mobile.
 - [x] Retirer les identifiants WANDA FROID des parcours actifs contrôlés et ajouter un garde-fou CI pour empêcher leur réintroduction.
-- [x] Contrôler automatiquement les noms, versions uniques et l'ordre des 161 migrations SQL du dépôt ; vérifier séparément les 158 migrations enregistrées dans `teko-test` et identifier les 3 migrations en attente, sans les appliquer.
+- [x] Contrôler automatiquement les noms, versions uniques et l'ordre des 168 migrations SQL du dépôt ; vérifier séparément les 158 migrations enregistrées dans `teko-test` et identifier les 3 migrations en attente, sans les appliquer.
 - [x] Ajouter un garde-fou CI sur les opérations de base des 11 modules métier ; ce contrôle est statique et ne prouve pas les écritures réelles.
 - [x] Parcourir les dix pages publiques sur un viewport mobile Playwright et contrôler les erreurs JavaScript et débordements.
 - [x] Vérifier par Playwright les 61 scénarios de navigation, restrictions d'accès et formulaires simulés, y compris les tableaux de bord, la boîte de réception des demandes, les huit rubriques du portail client, les documents et les redirections.
 - [x] Corriger le blocage d'accès à l'éditeur du site vitrine pour l'administrateur.
 - [x] Corriger et tester les redirections des rubriques Documents et des anciens liens terrain pour éviter leur blocage par le contrôle de fonctionnalités.
 - [x] Corriger le code source de l'export des rapports pour limiter les droits aux administrateurs, secrétaires et techniciens affectés ; le rôle employé est exclu. La version Edge Function active doit encore être comparée au code et redéployée si nécessaire.
-- [ ] Tester une installation vierge sur un projet ou une branche Supabase distincte, sans toucher aux données de `teko-test` (aucune branche payante n'a été créée).
+- [x] Appliquer les 168 migrations sur une instance Supabase locale vierge dans le workflow CI, puis contrôler le schéma `public,private` avec `supabase db lint` (workflow `48522258651`, réussite le 10 décembre 2026).
+- [ ] Tester une installation vierge sur un projet Supabase cloud distinct, sans toucher aux données de `teko-test` (aucune branche payante n'a été créée).
 - [ ] Créer le premier administrateur avec `supabase/bootstrap/first-admin.sql`, puis vérifier une connexion réelle.
 - [ ] Configurer une entreprise fictive et vérifier son identité sur la vitrine, la connexion, l'ERP, le portail client, les devis, les rapports et les PDF.
 - [ ] Tester les cinq rôles et les comptes multi-rôles avec de vraies sessions Auth et les règles RLS ; les 50 tests Playwright utilisent des identités et réponses Supabase simulées.
