@@ -1,3 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { IndividualsPage, PublicLayout } from "@/components/public-site";
-export const Route = createFileRoute("/particuliers")({ head: () => ({meta:[{title:"Votre entreprise pour les particuliers | Climatisation"},{name:"description",content:"Installation, entretien et dépannage de climatisation résidentielle et solutions de froid domestique pour les particuliers."},{property:"og:title",content:"Votre entreprise pour les particuliers | Climatisation"},{property:"og:description",content:"Votre entreprise accompagne les particuliers pour leurs besoins de climatisation et de froid domestique."}]}), component: () => <PublicLayout><IndividualsPage /></PublicLayout> });
+import { ManagedPageSections } from "@/components/managed-page-sections";
+
+export const Route = createFileRoute("/particuliers")({
+  head: () => ({ meta: [
+    { title: "Solutions pour les particuliers | Climatisation" },
+    { name: "description", content: "Installation, entretien et dépannage de climatisation résidentielle et solutions de froid domestique." },
+    { property: "og:title", content: "Solutions pour les particuliers | Climatisation" },
+    { property: "og:description", content: "Prestations de climatisation et de froid domestique pour les particuliers." },
+  ]}),
+  component: () => <PublicLayout><><IndividualsPage /><ManagedPageSections slug="particuliers" /></></PublicLayout>,
+});
