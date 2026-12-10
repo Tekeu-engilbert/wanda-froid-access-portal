@@ -443,6 +443,41 @@ try {
   console.log("✓ Création client : formulaire, requête Supabase et confirmation");
   passed += 1;
   await crudContext.close();
+
+  // Public intake: validate the mandatory fields and the real function handoff.
+  const intakeContext = await browser.newContext();
+  const intakePage = await intakeContext.newPage();
+  let capturedIntakePayload = null;
+  await intakePage.route(`https://${projectRef}.supabase.co/**`, async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const headers = { ...corsHeaders, "content-type": "application/json" };
+    if (request.method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+    } else if (url.pathname === "/functions/v1/public-intake" && request.method() === "POST") {
+      capturedIntakePayload = request.postDataJSON();
+      await route.fulfill({ status: 200, headers, body: JSON.stringify({ success: true, request_id: "e2e-request" }) });
+    } else if (url.pathname.startsWith("/rest/v1/")) {
+      await route.fulfill({ status: 200, headers, body: "[]" });
+    } else {
+      await route.fulfill({ status: 200, headers, body: JSON.stringify({}) });
+    }
+  });
+  await intakePage.goto(`${baseUrl}/contact`, { waitUntil: "domcontentloaded" });
+  const intakeForm = intakePage.getByRole("form", { name: "Formulaire de demande de devis ou d'intervention" });
+  await intakeForm.getByPlaceholder("Votre nom complet").fill("Demande E2E");
+  await intakeForm.getByPlaceholder("Indicatif pays + numéro").fill("+33123456789");
+  await intakeForm.getByPlaceholder("Ville de l'installation").fill("Paris");
+  await intakeForm.getByPlaceholder("Décrivez l'installation, les symptômes, le contexte et vos attentes…").fill("Test automatisé de réception de demande publique.");
+  await intakeForm.locator('input[type="checkbox"]').check();
+  await intakeForm.getByRole("button", { name: "Envoyer ma demande" }).click();
+  await intakePage.getByText("Demande transmise.").waitFor({ state: "visible", timeout: 7000 });
+  if (!capturedIntakePayload || capturedIntakePayload.contactName !== "Demande E2E" || capturedIntakePayload.phone !== "+33123456789" || capturedIntakePayload.consent !== true) {
+    throw new Error("Le formulaire public n'a pas transmis les informations attendues à la fonction public-intake.");
+  }
+  console.log("✓ Formulaire public : validation, consentement et transmission à public-intake");
+  passed += 1;
+  await intakeContext.close();
 } finally {
   await browser.close();
 }
