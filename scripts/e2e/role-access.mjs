@@ -282,8 +282,8 @@ try {
       "DONNÉES FICTIVES",
       "VERSION EN CONSTRUCTION",
       "Accès de démonstration",
-      "demo@wandafroid.fr",
-      "WandaDemo2026!",
+      "demo@example.invalid",
+      "DemoPasswordNotForProduction!",
     ];
     const foundDemoText = forbiddenDemoText.filter((value) =>
       bodyText.toLocaleLowerCase("fr-FR").includes(value.toLocaleLowerCase("fr-FR"))
@@ -321,8 +321,8 @@ try {
   const loginText = await publicPage.locator("body").innerText();
   for (const forbidden of [
     "Accès de démonstration",
-    "demo@wandafroid.fr",
-    "WandaDemo2026!",
+    "demo@example.invalid",
+    "DemoPasswordNotForProduction!",
     "MODE DÉMONSTRATION",
   ]) {
     if (loginText.toLocaleLowerCase("fr-FR").includes(forbidden.toLocaleLowerCase("fr-FR"))) {
