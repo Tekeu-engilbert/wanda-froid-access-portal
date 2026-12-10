@@ -67,6 +67,12 @@ Remplacer les domaines par ceux réellement utilisés et générer le secret hor
 
 Pour l'envoi des notifications applicatives, configurer également les secrets `RESEND_API_KEY` et `EMAIL_FROM` dans Supabase. Cette fonction d'envoi est distincte du SMTP Auth utilisé pour les invitations et les réinitialisations de mot de passe.
 
+```bash
+supabase secrets set RESEND_API_KEY="VOTRE_CLE_RESEND" EMAIL_FROM="Nom de l'entreprise <no-reply@votre-domaine.fr>"
+```
+
+Le domaine expéditeur doit être vérifié auprès du fournisseur d'e-mail.
+
 ## Accès et rôles
 
 L'accès privé nécessite une session Supabase Auth, un profil actif et au moins un rôle réellement attribué dans `public.user_roles`.
