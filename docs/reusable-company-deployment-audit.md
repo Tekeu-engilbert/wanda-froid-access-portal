@@ -70,9 +70,10 @@ Chaque nouvelle installation doit recevoir :
 3. les variables de build `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` ;
 4. le déploiement des Edge Functions nécessaires ;
 5. les secrets serveur requis ;
-6. un premier compte administrateur et un profil actif avec rôle admin ;
-7. la configuration de l'entreprise depuis l'espace administrateur ;
-8. un domaine et les origines autorisées pour les demandes publiques.
+6. un premier compte administrateur et un profil actif avec rôle admin, en suivant `supabase/bootstrap/first-admin.sql` ;
+7. l'URL du site et les redirections Auth configurées, ainsi qu'un SMTP testé pour les invitations et réinitialisations ;
+8. la configuration de l'entreprise depuis l'espace administrateur ;
+9. un domaine et les origines autorisées pour les demandes publiques.
 
 ### Secrets de la fonction de formulaire public
 
