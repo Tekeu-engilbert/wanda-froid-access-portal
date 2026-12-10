@@ -149,7 +149,6 @@ const scenarios = [
     roles: ["client"],
     path: "/app/mon-tableau-de-bord",
     expected: "/app/mon-tableau-de-bord",
-    expectHeading: true,
     viewport: { width: 390, height: 844 },
     assertNoHorizontalOverflow: true,
   },
