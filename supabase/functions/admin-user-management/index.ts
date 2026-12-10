@@ -151,7 +151,7 @@ Deno.serve(async (request: Request) => {
   const nom = clean(body.nom, 100);
   const telephone = clean(body.telephone, 40);
   const role = clean(body.role, 24);
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || !prenom || !nom || !allowedRoles.has(role)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !prenom || !nom || !allowedRoles.has(role)) {
     return reply(400, { error: "Renseignez un e-mail valide, le prénom, le nom et un rôle autorisé." });
   }
   const { data: invitation, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
