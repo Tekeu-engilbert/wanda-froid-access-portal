@@ -1,4 +1,4 @@
-import { readdir } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 
 const directory = join(process.cwd(), "supabase", "migrations");
@@ -15,6 +15,11 @@ for (const file of files) {
   const match = /^(\d{14})_(.+)\.sql$/.exec(file);
   if (!match) {
     throw new Error(`Nom de migration invalide : ${file}. Format attendu : YYYYMMDDHHMMSS_description.sql`);
+  }
+
+  const content = await readFile(join(directory, file), "utf8");
+  if (/\\\\[nr]\\s*$/.test(content)) {
+    throw new Error(`Caractère d'échappement littéral en fin de migration : ${file}.`);
   }
 
   const [, version] = match;
