@@ -3,7 +3,7 @@ import { RealInterventionDetail } from "@/components/real-intervention-detail";
 
 export const Route = createFileRoute("/app/interventions/$id")({
   loader: ({ params }) => ({ id: params.id }),
-  head: () => ({ meta: [{ title: "Fiche intervention — Wanda Froid" }] }),
+  head: () => ({ meta: [{ title: "Fiche intervention" }] }),
   component: InterventionPage,
 });
 
